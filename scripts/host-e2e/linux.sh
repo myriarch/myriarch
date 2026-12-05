@@ -292,7 +292,8 @@ scenario_one_command() {
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
   cmd_file="${HE_DIR}/command.sh"
-  ilog="${HE_DIR}/install-command.log"
+  ilog="${HE_DIR}/install-command-previous.log"
+  ilog_up="${HE_DIR}/install-command-upgrade.log"
   extra="${HE_DIR}/overlay-extra.yaml"
   blueprint="${HE_DIR}/gitops/blueprints/host-e2e.yaml"
 
@@ -433,7 +434,7 @@ he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | 
 
 scenario_upgrade() {
   local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
-  local arch prev prev_sha token_file cmd_file ilog extra col upd cmd
+  local arch prev prev_sha token_file cmd_file ilog ilog_up extra col upd cmd
   local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver upd_ver yaml
 
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
@@ -508,10 +509,10 @@ scenario_upgrade() {
   he_command_render "${fleet}" "${site_id}" "${token_file}" "${cmd_file}" || { he_fail "command rendered again"; return 1; }
   cmd="$(jq -r '.commands[0].command' "${HE_DIR}/commands-response.json")"
   he_check_contains "the new command pins the SHA-256 of the new bundle" "${new_sha}" "${cmd}"
-  if he_command_run "${cmd_file}" "${ilog}"; then
-    he_pass "the command ran to the end again" "$(tail -n 1 "${ilog}")"
+  if he_command_run "${cmd_file}" "${ilog_up}"; then
+    he_pass "the command ran to the end again" "$(tail -n 1 "${ilog_up}")"
   else
-    he_fail "the command ran to the end again" "$(grep -E 'ERROR|WARNING' "${ilog}" | tail -n 2 | tr '\n' ' ')"
+    he_fail "the command ran to the end again" "$(grep -E 'ERROR|WARNING' "${ilog_up}" | tail -n 2 | tr '\n' ' ')"
     rm -f "${cmd_file}"
     return 1
   fi
@@ -522,6 +523,8 @@ scenario_upgrade() {
   he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
   he_wait_for 240 he_agent_is "${col}" .configSync in_sync
   he_wait_for 120 he_agent_is "${col}" .agent.health.healthy true
+  he_check_eq "both agents are online" online/online \
+    "$(he_api GET "/agents/${col}" | jq -r .agent.connection.status)/$(he_api GET "/agents/${upd}" | jq -r .agent.connection.status)"
   he_check_eq "the same two agents, no extra agent" "${ids_before}" "$(he_agent_ids)"
   he_check_eq "collector: fleet / version / configuration / health as before" "${fleet}/${v_old}/in_sync/true" \
     "$(he_api GET "/agents/${col}" | jq -r '"\(.agent.assignment.fleetName // "?")/\(.agent.version)/\(.configSync)/\(.agent.health.healthy)"')"
@@ -532,17 +535,16 @@ scenario_upgrade() {
     "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
   he_check_ne "... and not the one of v${prev}" "${upd_sha_before}" "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
   new_ver="${HE_RELEASE_TAG#v}"
-  if [ -n "${new_ver}" ]; then
-    he_wait_for 90 he_agent_is "${upd}" .agent.version "${new_ver}"
-    he_check_eq "the updater reports the version of ${HE_RELEASE_TAG}" "${new_ver}" "$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
+  if [ -z "${new_ver}" ]; then
+    # no release tag: the expected version is the one of the binary of this commit, which is in the bundle
+    new_ver="$("${HE_BIN}/$(he_brand UpdaterBinary)" version | awk '{print $1}')"
+    new_ver="${new_ver#v}"
+  fi
+  if [ "${new_ver}" = "${upd_ver_before}" ]; then
+    he_skip "the updater reports a new version" "the version string of this commit is also ${new_ver}; the SHA-256 above tells the binaries apart"
   else
-    he_wait_for 90 he_agent_isnt "${upd}" .agent.version "${upd_ver_before}"
-    upd_ver="$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
-    if [ "${upd_ver}" = "${upd_ver_before}" ]; then
-      he_skip "the updater reports a new version" "the version string of this commit is also ${upd_ver}; the SHA-256 above tells the binaries apart"
-    else
-      he_pass "the updater reports a new version" "${upd_ver_before} -> ${upd_ver}"
-    fi
+    he_wait_for 90 he_agent_is "${upd}" .agent.version "${new_ver}"
+    he_check_eq "the updater reports the version ${new_ver}" "${new_ver}" "$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
   fi
   # install-linux.sh writes updater.yaml from the template of the bundle again, so the shortened waits are gone
   yaml="$(he_sudo cat /etc/myriarch/updater.yaml)"

@@ -654,13 +654,6 @@ he_bundle_updater_sha256() { # bundle-file
   { tar -xzOf "$1" "${updater}" 2>/dev/null || tar -xzOf "$1" "./${updater}"; } | sha256sum | awk '{print $1}'
 }
 
-# A predicate for he_wait_for: the jq filter gives something other than the unwanted value (the opposite of he_agent_is).
-he_agent_isnt() { # agent-id jq-filter unwanted
-  local got
-  got="$(he_api GET "/agents/$1" | jq -r "$2")"
-  [ -n "${got}" ] && [ "${got}" != "$3" ]
-}
-
 # Renders the command for this host through the API, as the dialog does: the variant with the token in the command (a placeholder, which
 # the dialog replaces in the browser), for the platform of this machine, with the fleet and the site of the scenario. Writes the response
 # to HE_DIR/commands-response.json (not in the allow-list of the artifacts: it holds the rendered command) and the command with the
