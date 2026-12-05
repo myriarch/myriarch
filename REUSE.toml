@@ -63,7 +63,7 @@ SPDX-License-Identifier = "Apache-2.0"
 
 # c) Documentation: every Markdown file (docs/, decision records, website text, the root documents such as README and
 # CHANGELOG, the READMEs next to the code and the pull request template) is CC-BY-4.0. Code snippets inside the
-# documentation are Apache-2.0 (ADR-0018). Exceptions below: the GitOps template (c2), GOVERNANCE.md and
+# documentation are Apache-2.0 (ADR-0018). Exceptions below: the GitOps template (c2), the agent skill (c3), GOVERNANCE.md and
 # CONTRIBUTOR_LADDER.md (f).
 [[annotations]]
 path = "**/*.md"
@@ -76,6 +76,13 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # comes later.
 [[annotations]]
 path = "gitops-template/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright The Myriarch Authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# c3) The agent skill is content that users install and copy, so it is Apache-2.0 like the GitOps template.
+[[annotations]]
+path = "plugins/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright The Myriarch Authors"
 SPDX-License-Identifier = "Apache-2.0"
