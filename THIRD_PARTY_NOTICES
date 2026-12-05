@@ -41,12 +41,20 @@ Used by: myriarchd, myrctl
 License text: [T3]
 
 --------------------------------------------------------------------------------
+Component: filippo.io/edwards25519 v1.2.0
+License: BSD-3-Clause
+Used by: myriarchd, myriarch-updater
+
+--- LICENSE ---
+License text: [T4]
+
+--------------------------------------------------------------------------------
 Component: github.com/Masterminds/semver/v3 v3.5.0
 License: MIT
 Used by: myriarchd, myrctl, myriarch-updater
 
 --- LICENSE.txt ---
-License text: [T4]
+License text: [T5]
 
 --------------------------------------------------------------------------------
 Component: github.com/Microsoft/go-winio v0.6.4
@@ -54,15 +62,15 @@ License: MIT
 Used by: myriarchd, myrctl
 
 --- LICENSE ---
-License text: [T5]
+License text: [T6]
 
 --------------------------------------------------------------------------------
-Component: github.com/ProtonMail/go-crypto v1.4.1
+Component: github.com/ProtonMail/go-crypto v1.5.2
 License: BSD-3-Clause
 Used by: myriarchd, myrctl
 
 --- LICENSE ---
-License text: [T6]
+License text: [T4]
 
 --------------------------------------------------------------------------------
 Component: github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2
@@ -216,7 +224,7 @@ Used by: myriarchd, myrctl
 License text: [T24]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-jose/go-jose/v4 v4.1.6
+Component: github.com/go-jose/go-jose/v4 v4.1.9
 License: Apache-2.0 AND BSD-3-Clause
 Used by: myriarchd
 
@@ -243,7 +251,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T19]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/analysis v1.0.0
+Component: github.com/go-openapi/analysis v1.0.1
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -259,7 +267,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/jsonpointer v1.0.1
+Component: github.com/go-openapi/jsonpointer v1.0.2
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -308,7 +316,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/jsonreference v1.0.2
+Component: github.com/go-openapi/jsonreference v1.0.3
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -365,7 +373,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/runtime v0.33.3
+Component: github.com/go-openapi/runtime v0.33.4
 License: Apache-2.0 AND MIT
 Used by: myriarchd, myriarch-updater
 
@@ -423,7 +431,7 @@ THE SOFTWARE.
 License text: [T28]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/runtime/server-middleware v0.33.3
+Component: github.com/go-openapi/runtime/server-middleware v0.33.4
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -519,7 +527,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-openapi/validate v1.0.0
+Component: github.com/go-openapi/validate v1.0.1
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -575,7 +583,7 @@ Used by: myriarchd, myriarch-updater, myriarch-sim
 License text: [T32]
 
 --------------------------------------------------------------------------------
-Component: github.com/grpc-ecosystem/grpc-gateway/v2 v2.32.0
+Component: github.com/grpc-ecosystem/grpc-gateway/v2 v2.33.0
 License: BSD-3-Clause
 Used by: myriarchd, myriarch-updater
 
@@ -625,7 +633,7 @@ Used by: myriarchd
 License text: [T38]
 
 --------------------------------------------------------------------------------
-Component: github.com/jackc/pgx/v5 v5.12.0
+Component: github.com/jackc/pgx/v5 v5.13.0
 License: MIT
 Used by: myriarchd
 
@@ -673,7 +681,7 @@ Used by: myriarchd (development builds with the devpg tag only)
 License text: [T44]
 
 --------------------------------------------------------------------------------
-Component: github.com/mfridman/interpolate v0.0.2
+Component: github.com/mfridman/interpolate v0.2.0
 License: MIT
 Used by: myriarchd
 
@@ -717,7 +725,7 @@ License text: [T47]
 License text: [T48]
 
 --------------------------------------------------------------------------------
-Component: github.com/pandatix/go-abnf v0.5.3
+Component: github.com/pandatix/go-abnf v0.5.5
 License: MIT
 Used by: myriarchd, myrctl, myriarch-sim
 
@@ -741,7 +749,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T51]
 
 --------------------------------------------------------------------------------
-Component: github.com/pressly/goose/v3 v3.30.0
+Component: github.com/pressly/goose/v3 v3.30.2
 License: MIT
 Used by: myriarchd
 
@@ -795,7 +803,7 @@ This product includes software developed at
 SoundCloud Ltd. (http://soundcloud.com/).
 
 --------------------------------------------------------------------------------
-Component: github.com/prometheus/common v0.73.1
+Component: github.com/prometheus/common v0.74.0
 License: Apache-2.0
 Used by: myriarchd, myrctl, myriarch-sim
 
@@ -843,14 +851,6 @@ Used by: myriarchd, myrctl
 License text: [T55]
 
 --------------------------------------------------------------------------------
-Component: github.com/sethvargo/go-retry v0.5.0
-License: Apache-2.0
-Used by: myriarchd
-
---- LICENSE ---
-License text: [T25]
-
---------------------------------------------------------------------------------
 Component: github.com/shibumi/go-pathspec v1.3.0
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
@@ -859,7 +859,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T12]
 
 --------------------------------------------------------------------------------
-Component: github.com/sigstore/protobuf-specs v0.5.2
+Component: github.com/sigstore/protobuf-specs v0.5.3-0.20261112181914-a84bc5ff572a
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -867,7 +867,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/sigstore/rekor v1.5.5
+Component: github.com/sigstore/rekor v1.6.1
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -875,7 +875,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/sigstore/rekor-tiles/v2 v2.4.0
+Component: github.com/sigstore/rekor-tiles/v2 v2.4.2
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -883,7 +883,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T19]
 
 --------------------------------------------------------------------------------
-Component: github.com/sigstore/sigstore v1.11.1
+Component: github.com/sigstore/sigstore v1.11.4
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -891,7 +891,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T25]
 
 --------------------------------------------------------------------------------
-Component: github.com/sigstore/sigstore-go v1.4.0
+Component: github.com/sigstore/sigstore-go v1.4.1
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -938,7 +938,7 @@ Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 License text: [T56]
 
 --------------------------------------------------------------------------------
-Component: github.com/spf13/pflag v1.0.10
+Component: github.com/spf13/pflag v1.1.0
 License: BSD-3-Clause
 Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 
@@ -960,7 +960,7 @@ License text: [T59]
 License text: [T60]
 
 --------------------------------------------------------------------------------
-Component: github.com/theupdateframework/go-tuf/v2 v2.4.2
+Component: github.com/theupdateframework/go-tuf/v2 v2.6.0
 License: Apache-2.0
 Used by: myriarchd, myriarch-updater
 
@@ -1090,7 +1090,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 --------------------------------------------------------------------------------
-Component: golang.org/x/crypto v0.58.0
+Component: golang.org/x/crypto v0.59.0
 License: BSD-3-Clause
 Used by: myriarchd, myrctl, myriarch-updater
 
@@ -1106,7 +1106,7 @@ Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 License text: [T1]
 
 --------------------------------------------------------------------------------
-Component: golang.org/x/mod v0.42.0
+Component: golang.org/x/mod v0.43.0
 License: BSD-3-Clause
 Used by: myriarchd, myriarch-updater
 
@@ -1114,7 +1114,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T1]
 
 --------------------------------------------------------------------------------
-Component: golang.org/x/net v0.62.0
+Component: golang.org/x/net v0.63.0
 License: BSD-3-Clause
 Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 
@@ -1146,7 +1146,7 @@ Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 License text: [T1]
 
 --------------------------------------------------------------------------------
-Component: golang.org/x/term v0.47.0
+Component: golang.org/x/term v0.48.0
 License: BSD-3-Clause
 Used by: myriarchd, myriarch-updater
 
@@ -2006,61 +2006,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==== [T4] ====
-First used by: github.com/Masterminds/semver/v3 v3.5.0 (LICENSE.txt)
-Begins with: Copyright (C) 2014-2019, Matt Butcher and Matt Farina
-Referenced by 1 component entry.
-
-Copyright (C) 2014-2019, Matt Butcher and Matt Farina
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-==== [T5] ====
-First used by: github.com/Microsoft/go-winio v0.6.4 (LICENSE)
-Begins with: The MIT License (MIT)
-Referenced by 1 component entry.
-
-The MIT License (MIT)
-
-Copyright (c) 2015 Microsoft
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-==== [T6] ====
-First used by: github.com/ProtonMail/go-crypto v1.4.1 (LICENSE)
+First used by: filippo.io/edwards25519 v1.2.0 (LICENSE)
 Begins with: Copyright (c) 2009 The Go Authors. All rights reserved.
-Referenced by 1 component entry.
+Referenced by 2 component entries.
 
 Copyright (c) 2009 The Go Authors. All rights reserved.
 
@@ -2089,6 +2037,58 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==== [T5] ====
+First used by: github.com/Masterminds/semver/v3 v3.5.0 (LICENSE.txt)
+Begins with: Copyright (C) 2014-2019, Matt Butcher and Matt Farina
+Referenced by 1 component entry.
+
+Copyright (C) 2014-2019, Matt Butcher and Matt Farina
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==== [T6] ====
+First used by: github.com/Microsoft/go-winio v0.6.4 (LICENSE)
+Begins with: The MIT License (MIT)
+Referenced by 1 component entry.
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==== [T7] ====
 First used by: github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 (LICENSE)
@@ -4140,9 +4140,9 @@ Referenced by 1 component entry.
    limitations under the License.
 
 ==== [T25] ====
-First used by: github.com/go-jose/go-jose/v4 v4.1.6 (LICENSE)
+First used by: github.com/go-jose/go-jose/v4 v4.1.9 (LICENSE)
 Begins with: Apache License
-Referenced by 31 component entries.
+Referenced by 30 component entries.
 
 
                                  Apache License
@@ -4348,7 +4348,7 @@ Referenced by 31 component entries.
    limitations under the License.
 
 ==== [T26] ====
-First used by: github.com/go-jose/go-jose/v4 v4.1.6 (json/LICENSE)
+First used by: github.com/go-jose/go-jose/v4 v4.1.9 (json/LICENSE)
 Begins with: Copyright (c) 2012 The Go Authors. All rights reserved.
 Referenced by 1 component entry.
 
@@ -4588,7 +4588,7 @@ Referenced by 3 component entries.
    limitations under the License.
 
 ==== [T28] ====
-First used by: github.com/go-openapi/runtime v0.33.3 (middleware/denco/LICENSE)
+First used by: github.com/go-openapi/runtime v0.33.4 (middleware/denco/LICENSE)
 Begins with: Copyright (c) 2014 Naoya Inada <naoina@kuune.org>
 Referenced by 1 component entry.
 
@@ -4898,7 +4898,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==== [T33] ====
-First used by: github.com/grpc-ecosystem/grpc-gateway/v2 v2.32.0 (LICENSE)
+First used by: github.com/grpc-ecosystem/grpc-gateway/v2 v2.33.0 (LICENSE)
 Begins with: Copyright (c) 2015, Gengo, Inc.
 Referenced by 1 component entry.
 
@@ -5232,7 +5232,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==== [T39] ====
-First used by: github.com/jackc/pgx/v5 v5.12.0 (LICENSE)
+First used by: github.com/jackc/pgx/v5 v5.13.0 (LICENSE)
 Begins with: Copyright (c) 2013-2021 Jack Christensen
 Referenced by 1 component entry.
 
@@ -5410,7 +5410,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==== [T45] ====
-First used by: github.com/mfridman/interpolate v0.0.2 (LICENSE.txt)
+First used by: github.com/mfridman/interpolate v0.2.0 (LICENSE.txt)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -6106,7 +6106,7 @@ licenses.
 Creative Commons may be contacted at creativecommons.org.
 
 ==== [T49] ====
-First used by: github.com/pandatix/go-abnf v0.5.3 (LICENSE)
+First used by: github.com/pandatix/go-abnf v0.5.5 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -6369,7 +6369,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==== [T52] ====
-First used by: github.com/pressly/goose/v3 v3.30.0 (LICENSE)
+First used by: github.com/pressly/goose/v3 v3.30.2 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -6662,7 +6662,7 @@ Referenced by 1 component entry.
       of your accepting any such warranty or additional liability.
 
 ==== [T57] ====
-First used by: github.com/spf13/pflag v1.0.10 (LICENSE)
+First used by: github.com/spf13/pflag v1.1.0 (LICENSE)
 Begins with: Copyright (c) 2012 Alex Ogier. All rights reserved.
 Referenced by 1 component entry.
 
@@ -6777,7 +6777,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ==== [T61] ====
-First used by: github.com/theupdateframework/go-tuf/v2 v2.4.2 (LICENSE)
+First used by: github.com/theupdateframework/go-tuf/v2 v2.6.0 (LICENSE)
 Begins with: Apache License
 Referenced by 1 component entry.
 

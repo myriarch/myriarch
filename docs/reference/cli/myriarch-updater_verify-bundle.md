@@ -21,7 +21,7 @@ myriarch-updater verify-bundle [flags]
 ```text
       --artifact string          artifact file (its SHA-256 is computed)
       --bundle string            Sigstore bundle JSON file (<asset>.sigstore.json)
-  -h, --help                     help for verify-bundle
+  -h, --help[=true|false]        help for verify-bundle
       --identity-regexp string   certificate identity (SAN) regexp (default "^https://github\\.com/open-telemetry/opentelemetry-collector-releases/\\.github/workflows/base-release\\.yaml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$")
       --issuer string            OIDC issuer (default "https://token.actions.githubusercontent.com")
       --sha256 string            artifact SHA-256 (hex) instead of --artifact

@@ -19,9 +19,9 @@ myriarch-updater fetch-trusted-root [flags]
 ### Options
 
 ```text
-  -h, --help               help for fetch-trusted-root
-      --out string         output file (trusted_root.json)
-      --tuf-cache string   TUF cache directory
+  -h, --help[=true|false]   help for fetch-trusted-root
+      --out string          output file (trusted_root.json)
+      --tuf-cache string    TUF cache directory
 ```
 
 ### SEE ALSO

@@ -28,9 +28,9 @@ myriarchd config validate --config FILE [--skip-files] [flags]
 ### Options
 
 ```text
-  -c, --config string   path to myriarchd.yaml (environment MYRIARCH_* overrides apply)
-  -h, --help            help for validate
-      --skip-files      do not read the files the configuration refers to (secrets, CA files, certificates): their paths count as present
+  -c, --config string             path to myriarchd.yaml (environment MYRIARCH_* overrides apply)
+  -h, --help[=true|false]         help for validate
+      --skip-files[=true|false]   do not read the files the configuration refers to (secrets, CA files, certificates): their paths count as present
 ```
 
 ### SEE ALSO

@@ -15,7 +15,7 @@ myriarch-updater uninstall [flags]
 ### Options
 
 ```text
-  -h, --help   help for uninstall
+  -h, --help[=true|false]   help for uninstall
 ```
 
 ### SEE ALSO

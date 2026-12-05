@@ -19,7 +19,7 @@ myriarch-updater install-self <dir> [flags]
 ### Options
 
 ```text
-  -h, --help   help for install-self
+  -h, --help[=true|false]   help for install-self
 ```
 
 ### SEE ALSO

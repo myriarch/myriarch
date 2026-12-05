@@ -11,7 +11,7 @@ Myriarch host agent: installs collector updates offered via OpAMP
 ### Options
 
 ```text
-  -h, --help   help for myriarch-updater
+  -h, --help[=true|false]   help for myriarch-updater
 ```
 
 ### SEE ALSO

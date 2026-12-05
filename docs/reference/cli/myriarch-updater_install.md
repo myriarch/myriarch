@@ -15,9 +15,9 @@ myriarch-updater install [flags]
 ### Options
 
 ```text
-  -c, --config string   path to updater.yaml
-  -h, --help            help for install
-      --start           start the service after installing
+  -c, --config string        path to updater.yaml
+  -h, --help[=true|false]    help for install
+      --start[=true|false]   start the service after installing
 ```
 
 ### SEE ALSO

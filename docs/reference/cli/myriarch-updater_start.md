@@ -15,7 +15,7 @@ myriarch-updater start [flags]
 ### Options
 
 ```text
-  -h, --help   help for start
+  -h, --help[=true|false]   help for start
 ```
 
 ### SEE ALSO

@@ -19,8 +19,8 @@ myriarch-updater container [flags]
 ### Options
 
 ```text
-  -c, --config string   path to updater.yaml
-  -h, --help            help for container
+  -c, --config string       path to updater.yaml
+  -h, --help[=true|false]   help for container
 ```
 
 ### SEE ALSO

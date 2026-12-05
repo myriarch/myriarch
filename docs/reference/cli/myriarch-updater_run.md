@@ -15,8 +15,8 @@ myriarch-updater run [flags]
 ### Options
 
 ```text
-  -c, --config string   path to updater.yaml
-  -h, --help            help for run
+  -c, --config string       path to updater.yaml
+  -h, --help[=true|false]   help for run
 ```
 
 ### SEE ALSO

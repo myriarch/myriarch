@@ -15,7 +15,7 @@ myriarch-updater version [flags]
 ### Options
 
 ```text
-  -h, --help   help for version
+  -h, --help[=true|false]   help for version
 ```
 
 ### SEE ALSO

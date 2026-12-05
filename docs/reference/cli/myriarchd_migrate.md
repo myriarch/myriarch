@@ -36,9 +36,9 @@ myriarchd migrate [--config FILE] [--check] [flags]
 ### Options
 
 ```text
-      --check           change nothing: print the state of the schema and tell it by the exit code (0 ready, 3 migrations pending, 4 incompatible)
-  -c, --config string   path to myriarchd.yaml; only its database section is used (environment MYRIARCH_DATABASE_* overrides apply)
-  -h, --help            help for migrate
+      --check[=true|false]   change nothing: print the state of the schema and tell it by the exit code (0 ready, 3 migrations pending, 4 incompatible)
+  -c, --config string        path to myriarchd.yaml; only its database section is used (environment MYRIARCH_DATABASE_* overrides apply)
+  -h, --help[=true|false]    help for migrate
 ```
 
 ### SEE ALSO

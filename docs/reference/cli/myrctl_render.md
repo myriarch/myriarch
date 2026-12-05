@@ -28,7 +28,7 @@ myrctl render [flags]
       --components string   component list (JSON) enabling the unknown_component check
       --dir string          GitOps repository directory (default ".")
       --fleet string        fleet name (default: the fleet the agent is assigned to)
-  -h, --help                help for render
+  -h, --help[=true|false]   help for render
       --label stringArray   server label key=value (repeatable)
   -o, --output string       output format: yaml or json (default "yaml")
       --param stringArray   parameter override key=value (repeatable, YAML scalar)
