@@ -20,6 +20,8 @@ updates go through exchangeable executors (the host agent `myriarch-updater`, a 
 ## Layout
 
 ```text
+.claude-plugin/           plugin marketplace of the agent skill
+plugins/myriarch/         the agent skill for users of Myriarch
 api/openapi.yaml          REST contract (OpenAPI 3.1)
 cmd/                      main packages of the four binaries
 internal/                 Go packages; internal/brand holds every product identifier
@@ -94,7 +96,8 @@ Some tests and scripts use fixed ports, a shared local cluster or the machine it
 - **Design documents are normative.** `docs/design/` describes contracts (version selection, updater protocol, container
   mode, server behavior). Change the document in the same pull request as the behavior.
 - **Architecture decisions are ADRs.** Add a record under `docs/adr/` (copy `0000-template.md`, next free number) for decisions
-  about architecture, interfaces, security, license or governance. Do not rewrite accepted records; supersede them.
+  about architecture, interfaces, security, license or governance; details of the website, wording and process go into the pull
+  request description. Do not rewrite accepted records; supersede them.
 - **Keep generated and reference files in step.**
   - Run `make docs-gen` when you change commands, flags or help texts, `api/openapi.yaml`, a configuration key (or its doc
     comment), an environment read or a metric; `docs/reference/cli/` (from the commands), `docs/reference/api/` (from the OpenAPI
@@ -106,11 +109,14 @@ Some tests and scripts use fixed ports, a shared local cluster or the machine it
   - Keep `docs/reference/gitops-schema.md` complete: every kind, field and option of the GitOps format is documented there,
     and a test fails otherwise.
   - Run `pnpm gen:api` in `web/` after a change of `api/openapi.yaml` (and `make docs-gen`, see above) and commit `web/src/api/schema.d.ts`.
+  - A change of a user-facing command, flag, GitOps field, installer option or documentation URL that the skill in `plugins/myriarch/`
+    names updates the skill in the same pull request.
 - **Documentation rules** are in [docs/development.md](docs/development.md#documentation): front matter, relative `.md` links,
   sections that start at H2.
 - **Security-relevant changes** (authentication, authorization, outbound connections, parsing of untrusted input) need tests for
   the failure cases and a note in `docs/security/model.md` when a control changes.
-- **Changelog:** user-visible changes get a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
+- **Changelog:** a user-visible change gets one short bullet (at most two lines, with a link for details) under "Unreleased" in
+  [CHANGELOG.md](CHANGELOG.md) or in a file in `changelog.d/`.
 - **Tests:** new behavior has tests. Prefer the embedded PostgreSQL test helper `internal/testutil/pgtest` over mocks for
   database code.
 

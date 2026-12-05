@@ -12,12 +12,13 @@ This directory records significant decisions about myriarch in MADR style. Each 
 - It takes the next free four-digit number and is named `NNNN-kebab-title.md`.
 - Status values are Proposed, Accepted, Deprecated and Superseded by ADR-NNNN. A record whose decision is replaced only in part keeps its status and names the superseding record ("Superseded in part by ADR-NNNN" or "Accepted; ... superseded by ADR-NNNN").
 - Accepted records are not rewritten. A change of mind is a new record that supersedes the old one.
+- Records are for architecture, interfaces, security, license or governance; details of the website, wording and process go into the pull request description.
 - Editorial changes (links, typos, front matter) are allowed and do not change a decision.
 - Records are proposed via pull request with DCO sign-off ([ADR-0019](0019-developer-certificate-of-origin.md)).
 
 ## Records
 
-The records 0001 to 0014 were written during early development, in German, inside the former architecture document. They were migrated to this directory with their original numbers and rewritten in English. Their date is 2026-10-07, the earliest date for which a record is available; the decisions themselves were taken before. The records 0015 and later were written as separate files.
+The records 0001 to 0014 were written during early development, in German, inside the former architecture document. They were migrated to this directory with their original numbers and rewritten in English. Their date is 2026-10-07, the earliest date for which a record is available; the decisions themselves were taken before. The records 0015 and later were written as separate files. The numbers 0039 to 0045 and 0047 are not used, and numbers are never reused.
 
 Some early operational decisions were not kept as separate records. They are described in the reference text instead: one outbound proxy and CA setting for all connections, the layout of an artifact mirror without a URL template, Sigstore trust through a proxy or a TUF mirror, and configuration validation without starting the server are covered in the [security model](../security/model.md) and the [architecture](../architecture.md#artifact-cache-and-mirror-layout). The early decision to sign releases with a long-lived key is superseded by [ADR-0023](0023-keyless-release-signing.md).
 
