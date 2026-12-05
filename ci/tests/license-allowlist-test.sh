@@ -304,7 +304,12 @@ mut_wf job-if $'  dependency-review:\n' $'  dependency-review:\n    if: github.e
 expect_fail "workflow: a job-level if: fails (a skipped job fails ci-ok)" "must not have a job-level if" chk workflow "${M}/job-if.yml"
 mut_wf write $'  dependency-review:\n' $'  dependency-review:\n    permissions:\n      pull-requests: write # comment\n'
 expect_fail "workflow: a write scope fails" "must keep the read-only token" chk workflow "${M}/write.yml"
-mut_wf unpinned "actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0" "actions/dependency-review-action@v5"
+# The pinned reference is read from the workflow, so that a bump of the action does not break this case.
+DR_PIN="$(grep -oE 'actions/dependency-review-action@[0-9a-f]{40} # v[0-9][^[:space:]]*' "${WORKFLOW}" | sort -u)"
+if [ -z "${DR_PIN}" ] || [ "$(printf '%s\n' "${DR_PIN}" | wc -l)" -ne 1 ]; then
+  fail "test setup: expected exactly one 'actions/dependency-review-action@<40 hex> # v<version>' in ${WORKFLOW}"
+fi
+mut_wf unpinned "${DR_PIN}" "actions/dependency-review-action@v5"
 expect_fail "workflow: an unpinned action fails" "pinned to a commit" chk workflow "${M}/unpinned.yml"
 mut_wf only-pr "if: github.event_name != 'pull_request' && github.event_name != 'merge_group'" "if: github.event_name == 'push'"
 expect_fail "workflow: a job that does nothing for the other events must say so, or it is skipped" "needs the step for the other events" chk workflow "${M}/only-pr.yml"
