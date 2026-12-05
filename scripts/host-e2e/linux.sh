@@ -435,7 +435,7 @@ he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | 
 scenario_upgrade() {
   local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
   local arch prev prev_sha token_file cmd_file ilog ilog_up extra col upd cmd
-  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver upd_ver yaml
+  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver yaml
 
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
