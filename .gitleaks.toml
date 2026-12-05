@@ -3,7 +3,9 @@
 
 # .gitleaks.toml (gitleaks v8.30.1): the default rules plus narrow allowlists.
 # Each entry is limited to one file and one rule, so a real secret in another file, or one that another rule finds,
-# still fails the gate (ci/secrets-scan.sh). Paths match both "gitleaks dir ." and "gitleaks git" output.
+# still fails the gate (ci/secrets-scan.sh). Paths match both "gitleaks dir ." and "gitleaks git" output. An entry for
+# a finding in the commits of a pull request also names the commit and sets condition = "AND", so that it covers the
+# file in no other commit and not in the tree.
 title = "myriarch"
 
 [extend]
@@ -28,3 +30,10 @@ paths = ['''(^|/)internal/updater/deploy_test\.go$''']
 description = "Documentation false positive: a shell helper named api followed by a URL path"
 targetRules = ["generic-api-key"]
 paths = ['''(^|/)docs/getting-started/local-dev\.md$''']
+
+[[allowlists]]
+description = "Test dummy: a placeholder GitLab token of the gitops-pr test double in one commit of pull request #129; a later commit of the same pull request replaced it, so the token never reaches main"
+condition = "AND"
+targetRules = ["gitlab-pat"]
+commits = ["55732bdde328a429bf36f20835cf51c343d9d92f"]
+paths = ['''(^|/)internal/executor/gitopsprexec/gitopsprtest/fake\.go$''']
