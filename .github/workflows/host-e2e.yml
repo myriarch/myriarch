@@ -106,6 +106,16 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # The harness starts myriarchd as the runner user, so it uses this
+      # user cache directory.
+      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      - name: Cache the embedded PostgreSQL binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Describe the runner
         run: |
           uname -srm
@@ -187,6 +197,15 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # The harness starts myriarchd as the runner user (%LocalAppData%).
+      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      - name: Cache the embedded PostgreSQL binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/AppData/Local/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Describe the runner
         run: |
           $PSVersionTable.PSVersion.ToString()
