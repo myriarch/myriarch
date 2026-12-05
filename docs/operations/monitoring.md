@@ -1,0 +1,89 @@
+---
+title: "Monitoring"
+weight: 100
+description: "Monitor the myriarch server with its metrics, health endpoints and alerts."
+---
+
+This page covers what to scrape, what to alert on and what the server writes to its log. The metrics themselves are listed in
+the [metrics reference](../reference/metrics.md), which is generated from the code; this page does not repeat them.
+
+## Metrics
+
+`myriarchd` serves `/metrics` on its own listener, `server.metricsListenAddr` (default `:9090`). An empty value serves
+`/metrics` on the main listener `server.listenAddr` instead. `telemetry.metrics` (default `true`) switches the endpoint off.
+
+The endpoint has no authentication. Keep the port away from everybody except Prometheus. The Helm chart does this with a
+NetworkPolicy: port 9090 is reachable only from `networkPolicy.metrics.from`, and an empty list means nobody, so set it to the
+namespace of your Prometheus:
+
+```yaml
+networkPolicy:
+  metrics:
+    from:
+      - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+```
+
+Outside Kubernetes, bind the listener to an internal address or restrict the port in a firewall.
+
+The gauges `myriarch_agents` and `myriarch_config_sync` are computed by the leader replica only. Aggregate them with `max()`, for example `max by (status) (myriarch_agents)`. The same holds for any
+query on `myriarch_leader`, which is 1 on the leader and 0 on the others.
+
+## Health endpoints
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /healthz` | The process runs. Answers `ok`. The metrics listener serves it too. |
+| `GET /readyz` | Ready (`ready`, 200) or not (`not ready`, 503). Ready means that the database answers, the schema fits the binary and the event bus listener is connected. The answer names no cause; the log line `readiness check failed` does. The result is cached for a short time. |
+
+`myriarchd healthcheck` asks `/readyz` and the OpAMP endpoint of a running server and tells the result by its exit code (0
+healthy, 1 not healthy, 2 wrong usage, 3 no answer). The container image has no shell, so this is its health check:
+`["CMD", "/usr/local/bin/myriarchd", "healthcheck"]`. Without `--token-file` each run counts as one unauthorized connect in
+`myriarch_opamp_connect_rejected_total`. See [Server behaviour](../design/opamp-server.md#health-check) for the flags.
+
+## Scrape and alert with the Helm chart
+
+The chart can render a Prometheus Operator `ServiceMonitor` and a `PrometheusRule`. Both are off by default and need the CRDs
+of `monitoring.coreos.com` in the cluster:
+
+```yaml
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  labels: {}        # labels that your Prometheus uses to select ServiceMonitors
+prometheusRule:
+  enabled: true
+  labels: {}        # for example release: kube-prometheus-stack
+```
+
+The rules select the series by `job` (the name of the Service, which the ServiceMonitor gives to them) and by the namespace of
+the release, and `MyriarchReplicaNotReady` needs kube-state-metrics. For a cluster without the chart, apply
+[`deploy/examples/production/monitoring/prometheusrule.yaml`](../../deploy/examples/production/monitoring/prometheusrule.yaml),
+the same rules for the release `myriarch` in the namespace `myriarch` with two replicas. Adjust its `release:` label and the
+`job` and `namespace` selectors to your scrape setup. There is no dashboard.
+
+## Alerts
+
+| Alert | Severity | Fires when | First action |
+|---|---|---|---|
+| `MyriarchNoLeader` | critical | No replica holds the leader lock for 3 minutes (`max(myriarch_leader) < 1`). | Rollouts, GitOps sync and the release tracker stand still. Read the replica logs and check the database connection. A failover is bounded by `ha.leaderSessionTimeout` ([High availability](high-availability.md)). |
+| `MyriarchMultipleLeaders` | critical | More than one replica reports the lock for 3 minutes (`sum(myriarch_leader) > 1`). | Check the connections of the replicas to the database. |
+| `MyriarchReplicaNotReady` | warning | Fewer than `replicaCount` pods are available for 10 minutes. | `kubectl describe pod` and the logs; `/readyz` names its cause only in the log. |
+| `MyriarchTargetDown` | warning | Prometheus cannot scrape a replica for 5 minutes. | Check `networkPolicy.metrics.from` and the ServiceMonitor. |
+| `MyriarchAgentConnectionsDropped` | warning | OpAMP connections fall by more than 20 % within 15 minutes (with more than 5 before). | Check ingress timeouts, the network and a running rollout of the replicas. |
+| `MyriarchConnectRejected` | warning | Connects are rejected with `rate_limited`, `rate_limited_ip` or `max_connections` for 10 minutes. | Raise `opamp.connectRatePerIp`, `opamp.connectRateLimit` or `opamp.maxConnectionsPerReplica`; many hosts behind one NAT share an address. |
+| `MyriarchUnauthorizedConnects` | info | More than one unauthorized connect per second for 15 minutes. | Look for expired or revoked enrollment tokens in the audit log ([Troubleshooting](troubleshooting.md#agents-and-assignment)). |
+| `MyriarchReleaseTrackerErrors` | warning | At least two failed or rate-limited polls within 3 hours. | Check `HTTPS_PROXY`, the GitHub token and the reachability of the API. Rollouts do not depend on the tracker. |
+| `MyriarchGitOpsSyncFailing` | warning | A sync is `invalid` or `error` for 15 minutes. | Read `GET /api/v1/gitops/status`; see [Troubleshooting](troubleshooting.md#server-and-gitops). |
+| `MyriarchGitOpsStale` | warning | No successful sync for 30 minutes. | Check the Git server, the token and `gitops.path`. |
+| `MyriarchRolloutFailed` | warning | A rollout moved to `failed` within 30 minutes. | Open the rollout in the UI; see [Troubleshooting](troubleshooting.md#rollouts). |
+| `MyriarchNotificationsFailing` | info | A notification channel errors or drops for 10 minutes. | Check the webhook URL, the proxy and the reachability. |
+| `MyriarchHousekeepingFailing` | info | A housekeeping run failed within 2 hours. | Retention is not applied; read the log of the leader. |
+
+## Logs
+
+The server logs with `log/slog` to standard error. The format is JSON by default (`telemetry.logFormat`: `json` or `text`)
+and the level is `info` (`telemetry.logLevel`: `debug`, `info`, `warn` or `error`). Each line has `time`, `level` and `msg`
+(English) plus attributes. Every line carries `replica`. The access log line `http request` has `method`, `path`, `route`,
+`status`, `bytes`, `duration_ms`, `remote`, `request_id` and, for an authenticated caller, `principal`; the `request_id` is
+also the response header `X-Request-Id`. Lines about agents carry `agent_id` and lines about rollouts `rollout_id`.
+`/healthz` and `/readyz` are logged at `debug`, or at `warn` when they answer with 5xx.
