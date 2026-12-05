@@ -325,7 +325,7 @@ check(tx(mp(jobs.get("publish")).get("environment")) == "release", "publish: the
 check("environment" not in mp(jobs.get("tools")) and "packages" not in {k for k in mp(mp(jobs.get("tools")).get("permissions"))}, "tools: no environment and no packages scope")
 
 PINS = {
-    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
+    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
     "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
 }
 for jid, job_node in jobs.items():
@@ -446,7 +446,7 @@ mutwf "Go in the privileged job is refused" "no Go or Node setup" '      - name:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.tools.outputs.artifact-id }}' '      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       - name: Download signing-tools
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
