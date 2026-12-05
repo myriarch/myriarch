@@ -168,6 +168,12 @@ allow-dependencies-licenses:
   - 'pkg:npm/uri-js'
   - 'pkg:npm/yallist'
 
+  # graceful-fs (BlueOak-1.0.0, permissive) in the tool tree of website/, through the Vercel CLI and its build tools, and
+  # @isaacs/nonrecursive-glob-match (BlueOak-1.0.0, permissive) in the tool tree of web/, through minimatch 11 of ESLint and
+  # typescript-eslint. Both are development tools: neither reaches the web UI bundle of myriarchd or the files of the built website.
+  - 'pkg:npm/%40isaacs/nonrecursive-glob-match'
+  - 'pkg:npm/graceful-fs'
+
   # The generator of the brand artwork (assets/brand/source): @resvg/resvg-js with its platform packages (MPL-2.0) and sax (BlueOak-1.0.0,
   # through svgo). A developer tool that no gate and no release runs; the files it makes are committed.
   - 'pkg:npm/%40resvg/resvg-js'
