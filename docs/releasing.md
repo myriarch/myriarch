@@ -330,9 +330,10 @@ release.
    fixed forward in the next candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
 10. **Publish the metadata of each chart on Artifact Hub** when the board wants the repository listed or verified: follow
     [Artifact Hub](#artifact-hub), once per chart (`myriarch`, `myriarch-collector`). It needs the published chart and runs on the tag.
-11. **First candidate of every minor version only: run it on real hosts.** Follow the protocol in
-    [Real hosts](operations/tested-platforms.md#real-hosts) on at least one real Linux host and, if the release claims it, one
-    real Windows host, with the files of the candidate. A failure is fixed forward in the next candidate.
+11. **First candidate of every minor version only: run it on real hosts.** Follow the eight steps of the protocol in
+    [Real hosts](operations/tested-platforms.md#real-hosts) on real Linux hosts, with the files of the candidate; the section says
+    which distributions the beta condition needs. A real Windows host is recorded there too if the release claims it. A failure is
+    fixed forward in the next candidate.
 12. **Update the status** in a pull request after the publication, see [After every publication](#after-every-publication), and
     decide about the [release post](#release-post).
 
