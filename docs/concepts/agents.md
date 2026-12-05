@@ -14,7 +14,7 @@ directly. They work on the **attribute view** of an agent, described below.
 |---|---|---|
 | `collector` | An OpenTelemetry Collector run by the upstream OpAMP Supervisor. It accepts remote configuration. | It is not an updater and it announces the OpAMP capability "accepts remote config". |
 | `updater` | The `myriarch-updater` host agent. It installs new collector binaries, because the upstream supervisor cannot do that. | Its identifying attribute `service.name` is `myriarch-updater`. |
-| `bridge` | The OpAMP Bridge of the OpenTelemetry Operator (*from v0.2.0*). It connects as one agent for many collectors, and the server holds back what could change their resources ([Bridge agents](fleets.md#bridge-agents)). | Its `service.name` is `io.opentelemetry.operator-opamp-bridge`, or it reports the attribute `opentelemetry.io/opamp.bridge.mode`. |
+| `bridge` | The OpAMP Bridge of the OpenTelemetry Operator. It connects as one agent for many collectors, and the server holds back what could change their resources ([Bridge agents](fleets.md#bridge-agents)). | Its `service.name` is `io.opentelemetry.operator-opamp-bridge`, or it reports the attribute `opentelemetry.io/opamp.bridge.mode`. |
 | `unknown` | Any other OpAMP agent. It is listed, but never assigned to a fleet. | Everything else. |
 
 Collectors and OpAMP Bridge agents are assigned to fleets; a Bridge receives no configuration without an opt-in

@@ -164,7 +164,7 @@ the release the way a user does.
 | `build-tools` | Builds goreleaser, syft, yq, go-winres and osslsigncode once from `ci/tools`; no cache. Only jobs with `contents: read` execute them. | |
 | `ui` | Builds the web UI (the only job with Node.js) and runs the release dependency and license gates. | |
 | `build-windows` | `goreleaser build` of the Windows targets in stage `collect`. | |
-| `sign-windows` | Runs the Windows signing hook (mode `off` in v0.1.0, v0.2.0 and v0.2.1). | **Gate 1** |
+| `sign-windows` | Runs the Windows signing hook (mode `off` in v0.1.0, v0.2.0, v0.2.1 and v0.3.0). | **Gate 1** |
 | `package` | `goreleaser release --skip=publish` in stage `apply`, then stages the 40 release files. | |
 | `images` | Builds the OCI layouts of both images from the release archives and their SBOMs. | |
 | `sign-blobs` | Signs `checksums.txt` keyless and attests the build provenance of its 39 files. | |
@@ -276,7 +276,7 @@ release.
      (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only; the scenario `upgrade` (Linux) upgrades a host that was installed with the previous minor
      release, using the bundle of the commit.
    - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions, the uninstall and
-     the upgrade from the chart of the last release) and the job `quickstart` (the Kubernetes Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the
+     the upgrade from the chart of the tag v0.1.0) and the job `quickstart` (the Kubernetes Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the
      previous minor release with `hack/kind/upgrade.sh`).
    A red row here is fixed before the tag: the smoke jobs after the publication cannot undo a release.
 3. **Tag** the merge commit with an annotated tag and push it:
@@ -346,8 +346,9 @@ A final release is a normal release and is marked as the latest release when it 
 2. **Windows signing decides before the tag.** A final tag with `WINDOWS_SIGNING=off` and no exception is refused by the guard. Before
    the pull request of step 1 is merged, the maintainers either set `signpath` or `kms` (the signing then has to be set up and
    tested) or review the exception for that one tag, which puts an "unsigned" banner on the release notes. This page does not choose.
-   The state at the time of writing: `WINDOWS_SIGNING=off` without an exception. `v0.2.0` and `v0.2.1` were each released under
-   an exception for exactly that tag, and [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md) records both.
+   The state at the time of writing: `WINDOWS_SIGNING=off` with the exception for `v0.3.0`. `v0.2.0`, `v0.2.1` and `v0.3.0` were each
+   released under an exception for exactly that tag, and [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md)
+   records them; [ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) decides the one for `v0.3.0`.
    Without an exception, `off` is enough for release candidates only.
 3. Follow steps 2 to 11 of [Release a candidate](#release-a-candidate) with the tag `vX.Y.Z`. Step 6 is not needed any more, except for a package that no release has published before (v0.2.0: the two chart packages). If the
    repository on Artifact Hub carries its metadata already, step 10 is skipped for that chart: the next scan lists the new version by itself,

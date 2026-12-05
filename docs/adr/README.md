@@ -53,11 +53,11 @@ Some early operational decisions were not kept as separate records. They are des
 | [0027](0027-mcp-principles.md) | Model Context Protocol (MCP) access: principles | Accepted, superseded in part by [0029](0029-host-under-the-myriarch-organization.md) |
 | [0028](0028-relationship-to-opentelemetry-and-foundation-path.md) | Relationship to OpenTelemetry and path towards a foundation | Accepted, superseded in part by [0029](0029-host-under-the-myriarch-organization.md) |
 | [0029](0029-host-under-the-myriarch-organization.md) | Host the project in the GitHub organization "myriarch" from the start | Accepted |
-| [0030](0030-reuse-compliance-and-third-party-notices.md) | REUSE compliance and third-party notices | Accepted |
+| [0030](0030-reuse-compliance-and-third-party-notices.md) | REUSE compliance and third-party notices | Accepted, amended by [ADR-0053](0053-the-agent-skill-is-apache-2-0.md) |
 | [0031](0031-website-with-hugo-and-docsy.md) | Project website myriarch.dev with Hugo and Docsy, built from the repository and served as static files | Accepted |
 | [0032](0032-continuous-integration-on-github-actions.md) | Continuous integration on GitHub Actions with GitHub-owned, SHA-pinned actions and one aggregate check | Accepted, amended by [0033](0033-openssf-scorecard-as-the-only-third-party-action.md) |
 | [0033](0033-openssf-scorecard-as-the-only-third-party-action.md) | OpenSSF Scorecard as the only third-party action, and policy rules for the Scorecard and release workflows | Accepted |
-| [0034](0034-authenticode-signing-of-windows-release-artifacts.md) | Authenticode signing of Windows release artifacts by the SignPath Foundation, with a defined fallback and exceptions for v0.1.0, v0.2.0 and v0.2.1 | Accepted |
+| [0034](0034-authenticode-signing-of-windows-release-artifacts.md) | Authenticode signing of Windows release artifacts by the SignPath Foundation, with a defined fallback and exceptions for v0.1.0, v0.2.0, v0.2.1 and v0.3.0 | Accepted |
 | [0035](0035-release-workflow-with-keyless-signing-and-verification-before-publication.md) | Release workflow: tag-only, isolated jobs, keyless signing and provenance, verification before an immutable publication, and a frozen signing identity | Accepted |
 | [0036](0036-database-schema-compatibility-and-rollback.md) | Database schema compatibility and rollback | Accepted |
 | [0037](0037-opamp-bridge-agents-until-the-operator-integration.md) | OpAMP Bridge agents are recognised and locked until the Operator integration | Accepted |
@@ -68,5 +68,6 @@ Some early operational decisions were not kept as separate records. They are des
 | [0050](0050-tagline-backed-by-the-documentation.md) | Tagline backed by the documentation | Accepted |
 | [0051](0051-the-website-does-not-ship-the-elk-layout-of-mermaid.md) | The website does not ship the ELK layout of Mermaid | Accepted |
 | [0052](0052-gitops-pr-executor-bumps-the-image-through-a-pull-or-merge-request.md) | The gitops-pr executor bumps the collector image through a pull or merge request | Accepted |
+| [0053](0053-the-agent-skill-is-apache-2-0.md) | The agent skill is Apache-2.0 | Accepted |
 
 The Status column names the later records that refine, amend or supersede an earlier record; for example, [ADR-0024](0024-container-registry-and-image-set.md) supersedes the "own combined image" aspect of [ADR-0008](0008-kubernetes-supervisor-and-collector-in-one-pod.md) for published artifacts, and [ADR-0026](0026-collector-version-updates-on-kubernetes.md) refines [ADR-0008](0008-kubernetes-supervisor-and-collector-in-one-pod.md) and [ADR-0014](0014-binary-updates-in-the-pod-via-container-mode.md) (gitops-pr as the Kubernetes default, container mode as an opt-in).

@@ -160,8 +160,8 @@ By contributing you agree that your contribution is licensed under the license o
 - **Documentation** (all Markdown files: `docs/`, the decision records, website text, README and the other root documents):
   Creative Commons Attribution 4.0 (CC-BY-4.0). Code snippets inside documentation are Apache-2.0.
 - **Brand artwork** (`assets/brand/`, `web/public/`): CC-BY-4.0.
-- **Exceptions under Apache-2.0:** `GOVERNANCE.md` and `CONTRIBUTOR_LADDER.md` (adapted from an Apache-2.0 template) and the
-  GitOps template (`gitops-template/`).
+- **Exceptions under Apache-2.0:** `GOVERNANCE.md` and `CONTRIBUTOR_LADDER.md` (adapted from an Apache-2.0 template) the
+  GitOps template (`gitops-template/`) and the agent skill (`plugins/`).
 
 See [ADR-0018](docs/adr/0018-license-and-copyright.md). The project does not collect copyright assignments.
 

@@ -25,7 +25,7 @@ networkPolicy:
 
 Outside Kubernetes, bind the listener to an internal address or restrict the port in a firewall.
 
-The gauges `myriarch_agents` and `myriarch_config_sync` are computed by the leader replica only. Aggregate them with `max()`, for example `max by (status) (myriarch_agents)`. The same holds for any
+The gauges `myriarch_agents` and `myriarch_config_sync` are computed by the leader replica only. Aggregate them with `max()` over the replicas and keep their labels, for example `max by (status, kind) (myriarch_agents)`, or `sum by (status) (max by (status, kind) (myriarch_agents))` for the agents of all kinds. The same holds for any
 query on `myriarch_leader`, which is 1 on the leader and 0 on the others.
 
 ## Health endpoints

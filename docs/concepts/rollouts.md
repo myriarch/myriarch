@@ -39,7 +39,7 @@ spec:
     - {days: [Sat, Sun], start: "00:00", end: "00:00", timezone: UTC}
 ```
 
-This is the policy from [`examples/quickstart/policies/`](../../examples/quickstart/policies/). All fields and their
+This is an example with the common fields and two maintenance windows, not a file of the repository. The demo policies in [`examples/quickstart/policies/`](../../examples/quickstart/policies/) use `healthWait: 30s`, `maxConcurrent: 0` and no windows; the production-like policies are in [`gitops-template/config/policies/`](../../gitops-template/config/policies/). All fields and their
 defaults are in the [schema reference](../reference/gitops-schema.md#rolloutpolicy).
 
 The how-to guides [Roll out a configuration change](../tasks/roll-out-a-config-change.md), [Roll out a collector version](../tasks/roll-out-a-collector-version.md) and [Upgrade the OpenTelemetry Collector on many hosts](../tasks/upgrade-collectors-on-many-hosts.md) show these rules at work.
@@ -85,7 +85,7 @@ A **target** is one agent within a rollout.
 - **Start** (`pending` to `in_progress`). A target starts only if the agent is online, its local maintenance window is
   open, and `maxConcurrent` is not exhausted. For a configuration, the desired hash of the agent is set to the target hash
   and pushed. For a version, the executor's `Start` is called (an updater package offer, a webhook, an AWX job or, for
-  `gitops-pr`, a pull or merge request per wave; the target stays `in_progress` while the request is open or merged).
+  `gitops-pr`, one or more pull or merge requests per wave; the target stays `in_progress` while the request is open or merged).
 - **Success reported** (`in_progress` to `verifying`). For a configuration the agent reports `remote_config_status =
   APPLIED` for the target hash. For a version the collector reports `service.version` equal to the target version.
   Success is **never** reported by an executor. With `gitops-pr` a merged request does not count either: only the reported
@@ -157,7 +157,7 @@ the rollout is still working on its current wave.
   in the status `failed`: its targets stay in `verifying` until an operator aborts, rolls back or retries the rollout. A
   rollout that rolls back resets its targets and does not let them finish.
 
-*Available from v0.2.0.* The rollout page shows the remaining time:
+The rollout page shows the remaining time:
 
 - **Where.** In the status column of the target list, for every target in `verifying`. In the step *Health wait* of the
   progress of a version target. On the card of a wave, as the number of its targets in the health wait and the time until

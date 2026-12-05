@@ -857,10 +857,10 @@ the state of every request it checked). The engine uses them only if the executo
   host name, otherwise only that target fails. The job ID is stored as `awx-job:<id>`; cancel is `POST .../jobs/<id>/cancel/`
   on a best-effort basis.
 - `gitops-pr`: the executor object names a GitHub repository or a GitLab project, a base branch, the file (`path`, which may
-  contain `[[ attr "key" ]]` placeholders) and the YAML scalar (`field`) that holds the collector image. `Start` runs per wave:
+  contain `[[ attr "key" ]]` placeholders) and the YAML scalar (`field`) that holds the collector image. `Start` runs per tick with the startable targets of the wave:
   targets are grouped by their rendered path, each file is changed in one line (with `valueFormat: tag` the whole scalar, with `image` only the
-  tag of the image reference), and the changes of the wave go into one commit on the branch
-  `myriarch/rollout-<rolloutId>/wave-<n>` (1-based) and one pull or merge request. A rollback uses the suffix `-rollback`; if
+  tag of the image reference), and the changed files of the call go into one commit on the branch
+  `myriarch/rollout-<rolloutId>/wave-<n>` (1-based), and a pull or merge request is opened if the branch has none open. A later call of the same wave adds a commit to the open request, or uses the next suffix after a merge or close. A rollback uses the suffix `-rollback`; if
   the request of a branch is merged or closed and more changes are needed, the next free suffix `-2`, `-3` and so on is
   used. A repeated call reuses an existing branch (same content) and an open request, and a base branch that already holds
   the version opens no request: the targets are started without a reference. The reference of a request is
@@ -868,7 +868,7 @@ the state of every request it checked). The engine uses them only if the executo
   Credentials are references (`tokenEnv`, `tokenFile`, or a GitHub App with `appId` and `privateKeyFile`), bound to hosts like
   every executor secret; the API host must be on `executors.allowedWebhookHosts`; redirects are not followed. A rate-limit
   answer (or a limit that an earlier answer announced) makes `Start` return `RetryLater` and no call is made while it lasts;
-  the wait is `Retry-After`, or 60 seconds doubling up to 10 minutes. `RequestStates` asks the provider for each request at
+  the wait is `Retry-After`, else the reset time in `X-RateLimit-Reset` or `RateLimit-Reset`, else 60 seconds doubling up to 10 minutes. `RequestStates` asks the provider for each request at
   most every 30 seconds (the engine calls it on its tick). `CloseRequests` closes open requests with a comment, reports a
   request that is already merged or closed with that state, and deletes only the branches that start with the prefix of the
   rollout. `Cancel` is the same call. The server merges nothing, reverts nothing in Git and calls no Kubernetes API.

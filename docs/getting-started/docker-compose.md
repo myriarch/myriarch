@@ -29,26 +29,28 @@ Go or Node.js toolchain when you use the release images.
 
 - Docker Engine or Docker Desktop with Compose v2 (the command `docker compose`).
 - Internet access to pull the images. The release tracker also polls `api.github.com` for new collector releases; without
-  that access the *Releases* page of the UI stays empty and everything else works.
+  that access no collector release is known: the *Releases* page stays empty, no collector is flagged as outdated, and a
+  fleet whose frame in Git is a `versionRange` offers no version to choose in the UI (a `versions` list still works).
+  Configuration rollouts and the rest of the UI work.
 
 ## Start with the release images
 
-The release images are published from v0.1.0-rc.3 on. The images are `ghcr.io/myriarch/myriarch` (the server, `myrctl` and
+The images are `ghcr.io/myriarch/myriarch` (the server, `myrctl` and
 the simulator) with the tags `X.Y.Z` and `X.Y`, and `X.Y.Z-rc.N` for release candidates. There is no tag `latest`. For a
 commit without a release, use the checkout path below.
 
 Download the Compose file of the release and start it:
 
 ```bash
-TAG=v0.2.1           # the release you start; the newest one is on https://github.com/myriarch/myriarch/releases
+TAG=v0.3.0           # the release you start; the newest one is on https://github.com/myriarch/myriarch/releases
 curl -fsSLO "https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/quickstart.yaml"
 docker compose -f quickstart.yaml up -d
 docker compose -f quickstart.yaml logs -f myriarchd
 ```
 
 The file is self-contained. Its default image tag is the version of the release it belongs to, so the file of every release,
-release candidates included, starts the image of that release (`ghcr.io/myriarch/myriarch:0.2.1` in the file of
-`v0.2.1`). `QUICKSTART_IMAGE` selects any other image, for example one that you pinned by digest
+release candidates included, starts the image of that release (`ghcr.io/myriarch/myriarch:0.3.0` in the file of
+`v0.3.0`). `QUICKSTART_IMAGE` selects any other image, for example one that you pinned by digest
 (`ghcr.io/myriarch/myriarch@sha256:...`) or copied to your own registry:
 
 ```bash
@@ -68,10 +70,11 @@ The log of `myriarchd` shows the `DEV MODE` warning and `http server listening` 
 SIM_AGENTS=50 docker compose -f quickstart.yaml up -d
 ```
 
-The containers run as the user `65532` with a read-only root file system, an empty capability set and
+The containers of `myriarchd` and `myriarch-sim` run as the user `65532` with a read-only root file system, an empty capability set and
 `no-new-privileges`. The image contains the empty data directory `/var/lib/myriarchd` owned by that user, so Docker
-creates the volume `myriarchd-data` writable for it. The image has no shell, so the services have no health check;
-`docker compose ps` shows them as running.
+creates the volume `myriarchd-data` writable for it. The image has no shell, so these two services have no health check;
+`docker compose ps` shows them as running. `postgres` runs with the defaults of the upstream image and has the health check
+`pg_isready`.
 
 ## Start from a checkout
 

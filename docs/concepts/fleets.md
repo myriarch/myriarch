@@ -72,8 +72,6 @@ selectors instead, so no agent is ambiguous.
 
 ## Bridge agents
 
-*Available from v0.2.0.*
-
 The OpAMP Bridge of the OpenTelemetry Operator connects as one agent for many collectors. In operator mode its remote
 configuration is the complete set of the collector resources it manages: an entry replaces a resource, and a message that
 lacks the entry of a managed resource deletes it. The server therefore does not treat it like a collector, and a fleet
@@ -103,7 +101,7 @@ the cluster; myriarch shows it in the inventory and leaves its configuration alo
     and the audit log records the attempt. Restart the workloads through Kubernetes.
   - *Version rollouts:* a Bridge is never a target, not even of a rollout that began before the agent was recognised.
     A Bridge that the fleet configures takes part in config rollouts like a collector. Change a version with `spec.image` of the collector resources in your
-    deployment repository. A `gitops-pr` executor for this is on the [roadmap](../../ROADMAP.md#next).
+    deployment repository. The `gitops-pr` executor does not cover Bridge agents, because a Bridge is never a version target. Image rollouts through `spec.image` are part of the Operator integration on the [roadmap](../../ROADMAP.md#later).
   - *Effective configuration:* the server keeps none for a Bridge, because it holds the complete collector resources.
   - Every action that is held back is an agent event of the type `bridge_locked` and an audit entry
     (`agent.bridge_held_back`) that name the action and the reason. The server writes them once per reason and
