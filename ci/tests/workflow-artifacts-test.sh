@@ -193,10 +193,10 @@ fresh_tree; edit "${HOST}" '        timeout-minutes: 60' '        timeout-minute
 expect_ok "host-e2e: a Windows step timeout exactly 5 minutes below that of the job is fine" run_check "${T}"
 
 fresh_tree; edit "${KIND}" '            .cache/kind/logs/**
-            .cache/kind/diag/**' '            .cache/kind/**' 3
+            .cache/kind/diag/**' '            .cache/kind/**' 4
 bites "e2e-kind: an upload of the whole work directory is found" 'matches \.cache/kind/values-tokens\.yaml'
 case "${OUT}" in *"helm/config/registry/config.json"*) ok "... together with the registry credentials of Helm" ;; *) fail "the Helm registry credentials are not named: ${OUT}" ;; esac
-fresh_tree; removed_line "${KIND}" '!.cache/kind/**/secrets/**' 3
+fresh_tree; removed_line "${KIND}" '!.cache/kind/**/secrets/**' 4
 bites "e2e-kind: without the exclusion of secrets/ a secrets directory in the diagnostics is found" 'matches \.cache/kind/diag/20261015T010101/secrets/x'
 # the two uploads are checked one by one: a change to the upload of the job "charts" alone is found as well
 fresh_tree; edit "${KIND}" '          name: e2e-kind-charts-${{ matrix.label }}
@@ -213,28 +213,28 @@ fresh_tree; edit "${KIND}" '          name: e2e-kind-charts-${{ matrix.label }}
             .cache/kind/chart-v0.1.0/**
 '
 bites "e2e-kind: the checkout of the old chart in the upload of the charts job alone is found" 'matches \.cache/kind/chart-v0\.1\.0/deploy/helm/myriarch/values\.yaml'
-fresh_tree; removed_line "${KIND}" '!.cache/kind/**/cookies*' 3
+fresh_tree; removed_line "${KIND}" '!.cache/kind/**/cookies*' 4
 bites "e2e-kind: without the exclusion of cookie jars a jar in the diagnostics is found" 'matches \.cache/kind/diag/20261015T010101/cookies-main'
-fresh_tree; removed_line "${KIND}" '!.cache/kind/**/kubeconfig*' 3
+fresh_tree; removed_line "${KIND}" '!.cache/kind/**/kubeconfig*' 4
 bites "e2e-kind: without the exclusion of kubeconfig a kubeconfig in the diagnostics is found" 'matches \.cache/kind/diag/20261015T010101/kubeconfig'
-fresh_tree; removed_line "${KIND}" '!.cache/kind/logs/hygiene-dump/**' 3
+fresh_tree; removed_line "${KIND}" '!.cache/kind/logs/hygiene-dump/**' 4
 bites "e2e-kind: without the exclusion of the scan dump of the hygiene stage it is found" 'matches \.cache/kind/logs/hygiene-dump/'
 # an extra line counts after the exclusions that come before it: a path that names a secret directly, at the end of the list
 fresh_tree; edit "${KIND}" '            !.cache/kind/**/*.pem
 ' '            !.cache/kind/**/*.pem
             .cache/kind/kubeconfig
-' 3
+' 4
 bites "e2e-kind: an extra path to the kubeconfig after the exclusions is found" 'matches \.cache/kind/kubeconfig'
 fresh_tree; edit "${KIND}" '            .cache/kind/results.txt
-' '' 3
+' '' 4
 bites "e2e-kind: an allow-list that lacks the result list is found" 'does not match \.cache/kind/results\.txt'
-fresh_tree; edit "${KIND}" 'if: failure()' 'if: always()' 4
+fresh_tree; edit "${KIND}" 'if: failure()' 'if: always()' 5
 bites "e2e-kind: an upload for every run is found" 'must run only for a failed job'
 fresh_tree; edit "${KIND}" 'image-var: KIND_NODE_IMAGE' 'image-var: KIND_NODE_IMAGE_OLDEST' 3
 bites "e2e-kind: a matrix entry whose pin does not exist is found" 'is no pin of hack/kind/versions\.env'
 fresh_tree; edit "${KIND}" 'image-var: KIND_NODE_IMAGE' 'image-var: POSTGRES_IMAGE' 3
 bites "e2e-kind: a pin that is not a node image is found" 'is not a node image pin'
-fresh_tree; edit "${KIND}" '          export KIND_NODE_IMAGE' '          export KIND_NODE_IMAGE=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5' 3
+fresh_tree; edit "${KIND}" '          export KIND_NODE_IMAGE' '          export KIND_NODE_IMAGE=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5' 4
 bites "e2e-kind: an image reference in the workflow is found" 'an image reference does not belong in the workflow'
 fresh_tree; edit "${KIND}" '          make kind-probe' '          docker login ghcr.io
           make kind-probe'
@@ -273,12 +273,34 @@ bites "e2e-kind: a charts job that does not run the test is found" 'the charts j
 fresh_tree; removed_line "${KIND}" "      - 'ci/kind-chart-test.sh'"
 bites "e2e-kind: a path filter without the chart test is found" 'path filter of pull requests lacks `ci/kind-chart-test.sh`'
 # the quickstart job: one timeout of its own for the step that runs the script of the page, and the demo policies in the path filter
-fresh_tree; removed_line "${KIND}" 'timeout-minutes: 45'
+fresh_tree; removed_line "${KIND}" 'timeout-minutes: 45' 2
 bites "e2e-kind: a quickstart step without a timeout of its own is found" 'e2e-kind.yml: the step `Run the Quickstart from the start to the end` needs a timeout-minutes of its own'
 fresh_tree; edit "${KIND}" 'make kind-quickstart-all' 'make kind-quickstart'
 bites "e2e-kind: a quickstart job that does not run the script of the page is found" 'the quickstart job runs make kind-quickstart-all'
 fresh_tree; removed_line "${KIND}" "      - 'examples/quickstart/**'"
 bites "e2e-kind: a path filter without the demo policies of the Quickstart is found" 'path filter of pull requests lacks `examples/quickstart/\*\*`'
+# the upgrade job: it runs the script with a timeout of its own, and its allow-list holds no secret and no saved API answer
+fresh_tree; edit "${KIND}" 'hack/kind/upgrade.sh --fresh' 'hack/kind/up.sh'
+bites "e2e-kind: an upgrade job that does not run the upgrade test is found" 'the upgrade job runs hack/kind/upgrade\.sh'
+fresh_tree; edit "${KIND}" '        timeout-minutes: 45
+        run: |
+          KIND_NODE_IMAGE="$(sed -n "s/^KIND_NODE_IMAGE=//p" hack/kind/versions.env)"
+          test -n "${KIND_NODE_IMAGE}" || { echo "hack/kind/versions.env has no pin KIND_NODE_IMAGE" >&2; exit 1; }
+          export KIND_NODE_IMAGE
+          hack/kind' '        run: |
+          KIND_NODE_IMAGE="$(sed -n "s/^KIND_NODE_IMAGE=//p" hack/kind/versions.env)"
+          test -n "${KIND_NODE_IMAGE}" || { echo "hack/kind/versions.env has no pin KIND_NODE_IMAGE" >&2; exit 1; }
+          export KIND_NODE_IMAGE
+          hack/kind'
+bites "e2e-kind: an upgrade step without a timeout of its own is found" 'the step `Run the upgrade test` needs a timeout-minutes of its own'
+fresh_tree; edit "${KIND}" '            .cache/kind/upgrade.log
+' '            .cache/kind/upgrade.log
+            .cache/kind/upgrade/**
+'
+bites "e2e-kind: the saved API answers in the upload of the upgrade job are found" 'matches \.cache/kind/upgrade/before/agents\.json'
+fresh_tree; edit "${KIND}" '            .cache/kind/upgrade.log
+' ''
+bites "e2e-kind: an upgrade allow-list that lacks upgrade.log is found" 'does not match \.cache/kind/upgrade\.log'
 # the path filter of pull requests: a file that only the probe depends on must start it
 fresh_tree; removed_line "${KIND}" "      - 'ci/versions.env'"
 bites "e2e-kind: a path filter without the pins of ci/versions.env is found" 'path filter of pull requests lacks `ci/versions.env`'

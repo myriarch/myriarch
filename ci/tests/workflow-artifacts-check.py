@@ -146,6 +146,8 @@ POLICY = {
             ".cache/kind/diag/20261015T010101/secrets/x",
             ".cache/kind/diag/20261015T010101/kubeconfig",
             ".cache/kind/diag/20261015T010101/cookies-main",
+            ".cache/kind/upgrade/before/agents.json",
+            ".cache/kind/upgrade/after/audit.json",
             ".cache/bin/kubectl",
             ".cache/kind/.myriarch-kind-work",
             "bin/myriarchd",
@@ -177,6 +179,7 @@ KIND_PATHS = [
     "ci/tools/kind/**",
     "ci/tools/helm/**",
     "ci/tools/crane/**",
+    "ci/tools/cosign/**",
     "ci/tools/yq/**",
     "examples/sim/**",
     "Makefile",
@@ -321,9 +324,13 @@ def check_uploads(name, text, policy, findings):
         retention = step_value(lines, "retention-days") or ""
         if not retention.isdigit() or not 1 <= int(retention) <= 7:
             findings.append("%s: retention-days must be at most 7, found `%s`" % (where, retention))
-        universe = list(policy["must_match"]) + list(policy["must_not_match"])
+        required = list(policy["must_match"])
+        if any("name: e2e-kind-upgrade" in line for line in lines):
+            # the upgrade test writes upgrade.log, not probe.log and durations.txt
+            required = [f for f in required if not f.endswith(("/probe.log", "/durations.txt"))] + [".cache/kind/upgrade.log"]
+        universe = required + list(policy["must_not_match"])
         selected = matched_files(patterns, universe)
-        for f in policy["must_match"]:
+        for f in required:
             if f not in selected:
                 findings.append("%s: the upload does not match %s, which a failed run needs" % (where, f))
         for f in policy["must_not_match"]:
@@ -467,7 +474,7 @@ def check_kind(text, root, findings):
         findings.append("%s: the probe runs through make kind-probe" % name)
     # each job that runs a test has one timeout of its own and its test steps keep the margin below it
     jobs = split_jobs(text)
-    for job, command in (("kind", "make kind-probe"), ("charts", "ci/kind-chart-test.sh"), ("quickstart", "make kind-quickstart-all")):
+    for job, command in (("kind", "make kind-probe"), ("charts", "ci/kind-chart-test.sh"), ("quickstart", "make kind-quickstart-all"), ("upgrade", "hack/kind/upgrade.sh")):
         if job not in jobs:
             findings.append("%s: the job `%s` does not exist" % (name, job))
             continue
@@ -476,6 +483,8 @@ def check_kind(text, root, findings):
             findings.append("%s: the charts job runs ci/kind-chart-test.sh" % name)
         if job == "quickstart" and not job_steps:
             findings.append("%s: the quickstart job runs make kind-quickstart-all (the script of the page)" % name)
+        if job == "upgrade" and not job_steps:
+            findings.append("%s: the upgrade job runs hack/kind/upgrade.sh" % name)
         check_timeouts(name, jobs[job], job_steps, findings)
     if len(re.findall(r"^[ \t]+image-var: KIND_NODE_IMAGE_PREVIOUS$", text, re.M)) != 1 or len(variables) < 3:
         findings.append("%s: the charts job runs on two Kubernetes versions: its matrix needs the entries KIND_NODE_IMAGE and KIND_NODE_IMAGE_PREVIOUS" % name)
