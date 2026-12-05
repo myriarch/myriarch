@@ -13,15 +13,16 @@ endpoint, REST API, web UI, GitOps syncer and rollout engine), `myrctl` (validat
 `myriarch-updater` (host agent for collector binary updates) and `myriarch-sim` (load simulator). Git sets the frame
 (blueprints, fleets, rollout policies, allowed collector versions); the web UI and the API choose within it, and every
 operator action is audited. The upstream OpAMP Supervisor cannot replace the collector binary, so version updates go
-through executors (the updater, a webhook or AWX). The status is alpha. The map of all pages is
-https://myriarch.dev/llms.txt: fetch it before you guess a URL.
+through executors (the updater, a webhook, AWX, `gitops-pr` or `manual`; see https://myriarch.dev/docs/concepts/executors/).
+The status is alpha. https://myriarch.dev/llms.txt is the index of the main pages and https://myriarch.dev/sitemap.xml
+lists every page: fetch them before you guess a URL.
 
 ## Rules for the agent
 
 - Ask before you start or delete containers, clusters, services, installers or data.
 - Never act on a production server or real hosts without explicit confirmation. Never push to a Git server without asking.
-- Development mode and its well-known logins are only for a local trial on loopback: never `--allow-nonlocal`, and never a
-  port published beyond 127.0.0.1.
+- Development mode and its well-known logins are only for a local trial on loopback: never add `--allow-nonlocal` yourself, and never publish a
+  port beyond 127.0.0.1. The Compose quickstart sets the flag inside the container and publishes its port on 127.0.0.1 only.
 - Never ask for a secret in chat. Give the user a command that reads it without echo into a file with mode 0600 or into a
   Kubernetes Secret, and use `*File` settings, `${env:NAME}` or `${file:...}`. If a secret is pasted anyway, use it only for
   that step and recommend rotating it.
@@ -44,21 +45,23 @@ https://myriarch.dev/llms.txt: fetch it before you guess a URL.
 | From source | Go, Node.js and pnpm are available, or the user writes fleets | https://myriarch.dev/docs/getting-started/local-dev/ |
 | A real installation | Production | https://myriarch.dev/docs/operations/install-helm/ and https://myriarch.dev/docs/operations/production-checklist/ |
 
-For a real installation, only point to these two pages and follow them with the user. Read the newest release tag from
-https://github.com/myriarch/myriarch/releases and use it as `TAG` below; do not use a tag from memory.
+For a real installation, only point to these two pages and follow them with the user. Read the newest release that is not a
+pre-release from https://github.com/myriarch/myriarch/releases/latest and use its tag as `TAG` below, unless the user
+wants a release candidate; do not use a tag from memory.
 
 ### Docker Compose
 
 ```bash
 TAG=<newest release tag>
 curl -fsSLO "https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/quickstart.yaml"
-docker compose -f quickstart.yaml up -d
-docker compose -f quickstart.yaml logs -f myriarchd
+QUICKSTART_IMAGE=ghcr.io/myriarch/myriarch@sha256:<digest> docker compose -f quickstart.yaml up -d
+docker compose -f quickstart.yaml logs --tail 50 myriarchd
 ```
 
 The server runs in development mode with a PostgreSQL container and 200 simulated collectors, on http://localhost:8080
-(published on 127.0.0.1 only). The page lists the development logins. `QUICKSTART_IMAGE` selects an image that you pinned by
-digest. Works when `curl localhost:8080/readyz` answers `ready` and the Fleets page shows `linux-hosts`, `windows-hosts` and
+(published on 127.0.0.1 only). The page lists the development logins. Take the digest of the image as
+https://myriarch.dev/docs/security/verify-releases/#verify-the-container-images describes. Do not use `logs -f`; it never
+returns. Works when `curl localhost:8080/readyz` answers `ready` and the Fleets page shows `linux-hosts`, `windows-hosts` and
 `k8s-gateway` with agents. Clean up with `docker compose -f quickstart.yaml down`; `down -v` also deletes the volumes
 `pgdata` and `myriarchd-data`, so ask first.
 
@@ -73,7 +76,8 @@ KIND_SYSTEM_TOOLS=1 make kind-quickstart-smoke
 
 `KIND_SYSTEM_TOOLS=1` uses `kind`, `kubectl` and `helm` from the `PATH`; without it the script builds pinned versions
 (needs Go and make). It creates the kind cluster `myriarch` with its own kubeconfig in `.cache/kind` and uses the ports
-5001 and 8080. The smoke target checks that nodes and pods are ready. The page shows how the user signs in with the
+5001 and 8080. The first target takes about ten minutes (run it in the background and
+poll its output); the smoke target checks that nodes and pods are ready. The page shows how the user signs in with the
 one-time bootstrap token from the Secret `myriarch-bootstrap`: the user reads it in a terminal and it never goes into the
 chat. Clean up with `make kind-down ALL=1` (deletes the cluster, the registry and `.cache/kind`); ask first.
 
@@ -83,12 +87,12 @@ chat. Clean up with `make kind-down ALL=1` (deletes the cluster, the registry an
 git clone --depth 1 --branch "${TAG}" https://github.com/myriarch/myriarch.git
 cd myriarch
 make web-build && make build
-make dev                              # myriarchd in development mode on http://localhost:8080
-ulimit -n 65536 && make sim           # second terminal: 1,000 simulated collectors
+make dev &                            # myriarchd in development mode on http://localhost:8080; keep it in the background
+ulimit -n 65536 && make sim &         # 1,000 simulated collectors, also in the background
 ```
 
 The first start downloads the embedded PostgreSQL once. Ports: 8080 and 54329 (PostgreSQL). Works when
-`curl localhost:8080/readyz` answers `ready` and the example fleets appear. Stop with Ctrl+C; all state is in `.dev/`, and
+`curl localhost:8080/readyz` answers `ready` and the example fleets appear. Stop both background jobs with `kill`; all state is in `.dev/`, and
 `rm -rf .dev` resets it (ask first). To work on a copy of the example repository, run
 `bin/myriarchd dev --gitops-dir <copy> --data-dir .dev` after `cp -R examples/quickstart <copy>`.
 
@@ -113,7 +117,7 @@ The first start downloads the embedded PostgreSQL once. Ports: 8080 and 54329 (P
    https://myriarch.dev/docs/tasks/validate-a-gitops-repository/.
 5. Connect the server. Set `gitops.repoUrl`, `gitops.branch` (default `main`) and `gitops.path` (`config`), and give it a
    read-only token: `gitops.auth.username` with `gitops.auth.tokenFile`. In the Helm chart the token is the key `git-token`
-   of the Secret `myriarch-secrets`, and the settings are under `config.gitops`
+   of the Secret `myriarch-secrets`, and the settings are under `config.gitops`, with `config.gitops.enabled: true`
    (https://myriarch.dev/docs/operations/install-helm/#connect-the-gitops-repository). Settings:
    https://myriarch.dev/docs/reference/configuration/.
 6. Sync by webhook (`POST /api/v1/gitops/webhook`, secret from `gitops.webhookSecretFile`) or by polling
@@ -130,8 +134,8 @@ Load [references/gitops-files.md](references/gitops-files.md) first. Then:
 3. From the root of the repository, run `myrctl validate --strict --components ci/<component list>.json config` and
    `myrctl render --dir config --sample <name>` for each fleet. For a copy of `examples/quickstart` (objects in its root,
    no `ci/`), run them from the myriarch checkout with `--components examples/sim/components-otelcol-contrib-<version>.json`
-   and the copy as directory. Show the user the rendered difference to the previous state (`git diff`, or render before
-   and after the change).
+   and the copy as directory. Show the user the rendered difference: render each fleet before and after the change and compare the two
+   outputs (`git diff` shows only the source change).
 4. Open a merge request. Reference: https://myriarch.dev/docs/reference/gitops-schema/ and
    https://myriarch.dev/docs/concepts/gitops/.
 
@@ -157,8 +161,8 @@ Load [references/gitops-files.md](references/gitops-files.md) first. Then:
 - A **configuration change** is a commit (merge request) that changes a blueprint, a fleet or the inventory. The server
   creates one rollout per affected fleet and runs it in the waves of the rollout policy.
 - A **version change** is `spec.collector.version` in Git, or a choice in the UI within the allowed selection: the fleet
-  page, section "Target version", button "Update version" (the fleet needs `spec.update.selection.enabled` and a
-  `versionRange`). Switch the component list first. Never change configuration and version in one merge request.
+  page, section "Target version", button "Update version" (the fleet needs `spec.update.selection.enabled`, a `versionRange` or a `versions` list, and an update executor other than
+  `none`). Switch the component list first. Never change configuration and version in one merge request.
 - **Approve** a wave with the button on the rollout page, or with
   `POST /api/v1/rollouts/{id}/actions/approve` and the body `{"wave": 1, "reason": "canary hosts are healthy"}`. Waves count
   from 0, and `reason` is optional.
@@ -167,7 +171,7 @@ Load [references/gitops-files.md](references/gitops-files.md) first. Then:
   back. A rollback contradicts Git, so the agents show `drift` until Git is corrected.
 - **API access.** In development mode, sign in with `POST /api/v1/auth/dev-login` and send the CSRF header on changes
   (https://myriarch.dev/docs/getting-started/local-dev/#call-the-rest-api). Elsewhere use an API token (prefix `myra_`,
-  created under Settings, API tokens) that the user keeps in an environment variable and sends as
+  created under Settings, tab Tokens, sub-tab API tokens) that the user keeps in an environment variable and sends as
   `Authorization: Bearer`; it needs no CSRF header.
 
 Details: https://myriarch.dev/docs/tasks/roll-out-a-config-change/ and

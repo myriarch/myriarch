@@ -31,7 +31,7 @@ the tests and the documentation tooling. In short:
 git clone https://github.com/<your-account>/myriarch.git    # your fork
 cd myriarch
 make web-build && make build
-make dev                                                    # http://localhost:8080, dev logins in the README
+make dev                                                    # http://localhost:8080, dev logins in docs/getting-started/local-dev.md
 ```
 
 ## Checks before you open a pull request
@@ -60,6 +60,8 @@ Please also make sure that:
   `deploy/helm/myriarch/values.schema.json` are generated);
 - the documentation is updated: every new setting, field, flag or API path appears in the matching page under `docs/`
   (the GitOps field reference is [docs/reference/gitops-schema.md](docs/reference/gitops-schema.md));
+- the agent skill in `plugins/myriarch/` is updated in the same pull request when you change a user-facing command, flag,
+  GitOps field, installer option or documentation URL that it names;
 - a user-visible change has one bullet of at most two lines, with a link for details, under "Unreleased" in
   [CHANGELOG.md](CHANGELOG.md), or in a file in `changelog.d/` that is folded in when the release is prepared. CI, website and
   process changes need no entry.
@@ -160,7 +162,7 @@ By contributing you agree that your contribution is licensed under the license o
 - **Documentation** (all Markdown files: `docs/`, the decision records, website text, README and the other root documents):
   Creative Commons Attribution 4.0 (CC-BY-4.0). Code snippets inside documentation are Apache-2.0.
 - **Brand artwork** (`assets/brand/`, `web/public/`): CC-BY-4.0.
-- **Exceptions under Apache-2.0:** `GOVERNANCE.md` and `CONTRIBUTOR_LADDER.md` (adapted from an Apache-2.0 template) the
+- **Exceptions under Apache-2.0:** `GOVERNANCE.md` and `CONTRIBUTOR_LADDER.md` (adapted from an Apache-2.0 template), the
   GitOps template (`gitops-template/`) and the agent skill (`plugins/`).
 
 See [ADR-0018](docs/adr/0018-license-and-copyright.md). The project does not collect copyright assignments.

@@ -155,7 +155,7 @@ You do not need to run these steps for a host that you install with the scripts:
   version in that file name; if both are given, they must agree.
 - The verifier is the file given with `--verifier`, otherwise `cosign` 3.0.4 or newer if it is in `PATH`, otherwise an
   already installed `myriarch-updater`. It is never the updater that is being installed, because that binary is only trusted through the file the verifier has to check.
-- **Checks before the installers change anything** They protect the host from a half installation. They do not
+- **Checks before the installers change anything.** They protect the host from a half installation. They do not
   replace the verification above, and none of them removes anything. The Windows installer checks first that PowerShell runs it
   in the full language mode (`language_mode_unsupported`). Both installers stop at a package of the upstream project, whose
   collector service would run next to the one that myriarch manages (`conflicting_install`), and the Windows installer stops
