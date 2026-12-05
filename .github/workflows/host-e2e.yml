@@ -8,14 +8,16 @@
 # commit, an update with a rollback and a retry, then the uninstallation and the proof that nothing is left. The scripts of
 # scripts/host-e2e change the machine they run on and refuse to run anywhere else.
 #
-# Two scenarios. "manual" runs the installer as docs/tasks/connect-a-host.md describes it. "one-command" is the installation from the
+# Three scenarios. "manual" runs the installer as docs/tasks/connect-a-host.md describes it. "one-command" is the installation from the
 # server (ADR-0046): it creates an enrollment token at run time, renders the command through the API and runs that command unchanged
 # as root, then checks the healthy agent in the expected fleet at the target version of the fleet, a configuration rollout, a version
 # update through the updater with a rollback, and the uninstallation. A commit has no signed release, so the scenario builds the
 # installer bundle from the commit and the development server serves it from a directory. A manual run (workflow_dispatch) can name a
 # release in release_tag (for example v0.2.0-rc.1): the scenario then installs from the published installer bundle of that release,
-# after it verified the checksums.txt of the release keyless, and only that scenario runs. It is how the board accepts a release
-# candidate on real runners. The token is masked in the log; the upload takes files of an allow-list, never the token file or the
+# after it verified the checksums.txt of the release keyless, and "manual" does not run. It is how the board accepts a release
+# candidate on real runners. "upgrade" installs a host with the published bundle of the previous release (hack/kind/versions.env)
+# against the server of the commit and upgrades it by running the command again with the bundle of the commit (with release_tag: of
+# that release), then updates the collector through the new updater. The token is masked in the log; the upload takes files of an allow-list, never the token file or the
 # rendered command.
 #
 # The job windows runs the scenario one-command (scripts/host-e2e/windows.ps1) on two runners at the same time: in Windows PowerShell
@@ -58,6 +60,7 @@ on:
       - 'internal/install/**'
       - 'internal/testutil/linuxhost/**'
       - 'VERSION'
+      - 'hack/kind/versions.env'
       - 'scripts/host-e2e/**'
       - 'scripts/e2e/ui-updates/killer.sh'
       - 'scripts/build-mirror-image-crane.sh'
@@ -67,7 +70,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Install from the published installer bundle of this release (for example v0.2.0-rc.1) and run only the scenario one-command (on Linux and on Windows); empty: the bundle of this commit'
+        description: 'Install from the published installer bundle of this release (for example v0.2.0-rc.1) and run only the scenarios one-command (on Linux and on Windows) and upgrade (on Linux, the bundle to upgrade to); empty: the bundle of this commit'
         required: false
         default: ''
         type: string
@@ -91,7 +94,7 @@ jobs:
   linux:
     name: linux (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -130,6 +133,13 @@ jobs:
           HOST_E2E: '1'
           HOST_E2E_RELEASE_TAG: ${{ inputs.release_tag }}
         run: scripts/host-e2e/linux.sh one-command
+      # The host of the previous release (hack/kind/versions.env) upgraded with the bundle of this commit, or of release_tag.
+      - name: 'Scenario upgrade: the host of the previous release, upgraded'
+        timeout-minutes: 35
+        env:
+          HOST_E2E: '1'
+          HOST_E2E_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: scripts/host-e2e/linux.sh upgrade
       # The upload directory is assembled by the harness from an allow-list of files and scrubbed; the exclusions are a second line.
       - name: Upload the logs of a failed run
         if: failure()
