@@ -55,7 +55,7 @@ Myriarch is **alpha**. Release candidates (`vX.Y.Z-rc.N`) are published as GitHu
 (`myriarch.dev/v1alpha1`) can still change. Every release, release candidates included, is signed keyless and carries build
 provenance; [verify it](docs/security/verify-releases.md) before you run it.
 
-The support level of each component (the server and the web UI are alpha; Linux hosts and the container mode are beta; Windows
+The support level of each component (the server and the web UI are alpha; the server chart, Linux hosts and the container mode are beta; Windows
 hosts and the collector chart are experimental) and the tested platforms are in
 [Support levels and tested platforms](docs/operations/tested-platforms.md).
 If you run v0.1.0, read the [upgrade notes for v0.2.0](docs/operations/upgrade-to-v0-2-0.md) first. Plans are in
@@ -180,7 +180,8 @@ Contributions are welcome: bug reports, documentation, tests and code. Start wit
 ## License
 
 The source code is licensed under the Apache License 2.0 ([LICENSE](LICENSE)). The Markdown documentation and the brand artwork
-are licensed under CC-BY-4.0. The repository follows the [REUSE specification](https://reuse.software/spec-3.3/)
+are licensed under CC-BY-4.0. GOVERNANCE.md and CONTRIBUTOR_LADDER.md (adapted from an Apache-2.0 template), the GitOps
+template in `gitops-template/` and code snippets inside the documentation are Apache-2.0. The repository follows the [REUSE specification](https://reuse.software/spec-3.3/)
 ([REUSE.toml](REUSE.toml)), and the notices of the third-party software in the binaries are in
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
