@@ -116,7 +116,7 @@ fresh_tree; edit "${HOST}" "          HOST_E2E: '1'
         run: scripts/host-e2e/linux.sh manual" "        run: scripts/host-e2e/linux.sh manual"
 bites "host-e2e: the manual scenario step without HOST_E2E is found" "must set HOST_E2E: '1'"
 fresh_tree; edit "${HOST}" "          HOST_E2E: '1'
-          HOST_E2E_RELEASE_TAG" "          HOST_E2E_RELEASE_TAG" 2
+          HOST_E2E_RELEASE_TAG" "          HOST_E2E_RELEASE_TAG" 3
 bites "host-e2e: the one-command scenario step without HOST_E2E is found" "must set HOST_E2E: '1'"
 fresh_tree; edit "${HOST}" "  CI: 'true'
 " "  CI: 'true'
@@ -149,17 +149,18 @@ fresh_tree; edit "${HOST}" '.cache/host-e2e/upload/**
 bites "host-e2e: a path that matches everything is no allow-list" 'is not an allow-list'
 fresh_tree; rm "${HOST}"
 bites "host-e2e: a missing workflow is found" 'host-e2e.yml: the workflow does not exist'
-fresh_tree; removed_line "${HOST}" 'timeout-minutes: 35'
+fresh_tree; removed_line "${HOST}" 'timeout-minutes: 35' 2
 bites "host-e2e: a scenario step without a timeout of its own is found" 'host-e2e.yml \(job linux\): the step `Scenario manual[^`]*` needs a timeout-minutes of its own'
 fresh_tree; removed_line "${HOST}" '        timeout-minutes: 40'
 bites "host-e2e: the one-command step without a timeout of its own is found" 'the step `Scenario one-command[^`]*` needs a timeout-minutes of its own'
-fresh_tree; edit "${HOST}" '        timeout-minutes: 35' '        timeout-minutes: 46'
-bites "host-e2e: a step timeout less than 5 minutes below that of the job is found" 'steps that run the test \(86 minutes together\) must stay at least 5 minutes below that of the job \(90 minutes\)'
-fresh_tree; edit "${HOST}" '        timeout-minutes: 35' '        timeout-minutes: 45'
+fresh_tree; edit "${HOST}" '    timeout-minutes: 120' '    timeout-minutes: 114'
+bites "host-e2e: a step timeout less than 5 minutes below that of the job is found" 'steps that run the test \(110 minutes together\) must stay at least 5 minutes below that of the job \(114 minutes\)'
+fresh_tree; edit "${HOST}" '    timeout-minutes: 120' '    timeout-minutes: 115'
 expect_ok "host-e2e: a step timeout exactly 5 minutes below that of the job is fine" run_check "${T}"
-fresh_tree; edit "${HOST}" '        timeout-minutes: 35' '        timeout-minutes: soon'
+fresh_tree; edit "${HOST}" '        timeout-minutes: 35' '        timeout-minutes: soon' 2
 bites "host-e2e: a step timeout that is no number is found" 'needs a timeout-minutes of its own, a number of minutes, found `soon`'
-fresh_tree; removed_line "${HOST}" '    timeout-minutes: 90' 2
+fresh_tree; removed_line "${HOST}" '    timeout-minutes: 120'
+removed_line "${HOST}" '    timeout-minutes: 90'
 bites "host-e2e: a job without a timeout is found" 'the job must have one timeout-minutes'
 fresh_tree; edit "${HOST}" "    steps:
 " "    steps:
@@ -169,7 +170,7 @@ fresh_tree; edit "${HOST}" "    steps:
           HOST_E2E: '1'
         run: scripts/host-e2e/linux.sh one-command
 " 2
-bites "host-e2e: scenario steps whose timeouts together do not fit into the job are found" 'job linux\): the timeouts of the steps that run the test \(110 minutes together\)'
+bites "host-e2e: scenario steps whose timeouts together do not fit into the job are found" 'job linux\): the timeouts of the steps that run the test \(145 minutes together\)'
 
 # ---- the job windows
 fresh_tree; edit "${HOST}" 'runs-on: windows-2025' 'runs-on: windows-latest'

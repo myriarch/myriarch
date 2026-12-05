@@ -1145,7 +1145,7 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    and the `myriarch-updater` built from the commit; `he_bundle_build`). With `HOST_E2E_RELEASE_TAG` (the input `release_tag` of a manual
    run, for example `v0.2.0-rc.1`) the harness downloads the published archive of that release instead, verifies `checksums.txt` against
    its Sigstore bundle with the identity of the release workflow at that tag (the updater of the checkout does it, the identity is fixed in
-   `he_bundle_fetch_release`), and checks the archive against its line. Only this scenario runs then; it is how the board accepts a
+   `he_bundle_fetch_release`), and checks the archive against its line. Only this scenario and `upgrade` run then; it is how the board accepts a
    release candidate on real runners.
 2. `myriarchd` as in `manual`, plus `--install-bundle-dir` (the development server serves the archives of a directory,
    `source: directory`) and `install.platforms` set to the platform of the runner.
@@ -1166,6 +1166,25 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
 8. The update to 0.162.0 with a failure, the rollback by the updater and the retry, as in steps 7 and 8 of `manual`
    (`he_update_with_rollback`).
 9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
+
+The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) upgrades a Linux host from the previous release. It
+upgrades the host side only (the installer, `myriarch-updater`, the supervisor and the units); `myriarchd` is not a host service, and the
+kind probe covers the upgrade of the server.
+
+1. The published installer bundle of the release in `UPGRADE_PREVIOUS_VERSION` of `hack/kind/versions.env`, downloaded and verified
+   keyless as with `HOST_E2E_RELEASE_TAG` in `one-command` (`he_bundle_fetch_release`).
+2. `myriarchd` of the commit with `--install-bundle-dir` on a directory that holds only that bundle, an enrollment token, and the
+   rendered command run unchanged, as in `one-command`.
+3. The host registers. The harness records the IDs of the collector and updater agents, the fleet, the collector version, `in_sync`,
+   health and the version and binary of the updater.
+4. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
+   directory, the command is rendered again and run, as an operator does who copies it again.
+5. The same two agents and no extra agent; the collector keeps its version and fleet and is `in_sync` and healthy; both units are
+   active and enabled; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
+   `/etc/myriarch/updater.yaml` is written from the new template again, so the shortened waits are gone; `myriarch.env` and the
+   token file are unchanged.
+6. A version update through the new updater with the rollback and the retry (`he_update_with_rollback`), then
+   `install-linux.sh --uninstall --purge` and the proof that nothing is left.
 
 Nothing in the log or the upload may hold the token: the harness masks it, the installer and the command never print it, and the
 upload takes the allow-list of files only, never the token file, `command.sh` or `commands-response.json`. The test of the script
@@ -1269,7 +1288,7 @@ to at least five minutes below that of the job, with copies of the workflow that
 | `HOST_E2E_DIR` | work directory (default `.cache/host-e2e`) |
 | `HOST_E2E_BIN_DIR` | the directory with `myriarchd`, `myriarch-updater` and `myrctl` (default `bin/`; `make build` makes them) |
 | `HOST_E2E_DEPLOY_DIR` | the `deploy/` tree with the installer and the templates (default the checkout) |
-| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout |
+| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout; for `upgrade`: upgrade with the bundle of this release |
 | `HOST_E2E_PORT_SERVER`, `_PG`, `_MIRROR`, `_EVIL` | ports of `myriarchd`, its PostgreSQL, the mirror and the tampered mirror (18443, 54341, 19443, 19444) |
 
 A failed run: download the artifact `host-e2e-linux-<runner>` (Windows: `host-e2e-windows-<shell>`) of the run; `results.txt` lists every check, `diag/journal-*.txt` the

@@ -9,6 +9,7 @@
 #
 #   scripts/host-e2e/linux.sh manual         the scenario "manual": the installer as docs/tasks/connect-a-host.md describes it
 #   scripts/host-e2e/linux.sh one-command    the scenario "one-command": the command that the server renders, run unchanged
+#   scripts/host-e2e/linux.sh upgrade        the scenario "upgrade": a host of the previous release, upgraded with the bundle of this commit
 #
 # Scenario "manual" (every step prints PASS, FAIL or SKIP with evidence; the exit status is 0 only without a FAIL):
 #   1. myriarchd (dev mode, https with a throwaway CA, the GitOps fixture of scripts/host-e2e/gitops, a mirror of the real release
@@ -36,6 +37,14 @@
 #   8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
 #      retry succeeds)
 #   9. install-linux.sh --uninstall --purge, and nothing is left (also the working directory of the command below /root)
+# Scenario "upgrade" (ADR-0048; the host side only: myriarchd is not a host service, the kind probe covers the server):
+#   1. the published installer bundle of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env), checked keyless
+#   2. myriarchd of this commit serves that bundle; the rendered command installs the host
+#   3. collector and updater register; their agent IDs, the fleet, the collector version and the versions of the updater are recorded
+#   4. the bundle of this commit (or of HOST_E2E_RELEASE_TAG) replaces the old one and the command is rendered and run again
+#   5. the same two agents, connected, in sync and healthy, the collector at its version; the updater is the new binary; the units
+#      are active and enabled; updater.yaml is what install-linux.sh leaves
+#   6. a version update through the new updater (the rollback and the retry, as in the other scenarios), then the uninstall
 # The token is masked in the log; the upload takes the files of an allow-list only, never the token file or the rendered command.
 # After a failure the logs, the journal of both services and the state of the host are collected as artifacts (lib.sh,
 # he_collect_artifacts: an allow-list, scrubbed).
@@ -47,7 +56,7 @@ set -uo pipefail
 # shellcheck source=scripts/host-e2e/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-SCENARIOS="manual one-command"
+SCENARIOS="manual one-command upgrade"
 
 usage() {
   cat >&2 <<EOF
@@ -414,6 +423,144 @@ scenario_one_command() {
   left="$(he_sudo bash -c 'ls -d /root/myriarch-setup.* 2>/dev/null' || true)"
   he_check_eq "no working directory of the command is left below /root" "" "${left}"
   he_check_eq "the rendered command is gone" no "$([ -e "${cmd_file}" ] && echo yes || echo no)"
+}
+
+# ---- scenario "upgrade" --------------------------------------------------------------------------------------------------
+# The host of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env) against the server of this commit, then the
+# command run again with the bundle of this commit (or of HOST_E2E_RELEASE_TAG). Only the host side is upgraded: myriarchd is not a
+# host service, and the kind probe covers the upgrade of the server.
+he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | join(",")'; }
+
+scenario_upgrade() {
+  local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
+  local arch prev prev_sha token_file cmd_file ilog ilog_up extra col upd cmd
+  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver yaml
+
+  arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
+  token_file="${HE_DIR}/enrollment-token"
+  cmd_file="${HE_DIR}/command.sh"
+  ilog="${HE_DIR}/install-command-previous.log"
+  ilog_up="${HE_DIR}/install-command-upgrade.log"
+  extra="${HE_DIR}/overlay-extra.yaml"
+
+  # ---- 1. the bundle of the previous release
+  he_section "1. the published installer bundle of the previous release"
+  prev="$(sed -n 's/^UPGRADE_PREVIOUS_VERSION=//p' "${HE_ROOT}/hack/kind/versions.env")"
+  if ! [[ "${prev}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then he_fail "UPGRADE_PREVIOUS_VERSION of hack/kind/versions.env" "'${prev}'"; return 1; fi
+  if he_bundle_fetch_release "v${prev}"; then
+    prev_sha="$(he_sha256 "${HE_BUNDLES}/${HE_BUNDLE_FILE}")"
+    he_pass "installer bundle of v${prev} ready, checksums.txt verified keyless" "${HE_BUNDLE_FILE} ${prev_sha}"
+  else
+    he_fail "installer bundle of v${prev} ready" "see the log above"
+    return 1
+  fi
+
+  # ---- 2. the server of this commit, the host of the previous release
+  he_section "2. myriarchd of this commit serves that bundle, and the command installs the host"
+  printf 'install:\n  platforms: [linux/%s]\n' "${arch}" > "${extra}"
+  HE_OVERLAY_EXTRA="${extra}"
+  he_server_start --install-bundle-dir "${HE_BUNDLES}" || return 1
+  he_login || { he_fail "dev login as admin"; return 1; }
+  he_wait_for 60 he_gitops_ok
+  he_check_eq "GitOps status" "ok/0" "$(he_api GET /gitops/status | jq -r '"\(.state)/\(.issues | length)"')"
+  he_token_create host-e2e-upgrade "${token_file}" || { he_fail "enrollment token created through the API"; return 1; }
+  he_command_render "${fleet}" "${site_id}" "${token_file}" "${cmd_file}" || { he_fail "command rendered for linux/${arch}"; return 1; }
+  cmd="$(jq -r '.commands[0].command' "${HE_DIR}/commands-response.json")"
+  he_check_contains "the command pins the SHA-256 of the bundle of v${prev}" "${prev_sha}" "${cmd}"
+  if he_command_run "${cmd_file}" "${ilog}"; then
+    he_pass "the command ran to the end" "$(tail -n 1 "${ilog}")"
+  else
+    he_fail "the command ran to the end" "$(grep -E 'ERROR|WARNING' "${ilog}" | tail -n 2 | tr '\n' ' ')"
+    rm -f "${cmd_file}"
+    return 1
+  fi
+  rm -f "${cmd_file}"
+
+  # ---- 3. the state before the upgrade
+  he_section "3. the host registers; what the upgrade has to keep"
+  he_wait_for 240 he_collector_registered "${site_id}"
+  col="$(he_agent_id site.id "${site_id}")"
+  if [ -z "${col}" ]; then he_fail "collector registered" "no agent with site.id=${site_id}"; return 1; fi
+  he_wait_for 240 he_agent_is "${col}" .configSync in_sync
+  he_wait_for 120 he_agent_is "${col}" .agent.health.healthy true
+  he_wait_for 120 he_updater_linked "${col}"
+  upd="$(he_updater_id "${col}")"
+  if [ -z "${upd}" ]; then he_fail "myriarch-updater linked to the collector" "no updater agent"; return 1; fi
+  he_check_eq "collector: fleet / version / configuration / health" "${fleet}/${v_old}/in_sync/true" \
+    "$(he_api GET "/agents/${col}" | jq -r '"\(.agent.assignment.fleetName // "?")/\(.agent.version)/\(.configSync)/\(.agent.health.healthy)"')"
+  he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
+  upd_ver_before="$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
+  he_check_eq "the updater is the one of v${prev}" "${prev}" "${upd_ver_before}"
+  # the operator shortens the waits of the updater (as in the scenario one-command); the installer will write the file again
+  if he_tune_installed_updater; then he_pass "waits of the installed updater shortened (/etc/myriarch/updater.yaml)"; else he_fail "waits of the installed updater shortened"; return 1; fi
+  he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
+  ids_before="$(he_agent_ids)"
+  he_check_eq "two agents: the collector and the updater" 2 "$(printf '%s' "${ids_before}" | tr ',' '\n' | grep -c .)"
+  upd_sha_before="$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
+  env_before="$(he_sudo sha256sum /etc/myriarch/myriarch.env | awk '{print $1}')"
+  tok_before="$(he_sudo sha256sum /etc/myriarch/enrollment-token | awk '{print $1}')"
+
+  # ---- 4. the bundle of this commit, the same command again
+  he_section "4. the bundle of this commit${HE_RELEASE_TAG:+ (the release ${HE_RELEASE_TAG})} replaces the old one, and the command runs again"
+  if ! he_bundle_prepare; then he_fail "installer bundle ready" "${HE_RELEASE_TAG:+release ${HE_RELEASE_TAG}: }see the log above"; return 1; fi
+  new_sha="${HE_BUNDLE_SHA}"
+  he_check_ne "the new bundle is not the one of v${prev} (SHA-256)" "${prev_sha}" "${new_sha}"
+  he_check_eq "the directory holds only the new bundle" "${HE_BUNDLE_FILE}" "$(ls "${HE_BUNDLES}")"
+  he_command_render "${fleet}" "${site_id}" "${token_file}" "${cmd_file}" || { he_fail "command rendered again"; return 1; }
+  cmd="$(jq -r '.commands[0].command' "${HE_DIR}/commands-response.json")"
+  he_check_contains "the new command pins the SHA-256 of the new bundle" "${new_sha}" "${cmd}"
+  if he_command_run "${cmd_file}" "${ilog_up}"; then
+    he_pass "the command ran to the end again" "$(tail -n 1 "${ilog_up}")"
+  else
+    he_fail "the command ran to the end again" "$(grep -E 'ERROR|WARNING' "${ilog_up}" | tail -n 2 | tr '\n' ' ')"
+    rm -f "${cmd_file}"
+    return 1
+  fi
+  rm -f "${cmd_file}"
+
+  # ---- 5. what the upgrade changed and what it kept
+  he_section "5. the same agents, connected, with their state; the updater and its files as the installer leaves them"
+  he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
+  he_wait_for 240 he_agent_is "${col}" .configSync in_sync
+  he_wait_for 120 he_agent_is "${col}" .agent.health.healthy true
+  he_check_eq "both agents are online" online/online \
+    "$(he_api GET "/agents/${col}" | jq -r .agent.connection.status)/$(he_api GET "/agents/${upd}" | jq -r .agent.connection.status)"
+  he_check_eq "the same two agents, no extra agent" "${ids_before}" "$(he_agent_ids)"
+  he_check_eq "collector: fleet / version / configuration / health as before" "${fleet}/${v_old}/in_sync/true" \
+    "$(he_api GET "/agents/${col}" | jq -r '"\(.agent.assignment.fleetName // "?")/\(.agent.version)/\(.configSync)/\(.agent.health.healthy)"')"
+  he_check_eq "the collector is linked to the same updater" "${upd}" "$(he_updater_id "${col}")"
+  he_check_eq "otelcol-supervisor and myriarch-updater are active" active/active "$(he_unit_state otelcol-supervisor)/$(he_unit_state myriarch-updater)"
+  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled myriarch-updater.service)"
+  he_check_eq "the installed updater is the binary of the new bundle" "$(he_bundle_updater_sha256 "${HE_BUNDLES}/${HE_BUNDLE_FILE}")" \
+    "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
+  he_check_ne "... and not the one of v${prev}" "${upd_sha_before}" "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
+  new_ver="${HE_RELEASE_TAG#v}"
+  if [ -z "${new_ver}" ]; then
+    # no release tag: the expected version is the one of the binary of this commit, which is in the bundle
+    new_ver="$("${HE_BIN}/$(he_brand UpdaterBinary)" version | awk '{print $1}')"
+    new_ver="${new_ver#v}"
+  fi
+  if [ "${new_ver}" = "${upd_ver_before}" ]; then
+    he_skip "the updater reports a new version" "the version string of this commit is also ${new_ver}; the SHA-256 above tells the binaries apart"
+  else
+    he_wait_for 90 he_agent_is "${upd}" .agent.version "${new_ver}"
+    he_check_eq "the updater reports the version ${new_ver}" "${new_ver}" "$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
+  fi
+  # install-linux.sh writes updater.yaml from the template of the bundle again, so the shortened waits are gone
+  yaml="$(he_sudo cat /etc/myriarch/updater.yaml)"
+  he_check_contains "updater.yaml is the template of the new bundle again (the waits of the operator are gone)" "healthTimeout: 120s" "${yaml}"
+  he_check_not_contains "... without the shortened waits" "healthTimeout: 40s" "${yaml}"
+  he_check_eq "myriarch.env is unchanged" "${env_before}" "$(he_sudo sha256sum /etc/myriarch/myriarch.env | awk '{print $1}')"
+  he_check_eq "the enrollment token file is unchanged" "${tok_before}" "$(he_sudo sha256sum /etc/myriarch/enrollment-token | awk '{print $1}')"
+
+  # ---- 6. a version update through the new updater
+  if he_tune_installed_updater; then he_pass "waits of the installed updater shortened again"; else he_fail "waits of the installed updater shortened again"; return 1; fi
+  he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
+  he_update_with_rollback "${fleet}" "${col}" "${upd}" "${v_old}" "${v_new}" 6 7 || return 1
+
+  # ---- 8. uninstall
+  he_section "8. uninstall --purge, and nothing is left"
+  he_reset_host
 }
 
 # ---- main ----------------------------------------------------------------------------------------------------------------

@@ -94,6 +94,15 @@ t_no_ci() { env -u CI -u HOST_E2E bash "${HE}/linux.sh" manual; }
 expect_fail "linux.sh manual without CI=true refuses to run" "refusing to run: CI=true is not set" t_no_ci
 t_no_he() { env -u HOST_E2E CI=true bash "${HE}/linux.sh" manual; }
 expect_fail "linux.sh manual with CI=true but without HOST_E2E=1 refuses to run" "refusing to run: HOST_E2E=1 is not set" t_no_he
+t_up_help() { env -u CI -u HOST_E2E bash "${HE}/linux.sh" --help; }
+expect_ok "the usage lists the scenario upgrade" t_up_help
+case "${OUT}" in *"upgrade"*) ok "... upgrade is a known scenario" ;; *) fail "the usage does not list the scenario upgrade: ${OUT}" ;; esac
+t_up_no_ci() { env -u CI -u HOST_E2E bash "${HE}/linux.sh" upgrade; }
+expect_fail "linux.sh upgrade without CI=true refuses to run" "refusing to run: CI=true is not set" t_up_no_ci
+t_up_no_he() { env -u HOST_E2E CI=true bash "${HE}/linux.sh" upgrade; }
+expect_fail "linux.sh upgrade without HOST_E2E=1 refuses to run" "refusing to run: HOST_E2E=1 is not set" t_up_no_he
+PREV="$(sed -n 's/^UPGRADE_PREVIOUS_VERSION=//p' "${ROOT}/hack/kind/versions.env")"
+[[ "${PREV}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ok "UPGRADE_PREVIOUS_VERSION of hack/kind/versions.env is x.y.z (${PREV})" || fail "UPGRADE_PREVIOUS_VERSION '${PREV}' is not x.y.z"
 t_ci_false() { env CI=false HOST_E2E=1 bash "${HE}/linux.sh" manual; }
 expect_fail "CI=false is not CI" "CI=true is not set" t_ci_false
 [ ! -e "${HOST_E2E_DIR}" ] && ok "... and none of the refusals created the work directory" || fail "a refusal left ${HOST_E2E_DIR}"
