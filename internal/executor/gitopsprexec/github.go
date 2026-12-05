@@ -131,7 +131,7 @@ type ghPull struct {
 
 func (g *gitHub) remote(p ghPull) *remoteRequest {
 	n := strconv.Itoa(p.Number)
-	r := &remoteRequest{ID: n, Ref: g.refFor(n), URL: p.HTMLURL, Head: p.Head.Ref, State: domain.ChangeRequestOpen}
+	r := &remoteRequest{ID: n, Ref: g.refFor(n), URL: safeRequestURL(p.HTMLURL, g.c.base), Head: p.Head.Ref, State: domain.ChangeRequestOpen}
 	switch {
 	case p.Merged || p.MergedAt != "":
 		r.State, r.MergeCommit = domain.ChangeRequestMerged, p.MergeCommitSHA

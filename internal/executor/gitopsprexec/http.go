@@ -57,6 +57,9 @@ type call struct {
 	accept string
 	limit  int64
 	ok     []int
+	// noBody leaves the body of an error answer out of the error text (for
+	// answers that may carry a credential).
+	noBody bool
 }
 
 // do sends the call and decodes a JSON answer into c.out (or, with a
@@ -131,7 +134,11 @@ func (a *apiClient) do(ctx context.Context, c call) (int, error) {
 			return resp.StatusCode, nil
 		}
 	}
-	msg := fmt.Sprintf("%s %s: status %d: %s", c.method, redactURL(redacted), resp.StatusCode, excerpt(raw, tok))
+	detail := excerpt(raw, tok)
+	if c.noBody {
+		detail = "(answer not shown)"
+	}
+	msg := fmt.Sprintf("%s %s: status %d: %s", c.method, redactURL(redacted), resp.StatusCode, detail)
 	if wait, limited := rateLimited(resp, a.now()); limited {
 		return resp.StatusCode, &rateLimitError{wait: wait, msg: msg}
 	}

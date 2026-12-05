@@ -85,7 +85,7 @@ func (e *Executor) appSource(s *domain.GitOpsPRExecutorSpec, u *url.URL) tokenSo
 			"repositories": []string{gh.repo},
 			"permissions":  map[string]string{"contents": "write", "pull_requests": "write", "metadata": "read"},
 		}
-		if _, err := api.do(ctx, call{method: "POST", path: "/app/installations/" + strconv.FormatInt(inst.ID, 10) + "/access_tokens", in: in, out: &tok, ok: []int{201}}); err != nil {
+		if _, err := api.do(ctx, call{method: "POST", path: "/app/installations/" + strconv.FormatInt(inst.ID, 10) + "/access_tokens", in: in, out: &tok, ok: []int{201}, noBody: true}); err != nil {
 			return "", err
 		}
 		if tok.Token == "" {

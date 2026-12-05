@@ -10,8 +10,10 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,4 +73,43 @@ func TestGitHubAppKeyAndTokenStayOutOfLogs(t *testing.T) {
 	_, err = e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "not a key")
+}
+
+// The answer of the token endpoint may carry a credential: an error for it
+// never shows the body.
+func TestGitHubAppTokenEndpointErrorShowsNoBody(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "app.pem"), keyPEM, 0o600))
+
+	d := gitopsprtest.NewGitHub(t)
+	d.SetAppHandler(func(w http.ResponseWriter, r *http.Request, _ func(string)) bool {
+		switch {
+		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/installation"):
+			_, _ = w.Write([]byte(`{"id": 99}`))
+		case r.Method == "POST" && strings.HasSuffix(r.URL.Path, "/access_tokens"):
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"message": "boom", "token": "ghs_leaked_installation_token"}`))
+		default:
+			return false
+		}
+		return true
+	})
+	clk := newClock()
+	f := &fixture{name: "github", d: d, file: "values.yaml", content: valuesYAML, clk: clk}
+	d.SetFile("main", f.path("edge-1"), valuesYAML)
+	def := newDef("github", d.URL(), "values.yaml", "image.tag", "tag")
+	def.GitOpsPR.TokenEnv, def.GitOpsPR.AppID, def.GitOpsPR.PrivateKeyFile = "", "12345", "app.pem"
+	f.def = def
+
+	var logs bytes.Buffer
+	e := f.exec(t, &logs, func(c *config.ExecutorsConfig) { c.SecretDir = dir })
+	_, err = e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "status 500")
+	assert.NotContains(t, err.Error(), "ghs_leaked_installation_token")
+	assert.NotContains(t, err.Error(), "boom")
+	assert.NotContains(t, logs.String(), "ghs_leaked_installation_token")
 }

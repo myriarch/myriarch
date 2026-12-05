@@ -459,9 +459,11 @@ func TestCredentialsNeverLeak(t *testing.T) {
 		e := f.exec(t, &logs)
 		f.d.EchoAuthInErrors(true)
 		f.d.RateLimitNext(1)
-		_, err := e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
-		require.Error(t, err)
-		note(err.Error())
+		limited, err := e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
+		require.NoError(t, err)
+		require.True(t, limited[0].RetryLater)
+		b0, _ := json.Marshal(limited)
+		note(string(b0))
 		f.clk.Advance(time.Hour)
 
 		res, err := e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
@@ -506,4 +508,71 @@ func TestCredentialsNeverLeak(t *testing.T) {
 			assert.NotContains(t, s, wrong)
 		}
 	})
+}
+
+// A rate-limit answer during Start is not a failure of the targets: they get
+// RetryLater, and while the limit lasts no call is made.
+func TestStartRateLimitAsksToRetryLater(t *testing.T) {
+	eachProvider(t, func(t *testing.T, f *fixture) {
+		e := f.exec(t, nil)
+		f.d.RateLimitNext(1)
+		res, err := e.Start(context.Background(), f.req(uuid.New(), target("edge-1"), target("edge-2")))
+		require.NoError(t, err)
+		require.Len(t, res, 2)
+		for _, r := range res {
+			assert.True(t, r.RetryLater)
+			assert.False(t, r.Started)
+			assert.Empty(t, r.Error)
+		}
+		calls := len(f.d.Calls())
+
+		f.clk.Advance(10 * time.Second)
+		res, err = e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
+		require.NoError(t, err)
+		assert.True(t, res[0].RetryLater)
+		assert.Len(t, f.d.Calls(), calls, "no call during the wait of the API")
+
+		f.clk.Advance(2 * time.Minute)
+		res, err = e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
+		require.NoError(t, err)
+		assert.True(t, res[0].Started, res[0].Error)
+		assert.False(t, res[0].RetryLater)
+	})
+}
+
+// A real failure still fails the call.
+func TestStartOtherErrorsStillFail(t *testing.T) {
+	eachProvider(t, func(t *testing.T, f *fixture) {
+		e := f.exec(t, nil)
+		f.def.GitOpsPR.TokenEnv = "MYRIARCH_EXEC_PR_UNSET"
+		_, err := e.Start(context.Background(), f.req(uuid.New(), target("edge-1")))
+		require.Error(t, err)
+	})
+}
+
+// The URL of a request comes from an API answer. It is kept only if it is an
+// http(s) URL on the web host of the provider.
+func TestRequestURLMustBeOnTheWebHost(t *testing.T) {
+	cases := []struct{ raw, api, want string }{
+		{"https://github.com/o/r/pull/1", "https://api.github.com", "https://github.com/o/r/pull/1"},
+		{"https://ghe.example.com/o/r/pull/1", "https://ghe.example.com/api/v3", "https://ghe.example.com/o/r/pull/1"},
+		{"https://gitlab.example.com/o/r/-/merge_requests/1", "https://gitlab.example.com/api/v4", "https://gitlab.example.com/o/r/-/merge_requests/1"},
+		{"http://127.0.0.1:8080/x", "http://127.0.0.1:8080", "http://127.0.0.1:8080/x"},
+		{"javascript:alert(1)", "https://api.github.com", ""},
+		{"https://evil.example.net/o/r/pull/1", "https://api.github.com", ""},
+		{"https://github.com.evil.example.net/o/r/pull/1", "https://api.github.com", ""},
+		{"https://user:pw@github.com/o/r/pull/1", "https://api.github.com", ""},
+		{"//github.com/o/r/pull/1", "https://api.github.com", ""},
+		{"ftp://github.com/o/r/pull/1", "https://api.github.com", ""},
+		{"/o/r/pull/1", "https://api.github.com", ""},
+		{"", "https://api.github.com", ""},
+	}
+	for _, c := range cases {
+		assert.Equal(t, c.want, safeRequestURL(c.raw, c.api), c.raw)
+	}
+	g := &gitHub{c: &apiClient{base: "https://api.github.com"}, owner: "o", repo: "r"}
+	assert.Empty(t, g.remote(ghPull{Number: 1, HTMLURL: "https://evil.example.net/x"}).URL)
+	l := &gitLab{c: &apiClient{base: "https://gitlab.example.com/api/v4"}, project: "o/r"}
+	assert.Empty(t, l.remote(glMR{IID: 1, WebURL: "javascript:alert(1)"}).URL)
+	assert.Equal(t, "https://gitlab.example.com/o/r/-/merge_requests/1", l.remote(glMR{IID: 1, WebURL: "https://gitlab.example.com/o/r/-/merge_requests/1"}).URL)
 }
