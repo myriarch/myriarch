@@ -110,23 +110,22 @@ screenshots:
 
 quickstart:
   title: Try it on your machine
-  lead: The development mode runs the server with an embedded PostgreSQL, the example GitOps repository and 1,000 simulated collectors. It needs no container runtime.
+  lead: Docker Compose starts the server, PostgreSQL and 200 simulated collectors from the release images. You need only Docker.
   commands: |
-    git clone https://github.com/myriarch/myriarch && cd myriarch
-    make web-build   # once: build the web UI
-    ulimit -n 65536  # macOS only: the default of 256 open files is too low
-    make dev         # server on http://localhost:8080
-    # second terminal (macOS: ulimit -n 65536 first):
-    make sim         # 1,000 simulated collectors
-  after: Open http://localhost:8080 and sign in as admin with the password admin (operator and viewer work the same way). The first start downloads the PostgreSQL binaries once, about 30 MB.
+    TAG=$(basename "$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/myriarch/myriarch/releases/latest)")
+    curl -fsSLO "https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/quickstart.yaml"
+    docker compose -f quickstart.yaml up -d
+  after: Open http://localhost:8080 and sign in as admin with the password admin (operator and viewer work the same way).
   warning: Development mode uses well-known logins and tokens. It is never a production setup.
-  link: /docs/getting-started/local-dev.md
-  link_label: Local development walkthrough
+  link: /docs/getting-started/docker-compose.md
+  link_label: Docker Compose walkthrough
   also:
-    - link: /docs/getting-started/docker-compose.md
-      label: Docker Compose from the release images
+    - link: /docs/getting-started/local-dev.md
+      label: Development mode from source, 1,000 simulated collectors
     - link: /docs/getting-started/kubernetes-kind.md
       label: Kubernetes on kind
+    - link: /docs/getting-started/_index.md
+      label: Getting started, including the agent skill
 
 community:
   title: Project and community

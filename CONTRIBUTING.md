@@ -36,9 +36,18 @@ make dev                                                    # http://localhost:8
 
 ## Checks before you open a pull request
 
-Run `make check-local`. It runs the gates that CI runs and the end-to-end test: Go build, vet and gofmt, `go test -race`,
-the web checks, the example repositories, shellcheck, the workflow checks, the Helm chart checks, the language guard and the
-documentation checks. `make check-local SKIP=e2e` leaves out the long end-to-end test, and `make tools` installs the pinned tools.
+For a typical change:
+
+- run `go test -race ./<package>/...` for the packages you changed (see
+  [running the tests of one package](docs/development.md#build-tags));
+- run `make lint`;
+- run `make docs-gen` when you change commands, flags, configuration, metrics or the API;
+- run `pnpm typecheck && pnpm lint && pnpm test` in `web/` for UI changes.
+
+CI runs every gate on the pull request. For larger changes, or to reproduce CI, run `make check-local`. It runs the gates that CI
+runs and the end-to-end test: Go build, vet and gofmt, `go test -race`, the web checks, the example repositories, shellcheck, the
+workflow checks, the Helm chart checks, the language guard and the documentation checks. `make check-local SKIP=e2e` leaves out
+the long end-to-end test, and `make tools` installs the pinned tools.
 The details and the variables are in the [development guide](docs/development.md#gates); how CI runs the same gates, and how to
 reproduce a job, is in [Continuous integration](docs/development.md#continuous-integration).
 
@@ -51,7 +60,9 @@ Please also make sure that:
   `deploy/helm/myriarch/values.schema.json` are generated);
 - the documentation is updated: every new setting, field, flag or API path appears in the matching page under `docs/`
   (the GitOps field reference is [docs/reference/gitops-schema.md](docs/reference/gitops-schema.md));
-- user-visible changes have a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
+- a user-visible change has one bullet of at most two lines, with a link for details, under "Unreleased" in
+  [CHANGELOG.md](CHANGELOG.md), or in a file in `changelog.d/` that is folded in when the release is prepared. CI, website and
+  process changes need no entry.
 
 ## Pull request flow
 
@@ -138,6 +149,8 @@ Decisions that shape the architecture, the public interfaces, the security model
 as architecture decision records (ADRs). Copy [docs/adr/0000-template.md](docs/adr/0000-template.md), use the next free
 number, and propose the record in a pull request. The process is described in [docs/adr/README.md](docs/adr/README.md).
 Accepted records are not rewritten; a change of mind is a new record. Editorial fixes such as links and typos are fine.
+Records are for architecture, interfaces, security, license or governance; details of the website, wording and process go into
+the pull request description.
 
 ## Licensing of contributions
 
