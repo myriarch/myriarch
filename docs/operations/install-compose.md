@@ -39,7 +39,18 @@ you start anything: `myriarchd config validate --config myriarchd.yaml --skip-fi
 
 ## Create the secrets
 
-Every secret is a file in `secrets`. The files that the server reads have the mode `0400` and belong to the user `65532` of the
+Every secret is a file in `secrets`. The setup expects these files:
+
+| File | Content |
+|---|---|
+| `postgres-password` | The password of the database user (PostgreSQL reads it as root). |
+| `database-dsn` | The connection string of the server, with the same password. |
+| `admin-password-hash` | The bcrypt hash of the password of the bootstrap admin. |
+| `tls.crt` and `tls.key` | The certificate chain and the private key of the server. |
+| `tls-ca.crt` | The CA of `tls.crt` (for a self-signed certificate, `tls.crt` itself). The health check of the container verifies the server with it, so the container is not healthy without it. |
+| `git-token` | Only with a Git repository, see below. |
+
+The files that the server reads have the mode `0400` and belong to the user `65532` of the
 image. Create them with `umask 077`; the commands keep the values out of the shell history:
 
 ```bash
