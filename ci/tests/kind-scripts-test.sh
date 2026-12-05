@@ -6,7 +6,6 @@
 #  - bash 3.2 (the /bin/bash of macOS) treats an empty array as unset: "${ARR[@]}" under `set -u` stops with "unbound variable". The
 #    chart installs of hack/kind/quickstart.sh and the Secret helper of hack/kind/lib/install.sh run with an empty array in the
 #    commit mode; they run here with fakes for h/kn/k, with /bin/bash when that is bash 3.x and else with the bash of the PATH;
-#  - check 7.3 of ci/kind-chart-test.sh compares the content of the old and the new chart (chart_content_state), not the version;
 #  - the uninstall steps of ci/kind-chart-test.sh (6.1, 6.3, 6.7, 7.13) wait with the Helm strategy legacy and name what is left.
 # shellcheck source=ci/tests/lib-test.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib-test.sh"
@@ -51,26 +50,6 @@ expect_ok "release mode: the chart version reaches helm" \
   "${TEST_BASH}" -c "CALLS='${calls}' QUICKSTART_SOURCE=release QUICKSTART_CHART_VERSION=1.2.3; . '${harness}'; : > '${calls}'; install_server; grep -q -- '--version 1.2.3' '${calls}'"
 expect_ok "apply_secret without a file (empty array) does not stop under set -u" \
   "${TEST_BASH}" -c "CALLS='${calls}'; . '${harness}'; apply_secret ns name"
-
-# check 7.3: other content under the same version is different (the check passes), equal content is identical (the check fails)
-state() { bash -c '. "$1" >/dev/null 2>&1; chart_content_state "$2" "$3"' _ "${COMMON_LIB}" "$1" "$2"; }
-old="${TEST_TMP}/old"; new="${TEST_TMP}/new"; same="${TEST_TMP}/same"
-mkdir -p "${old}/templates" "${new}/templates" "${same}/templates"
-for d in "${old}" "${new}" "${same}"; do printf 'name: myriarch\nversion: 0.1.0\n' > "${d}/Chart.yaml"; printf 'kind: ConfigMap\n' > "${d}/templates/a.yaml"; done
-printf 'kind: Secret\n' > "${new}/templates/a.yaml"
-if [ "$(state "${old}" "${same}")" = identical ]; then ok "check 7.3: equal content under the same version is identical (the check fails)"; else fail "check 7.3: equal content is identical"; fi
-if [ "$(state "${old}" "${new}")" = different ]; then ok "check 7.3: other content under the same version is different (the check passes)"; else fail "check 7.3: other content is different"; fi
-cp "${old}/templates/a.yaml" "${new}/templates/a.yaml"; printf 'x\n' > "${new}/templates/extra.yaml"
-if [ "$(state "${old}" "${new}")" = different ]; then ok "check 7.3: an added file is different"; else fail "check 7.3: an added file is different"; fi
-# diff exits 2 for a missing directory: that is an error, never "different" (fail-open) and never "identical"
-if [ "$(state "${old}" "${TEST_TMP}/missing")" = error ]; then ok "check 7.3: a failing diff (missing directory) is an error, so the check fails"; else fail "check 7.3: a failing diff is an error"; fi
-
-# an unreadable file in an existing directory also makes diff exit 2: an error, not "different" (skipped as root, which reads anything)
-printf 'secret\n' > "${new}/templates/locked.yaml"; printf 'secret\n' > "${old}/templates/locked.yaml"; chmod 000 "${new}/templates/locked.yaml"
-if [ -r "${new}/templates/locked.yaml" ]; then
-  echo "  skip  check 7.3: an unreadable file (running as a user that reads anything)"
-elif [ "$(state "${old}" "${new}")" = error ]; then ok "check 7.3: diff exit 2 with existing directories (unreadable file) is an error"; else fail "check 7.3: diff exit 2 is an error"; fi
-chmod 600 "${new}/templates/locked.yaml"
 
 # hack/kind/diag.sh: the per-container jq of the report must survive a container status without "state" (a pod that is not yet
 # scheduled has no state). The filter is taken from the script and run on a status that has none.

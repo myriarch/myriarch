@@ -959,7 +959,7 @@ the `hostPath` volume), every agent registered, online and healthy at the server
 (cluster, registry, `images.sh` with the server image and the updater of the commit, `diag.sh`), so it shares the cluster with
 `make kind-probe`: run one of the two at a time. It needs Docker and is not part of `make check-local`; the gates hold its shell
 syntax (`ci/lint-shell.sh`), the shape of its workflow job (`ci/tests/workflow-artifacts-test.sh`) and, with fakes for `helm` and
-`kubectl`, the content comparison of `chart_content_state` and the wait of the uninstall steps (`ci/tests/kind-scripts-test.sh`). Stages and environment:
+`kubectl`, the wait of the uninstall steps (`ci/tests/kind-scripts-test.sh`). Stages and environment:
 [`hack/kind/README.md`](../hack/kind/README.md#chart-installation-test).
 
 **In CI.** The job `charts` of `.github/workflows/e2e-kind.yml` runs it on two Kubernetes versions, one entry of the matrix each: the pins

@@ -207,13 +207,6 @@ fresh_tree; edit "${KIND}" '          name: e2e-kind-charts-${{ matrix.label }}
             .cache/kind/values-chart-test.yaml
 '
 bites "e2e-kind: the generated values in the upload of the charts job alone are found" 'matches \.cache/kind/values-chart-test\.yaml'
-fresh_tree; edit "${KIND}" '          name: e2e-kind-charts-${{ matrix.label }}
-          path: |
-' '          name: e2e-kind-charts-${{ matrix.label }}
-          path: |
-            .cache/kind/chart-v0.1.0/**
-'
-bites "e2e-kind: the checkout of the old chart in the upload of the charts job alone is found" 'matches \.cache/kind/chart-v0\.1\.0/deploy/helm/myriarch/values\.yaml'
 fresh_tree; removed_line "${KIND}" '!.cache/kind/**/cookies*' 4
 bites "e2e-kind: without the exclusion of cookie jars a jar in the diagnostics is found" 'matches \.cache/kind/diag/20261015T010101/cookies-main'
 fresh_tree; removed_line "${KIND}" '!.cache/kind/**/kubeconfig*' 4

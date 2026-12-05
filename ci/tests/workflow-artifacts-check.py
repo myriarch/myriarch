@@ -140,7 +140,6 @@ POLICY = {
             ".cache/kind/secrets/enroll-sts",
             ".cache/kind/secrets/enroll-helm-test",
             ".cache/kind/values-chart-test.yaml",
-            ".cache/kind/chart-v0.1.0/deploy/helm/myriarch/values.yaml",
             ".cache/kind/logs/hygiene-dump/helm-myriarch-myriarch.txt",
             ".cache/kind/logs/hygiene-dump/probe-own/probe.log",
             ".cache/kind/diag/20261015T010101/secrets/x",
