@@ -15,6 +15,7 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT
 
 generic="secret_token = \"Zk3pQ9vL2x""R7mT5wY8nB4cD6\""     # rule generic-api-key
 aws="AKIA""QYLPMN5HHHFPZAM3"                               # rule aws-access-token
+gitlab="glp""at-Xy7Qm2Rt9Lk4Wn6Pz3Vb"                       # rule gitlab-pat
 
 newrepo() { # name
   local d="${TEST_TMP}/$1"
@@ -56,6 +57,13 @@ expect_ok   "a range after the secret and its removal passes" rscan "${r}" "${he
 expect_ok   "an empty range passes" rscan "${r}" "${tip}..${tip}"
 expect_fail "a range with an option is refused" 'SECRETS_SCAN_RANGE must be' rscan "${r}" "--all"
 expect_fail "a range with a branch name is refused" 'SECRETS_SCAN_RANGE must be' rscan "${r}" "main..main"
+
+# An entry for one commit of a pull request (condition = "AND") covers its file in no other commit and not in the tree
+r="$(newrepo commitscoped)"; commit "${r}"; base="$(git -C "${r}" rev-parse HEAD)"
+mkdir -p "${r}/internal/executor/gitopsprexec/gitopsprtest"
+printf '%s\n' "${gitlab}" > "${r}/internal/executor/gitopsprexec/gitopsprtest/fake.go"; commit "${r}"
+expect_fail "a commit-scoped entry does not cover its file in the tree" 'gitlab-pat' scan "${r}"
+expect_fail "a commit-scoped entry does not cover its file in another commit" 'gitlab-pat' rscan "${r}" "${base}..$(git -C "${r}" rev-parse HEAD)"
 
 expect_ok   "the current tree passes" scan "${ROOT}"
 
