@@ -292,8 +292,7 @@ scenario_one_command() {
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
   cmd_file="${HE_DIR}/command.sh"
-  ilog="${HE_DIR}/install-command-previous.log"
-  ilog_up="${HE_DIR}/install-command-upgrade.log"
+  ilog="${HE_DIR}/install-command.log"
   extra="${HE_DIR}/overlay-extra.yaml"
   blueprint="${HE_DIR}/gitops/blueprints/host-e2e.yaml"
 
@@ -440,7 +439,8 @@ scenario_upgrade() {
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
   cmd_file="${HE_DIR}/command.sh"
-  ilog="${HE_DIR}/install-command.log"
+  ilog="${HE_DIR}/install-command-previous.log"
+  ilog_up="${HE_DIR}/install-command-upgrade.log"
   extra="${HE_DIR}/overlay-extra.yaml"
 
   # ---- 1. the bundle of the previous release
