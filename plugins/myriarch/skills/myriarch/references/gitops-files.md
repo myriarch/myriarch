@@ -21,7 +21,8 @@ Any other YAML file below `config/` makes the whole state invalid.
 
 ## Skeletons
 
-Start from the closest file in `gitops-template/config`. These skeletons pass `myrctl validate --strict`.
+Start from the closest file in `gitops-template/config`. Together with `policies/version-canary-then-all.yaml` of the template,
+which the Fleet names as its `versionPolicy`, these skeletons pass `myrctl validate --strict`.
 
 Fleet (assigns agents to a blueprint, a collector version, an update executor and policies; replace `0.0.0` with the
 version that your collectors run):

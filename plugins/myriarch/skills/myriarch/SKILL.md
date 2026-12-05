@@ -145,7 +145,7 @@ Load [references/gitops-files.md](references/gitops-files.md) first. Then:
 - **Check.** The host appears under Agents in the expected fleet, online, with the configuration `in_sync`.
 - **Errors.** The installer ends with `ERROR [<code>] <message>`; the codes are on
   https://myriarch.dev/docs/operations/troubleshooting/#installing-a-host-from-the-server.
-- **Simulation.** `make sim` (from source) or `myriarch-sim run --server ws://localhost:8080/v1/opamp --agents 50`. A server
+- **Simulation.** `make sim` (from source) or `myriarch-sim run --profile examples/sim/mixed-fleet.yaml --server ws://localhost:8080/v1/opamp --agents 50`. A server
   that requires enrollment tokens needs the token in the environment variable `MYRIARCH_ENROLLMENT_TOKEN`, never in
   `--token`. Details: https://myriarch.dev/docs/tasks/simulate-a-fleet/.
 
