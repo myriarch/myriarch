@@ -1865,8 +1865,8 @@ export interface components {
             gitopsSource: string;
             gitopsBranch: string;
             gitopsPollInterval: components["schemas"]["Duration"];
-            /** @description gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned); omitted when false */
-            gitopsWebhookSecret?: boolean;
+            /** @description gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned) */
+            gitopsWebhookSecret: boolean;
             releasesRepo: string;
             releasesPollInterval: components["schemas"]["Duration"];
             trackedDistributions: string[];

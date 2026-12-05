@@ -2502,12 +2502,12 @@ components:
     SettingsSummary:
       type: object
       required: [gitopsSource, gitopsBranch, gitopsPollInterval, releasesRepo, releasesPollInterval, trackedDistributions,
-                 artifactSource, signatureVerification, defaultTimezone, offlineAfter, retentionAgentEvents, retentionAudit]
+                 artifactSource, signatureVerification, defaultTimezone, offlineAfter, retentionAgentEvents, retentionAudit, gitopsWebhookSecret]
       properties:
         gitopsSource: { type: string }
         gitopsBranch: { type: string }
         gitopsPollInterval: { $ref: '#/components/schemas/Duration' }
-        gitopsWebhookSecret: { type: boolean, description: 'gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned); omitted when false' }
+        gitopsWebhookSecret: { type: boolean, description: 'gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned)' }
         releasesRepo: { type: string }
         releasesPollInterval: { $ref: '#/components/schemas/Duration' }
         trackedDistributions: { type: array, items: { type: string } }

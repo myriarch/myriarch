@@ -1325,6 +1325,7 @@ export class MockDb {
         offlineAfter: '3m',
         retentionAgentEvents: '720h',
         retentionAudit: '9600h',
+        gitopsWebhookSecret: true,
       },
     };
   }

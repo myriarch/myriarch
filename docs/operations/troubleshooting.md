@@ -41,7 +41,7 @@ ordered by area. Issue codes of the GitOps repository, such as `blueprint_not_fo
 
 ## GitOps fetch errors
 
-A fetch that fails is recorded with the issue code `sync_failed`; the previous snapshot stays active. The issue carries a `reason` (in the API, the UI and the sync history) when the error is one of the following. An error without a `reason` is shown with its message only. The message never contains the token.
+A fetch that fails is recorded with the issue code `sync_failed`; the previous snapshot stays active. The issue carries a `reason` (in the API, the UI and the sync history) when the error is one of the following. An error without a `reason` is shown with its message only; this includes a failed SSH authentication, because the Git library gives no typed error for it. The message never contains the token.
 
 | Reason | Cause | Next step |
 |---|---|---|

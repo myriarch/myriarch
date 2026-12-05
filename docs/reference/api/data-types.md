@@ -1574,7 +1574,7 @@ Type: `string`. Values:
 | `gitopsSource` (required) | `string` |  |
 | `gitopsBranch` (required) | `string` |  |
 | `gitopsPollInterval` (required) | [Duration](#duration) |  |
-| `gitopsWebhookSecret` | `boolean` | gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned); omitted when false. |
+| `gitopsWebhookSecret` (required) | `boolean` | gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned). |
 | `releasesRepo` (required) | `string` |  |
 | `releasesPollInterval` (required) | [Duration](#duration) |  |
 | `trackedDistributions` (required) | array of `string` |  |
