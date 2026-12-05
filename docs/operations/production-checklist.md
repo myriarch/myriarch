@@ -1,7 +1,7 @@
 ---
 title: "Hardening guide and production checklist"
 weight: 20
-description: "Thirteen actions that harden a production installation of myriarchd, then the settings that the server refuses at startup, the settings to decide, and how to check a configuration without starting it."
+description: "Thirteen actions that harden a production installation of myriarchd, the settings the server refuses at startup, the ones to decide, and how to check them."
 ---
 
 `myriarchd serve` (and the Helm chart `deploy/helm/myriarch`, which renders the same configuration) checks its
