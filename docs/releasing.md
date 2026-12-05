@@ -265,14 +265,19 @@ release.
      repository as they are.
    - **Windows signing.** `deploy/release/windows-signing.env` says what you expect (see [Windows signing rule](#windows-signing-rule)):
      `off` is allowed for a candidate.
+   - **Entries in `changelog.d/`.** Fold every file into the section and delete the files in the same pull request.
+   - **Trust store.** Raise `golang.org/x/crypto/x509roots/fallback` as [Dependency updates](development.md#dependency-updates) says
+     (`go list -m -u ...`, `go get ...@latest`, `go mod tidy`, `make notices`), or say in the pull request that it is already the newest.
 2. **Wait for `ci-ok`** on the merge commit of `main`. The guard refuses a commit without it. `ci-ok` does not contain the two
    workflows that need real machines. They do not run on a push to `main` (only on pull requests that touch their paths, on a
    schedule and by hand), so after the merge start both by hand (`workflow_dispatch` on `main`, `release_tag` empty), or use a
    scheduled run that ran on the merge commit:
    - `host-e2e`: the installers, the updater and the services on fresh Ubuntu 24.04 runners (amd64 and arm64) and on Windows Server 2025
-     (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only.
+     (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only; the scenario `upgrade` (Linux) upgrades a host that was installed with the previous minor
+     release, using the bundle of the commit.
    - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions, the uninstall and
-     the upgrade from the chart of the last release) and the job `quickstart` (the Kubernetes Quickstart from a checkout).
+     the upgrade from the chart of the last release) and the job `quickstart` (the Kubernetes Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the
+     previous minor release with `hack/kind/upgrade.sh`).
    A red row here is fixed before the tag: the smoke jobs after the publication cannot undo a release.
 3. **Tag** the merge commit with an annotated tag and push it:
 
@@ -313,7 +318,8 @@ release.
    with the identity of the tag, as in [Verify releases](security/verify-releases.md#verify-the-helm-chart); the version tag is
    `X.Y.Z-rc.N` (no `v`), and the chart version and `appVersion` equal it.
 9. **Test the published release on real hosts.** In Actions, run the workflow `host-e2e` by hand (`workflow_dispatch`, branch `main`)
-   with `release_tag` set to the tag. It runs only the scenario `one-command`: it verifies the `checksums.txt` of the release keyless
+   with `release_tag` set to the tag. It runs the scenario `one-command` and, on Linux, the scenario `upgrade` from the previous
+   minor release to the tag. The scenario `one-command` verifies the `checksums.txt` of the release keyless
    and installs from the published installer bundle of the release, on Ubuntu 24.04 (amd64 and arm64) and on Windows Server 2025 in
    both PowerShell versions. A green run is the acceptance of the candidate on real runners; a red one is fixed forward in the next
    candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
@@ -327,7 +333,9 @@ release.
 A final release is a normal release and is marked as the latest release when it is the highest final tag. Its image tags are
 `X.Y.Z` and the moving `X.Y` (which moves only forward; `latest` is never set while the major version is 0).
 
-1. Open the pull request "Prepare vX.Y.Z": `scripts/set-version.sh X.Y.Z`, the heading `## [X.Y.Z] - YYYY-MM-DD` in
+1. Open the pull request "Prepare vX.Y.Z". It, or one merged before it, also holds the checks of step 1 of
+   [Release a candidate](#release-a-candidate) and the [review of the texts](#review-the-texts-before-every-tag). It runs
+   `scripts/set-version.sh X.Y.Z`, the heading `## [X.Y.Z] - YYYY-MM-DD` in
    `CHANGELOG.md` with an empty "Unreleased" section above it, and, **only for a reviewed exception**, `WINDOWS_UNSIGNED_FINAL_TAG`
    in `deploy/release/windows-signing.env` (see [Windows signing rule](#windows-signing-rule)). Remove the exception again in the
    next pull request after the release.
@@ -366,6 +374,13 @@ read as part of the release as well.
 1. **Compare, do not trust.** Read `README.md`, the pages of `docs/` and the website against the changelog and the commits since
    the last tag: commands, flags, defaults, version numbers, platforms, support levels and what is signed. A sentence that claims
    more than the release delivers (a signed Windows file, a signed macOS binary, an OCI chart) is wrong, whatever the plan says.
+   A reader who did not write the change (a maintainer, or a review tool whose findings a maintainer reads) reads every page added
+   or changed since the last tag (`git diff --stat v<last>..HEAD -- README.md docs website deploy plugins`) against the code it
+   describes: settings against `internal/config/config.go` and `docs/reference/configuration.md`, metrics against
+   `docs/reference/metrics.md`, commands and flags against `docs/reference/cli/`, the procedures of the operations manual against
+   the scripts that test them (`hack/kind/upgrade.sh` and the scenario `upgrade` of `scripts/host-e2e/linux.sh`), and the agent
+   skill in `plugins/myriarch/` against the pages, commands and URLs it names. Only a finding that makes a text wrong blocks the
+   tag; the rest goes to the next version.
    Read the pages as they are deployed on <https://myriarch.dev/> as well, not only their sources: the landing page, `/docs/` and
    `/project/what-is-myriarch/` are what a reader finds first, and a source that is right can still be deployed from an old build.
 2. **Files in the archives describe the process.** Every sentence must be true when the archive is created and still true after
@@ -427,6 +442,10 @@ the archives, so they can follow the release:
    candidate, so it can follow in a pull request of its own.
 
 4. **The release post** if it is due now, see [Release post](#release-post), and the website pages that name the release.
+
+5. **After a final release only: move the upgrade pins.** Set `UPGRADE_PREVIOUS_VERSION`, `UPGRADE_PREVIOUS_CHART` and
+   `UPGRADE_PREVIOUS_SERVER_IMAGE` in `hack/kind/versions.env` to that release, with the digests from `crane digest`, as
+   [Upgrade test](../hack/kind/README.md#upgrade-test) of `hack/kind/README.md` describes. The host scenario `upgrade` reads the same pin.
 
 Texts in the archives (the files in the table of [Review the texts before every tag](#review-the-texts-before-every-tag), among
 them `README.md`, `CHANGELOG.md` and the chart) are not touched here: they are right already, or the next release corrects them.
