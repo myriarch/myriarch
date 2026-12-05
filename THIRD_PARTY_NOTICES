@@ -1259,7 +1259,7 @@ Note: Not distributed by the project. In development mode, github.com/fergusstra
 ==============================================
 
 --------------------------------------------------------------------------------
-Component: @babel/runtime 7.29.13
+Component: @babel/runtime 7.29.16
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1275,7 +1275,7 @@ Used by: myriarchd (web UI)
 License text: [T70]
 
 --------------------------------------------------------------------------------
-Component: @codemirror/commands 6.11.1
+Component: @codemirror/commands 6.11.2
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1307,7 +1307,7 @@ Used by: myriarchd (web UI)
 License text: [T70]
 
 --------------------------------------------------------------------------------
-Component: @codemirror/merge 6.12.3
+Component: @codemirror/merge 6.13.0
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1339,7 +1339,7 @@ Used by: myriarchd (web UI)
 License text: [T70]
 
 --------------------------------------------------------------------------------
-Component: @codemirror/view 6.43.15
+Component: @codemirror/view 6.44.2
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1395,7 +1395,7 @@ Used by: myriarchd (web UI)
 License text: [T74]
 
 --------------------------------------------------------------------------------
-Component: @lezer/common 1.5.5
+Component: @lezer/common 1.5.7
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1435,7 +1435,7 @@ Used by: myriarchd (web UI)
 License text: [T75]
 
 --------------------------------------------------------------------------------
-Component: @mantine/charts 9.7.5
+Component: @mantine/charts 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1443,7 +1443,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/core 9.7.5
+Component: @mantine/core 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1451,7 +1451,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/dates 9.7.5
+Component: @mantine/dates 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1459,7 +1459,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/form 9.7.5
+Component: @mantine/form 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1467,7 +1467,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/hooks 9.7.5
+Component: @mantine/hooks 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1475,7 +1475,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/notifications 9.7.5
+Component: @mantine/notifications 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1483,7 +1483,7 @@ Used by: myriarchd (web UI)
 License text: [T76]
 
 --------------------------------------------------------------------------------
-Component: @mantine/store 9.7.5
+Component: @mantine/store 9.8.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1499,7 +1499,7 @@ Used by: myriarchd (web UI)
 License text: [T77]
 
 --------------------------------------------------------------------------------
-Component: @reduxjs/toolkit 2.13.0
+Component: @reduxjs/toolkit 2.15.0
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1507,7 +1507,7 @@ Used by: myriarchd (web UI)
 License text: [T78]
 
 --------------------------------------------------------------------------------
-Component: @tabler/icons-react 3.51.0
+Component: @tabler/icons-react 3.53.0
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1515,7 +1515,7 @@ Used by: myriarchd (web UI)
 License text: [T79]
 
 --------------------------------------------------------------------------------
-Component: @tanstack/query-core 5.107.1
+Component: @tanstack/query-core 5.108.4
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1523,7 +1523,7 @@ Used by: myriarchd (web UI)
 License text: [T80]
 
 --------------------------------------------------------------------------------
-Component: @tanstack/react-query 5.107.1
+Component: @tanstack/react-query 5.108.4
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1531,21 +1531,21 @@ Used by: myriarchd (web UI)
 License text: [T80]
 
 --------------------------------------------------------------------------------
-Component: @uiw/codemirror-extensions-basic-setup 4.25.12
+Component: @uiw/codemirror-extensions-basic-setup 4.25.13
 License: MIT
 Used by: myriarchd (web UI)
-Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.12, the repository that contains this package.
-Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.12/LICENSE
+Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.13, the repository that contains this package.
+Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.13/LICENSE
 
 --- LICENSE ---
 License text: [T81]
 
 --------------------------------------------------------------------------------
-Component: @uiw/react-codemirror 4.25.12
+Component: @uiw/react-codemirror 4.25.13
 License: MIT
 Used by: myriarchd (web UI)
-Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.12, the repository that contains this package.
-Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.12/LICENSE
+Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.13, the repository that contains this package.
+Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.13/LICENSE
 
 --- LICENSE ---
 License text: [T81]
@@ -1567,7 +1567,7 @@ Used by: myriarchd (web UI)
 License text: [T83]
 
 --------------------------------------------------------------------------------
-Component: d3-array 3.2.4
+Component: d3-array 3.2.5
 License: ISC
 Used by: myriarchd (web UI)
 
@@ -1575,7 +1575,31 @@ Used by: myriarchd (web UI)
 License text: [T84]
 
 --------------------------------------------------------------------------------
-Component: d3-color 3.1.0
+Component: d3-color 3.1.1
+License: ISC
+Used by: myriarchd (web UI)
+
+--- LICENSE ---
+License text: [T84]
+
+--------------------------------------------------------------------------------
+Component: d3-format 3.1.3
+License: ISC
+Used by: myriarchd (web UI)
+
+--- LICENSE ---
+License text: [T84]
+
+--------------------------------------------------------------------------------
+Component: d3-interpolate 3.0.2
+License: ISC
+Used by: myriarchd (web UI)
+
+--- LICENSE ---
+License text: [T84]
+
+--------------------------------------------------------------------------------
+Component: d3-path 3.1.1
 License: ISC
 Used by: myriarchd (web UI)
 
@@ -1583,60 +1607,36 @@ Used by: myriarchd (web UI)
 License text: [T85]
 
 --------------------------------------------------------------------------------
-Component: d3-format 3.1.2
+Component: d3-scale 4.0.3
 License: ISC
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T86]
+License text: [T84]
 
 --------------------------------------------------------------------------------
-Component: d3-interpolate 3.0.1
+Component: d3-shape 3.2.1
 License: ISC
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T87]
+License text: [T84]
 
 --------------------------------------------------------------------------------
-Component: d3-path 3.1.0
+Component: d3-time 3.1.1
 License: ISC
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T88]
+License text: [T84]
 
 --------------------------------------------------------------------------------
-Component: d3-scale 4.0.2
+Component: d3-time-format 4.1.1
 License: ISC
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T87]
-
---------------------------------------------------------------------------------
-Component: d3-shape 3.2.0
-License: ISC
-Used by: myriarchd (web UI)
-
---- LICENSE ---
-License text: [T85]
-
---------------------------------------------------------------------------------
-Component: d3-time 3.1.0
-License: ISC
-Used by: myriarchd (web UI)
-
---- LICENSE ---
-License text: [T85]
-
---------------------------------------------------------------------------------
-Component: d3-time-format 4.1.0
-License: ISC
-Used by: myriarchd (web UI)
-
---- LICENSE ---
-License text: [T87]
+License text: [T84]
 
 --------------------------------------------------------------------------------
 Component: dayjs 1.11.23
@@ -1644,7 +1644,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T89]
+License text: [T86]
 
 --------------------------------------------------------------------------------
 Component: decimal.js-light 2.5.1
@@ -1652,15 +1652,15 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T90]
+License text: [T87]
 
 --------------------------------------------------------------------------------
-Component: es-toolkit 1.52.0
+Component: es-toolkit 1.53.2
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T91]
+License text: [T88]
 
 --------------------------------------------------------------------------------
 Component: eventemitter3 5.0.4
@@ -1668,7 +1668,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T92]
+License text: [T89]
 
 --------------------------------------------------------------------------------
 Component: fast-deep-equal 3.1.3
@@ -1676,7 +1676,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T93]
+License text: [T90]
 
 --------------------------------------------------------------------------------
 Component: get-nonce 1.0.1
@@ -1684,31 +1684,23 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T94]
+License text: [T91]
 
 --------------------------------------------------------------------------------
-Component: i18next 27.0.1
+Component: i18next 27.2.10
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T95]
+License text: [T92]
 
 --------------------------------------------------------------------------------
-Component: immer 11.1.21
+Component: immer 11.2.13
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T96]
-
---------------------------------------------------------------------------------
-Component: internmap 2.0.3
-License: ISC
-Used by: myriarchd (web UI)
-
---- LICENSE ---
-License text: [T97]
+License text: [T93]
 
 --------------------------------------------------------------------------------
 Component: klona 2.0.6
@@ -1724,7 +1716,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T98]
+License text: [T94]
 
 --------------------------------------------------------------------------------
 Component: react 19.3.1
@@ -1732,7 +1724,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T99]
+License text: [T95]
 
 --------------------------------------------------------------------------------
 Component: react-dom 19.3.1
@@ -1740,15 +1732,15 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T99]
+License text: [T95]
 
 --------------------------------------------------------------------------------
-Component: react-i18next 18.0.1
+Component: react-i18next 18.0.3
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T100]
+License text: [T96]
 
 --------------------------------------------------------------------------------
 Component: react-is 17.0.2
@@ -1756,15 +1748,15 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T101]
+License text: [T97]
 
 --------------------------------------------------------------------------------
-Component: react-redux 9.3.0
+Component: react-redux 9.3.1
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T102]
+License text: [T98]
 
 --------------------------------------------------------------------------------
 Component: react-remove-scroll 2.7.2
@@ -1772,7 +1764,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T103]
+License text: [T99]
 
 --------------------------------------------------------------------------------
 Component: react-remove-scroll-bar 2.3.8
@@ -1782,15 +1774,15 @@ Note: The package ships no license file and declares MIT in its package.json. Th
 Note: Source of the text: https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/8ca9ba5ea52de03308fe8ced94f7b159a44d28ff/LICENSE
 
 --- LICENSE ---
-License text: [T104]
+License text: [T100]
 
 --------------------------------------------------------------------------------
-Component: react-router 8.5.1
+Component: react-router 8.5.3
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T105]
+License text: [T101]
 
 --------------------------------------------------------------------------------
 Component: react-style-singleton 2.2.3
@@ -1798,7 +1790,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T103]
+License text: [T99]
 
 --------------------------------------------------------------------------------
 Component: react-transition-group 4.4.5
@@ -1806,15 +1798,15 @@ License: BSD-3-Clause
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T106]
+License text: [T102]
 
 --------------------------------------------------------------------------------
-Component: recharts 3.10.1
+Component: recharts 3.11.2
 License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T107]
+License text: [T103]
 
 --------------------------------------------------------------------------------
 Component: redux 5.0.1
@@ -1822,7 +1814,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T102]
+License text: [T98]
 
 --------------------------------------------------------------------------------
 Component: redux-thunk 3.1.0
@@ -1830,7 +1822,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T102]
+License text: [T98]
 
 --------------------------------------------------------------------------------
 Component: reselect 5.2.0
@@ -1838,7 +1830,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T108]
+License text: [T104]
 
 --------------------------------------------------------------------------------
 Component: scheduler 0.28.0
@@ -1846,7 +1838,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T99]
+License text: [T95]
 
 --------------------------------------------------------------------------------
 Component: style-mod 4.1.4
@@ -1854,7 +1846,15 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T109]
+License text: [T105]
+
+--------------------------------------------------------------------------------
+Component: style-mod 4.1.5
+License: MIT
+Used by: myriarchd (web UI)
+
+--- LICENSE ---
+License text: [T105]
 
 --------------------------------------------------------------------------------
 Component: tslib 2.9.1
@@ -1862,7 +1862,7 @@ License: 0BSD
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T110]
+License text: [T106]
 
 --------------------------------------------------------------------------------
 Component: use-callback-ref 1.3.3
@@ -1870,7 +1870,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T103]
+License text: [T99]
 
 --------------------------------------------------------------------------------
 Component: use-sidecar 1.1.3
@@ -1878,7 +1878,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T103]
+License text: [T99]
 
 --------------------------------------------------------------------------------
 Component: use-sync-external-store 1.7.0
@@ -1886,17 +1886,15 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T99]
+License text: [T95]
 
 --------------------------------------------------------------------------------
-Component: victory-vendor 37.3.6
-License: MIT AND ISC
+Component: victory-vendor 38.1.1
+License: MIT AND ISC AND BSD-3-Clause
 Used by: myriarchd (web UI)
-Note: The package ships no license file. The text is the LICENSE.txt of the FormidableLabs/victory repository at tag v37.3.6 (MIT). The packages that victory-vendor re-exports (the d3 packages, ISC) are listed separately with their own license texts.
-Note: Source of the text: https://raw.githubusercontent.com/FormidableLabs/victory/v37.3.6/LICENSE.txt
 
 --- LICENSE ---
-License text: [T111]
+License text: [T107]
 
 --------------------------------------------------------------------------------
 Component: w3c-keyname 2.2.8
@@ -1904,7 +1902,7 @@ License: MIT
 Used by: myriarchd (web UI)
 
 --- LICENSE ---
-License text: [T112]
+License text: [T108]
 
 5. License texts
 ================
@@ -7416,7 +7414,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==== [T69] ====
-First used by: @babel/runtime 7.29.13 (LICENSE)
+First used by: @babel/runtime 7.29.16 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7498,7 +7496,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==== [T72] ====
-First used by: @codemirror/merge 6.12.3 (LICENSE)
+First used by: @codemirror/merge 6.13.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7605,7 +7603,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==== [T76] ====
-First used by: @mantine/charts 9.7.5 (LICENSE)
+First used by: @mantine/charts 9.8.3 (LICENSE)
 Begins with: MIT License
 Referenced by 7 component entries.
 
@@ -7659,7 +7657,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==== [T78] ====
-First used by: @reduxjs/toolkit 2.13.0 (LICENSE)
+First used by: @reduxjs/toolkit 2.15.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7686,7 +7684,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T79] ====
-First used by: @tabler/icons-react 3.51.0 (LICENSE)
+First used by: @tabler/icons-react 3.53.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7713,7 +7711,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T80] ====
-First used by: @tanstack/query-core 5.107.1 (LICENSE)
+First used by: @tanstack/query-core 5.108.4 (LICENSE)
 Begins with: MIT License
 Referenced by 2 component entries.
 
@@ -7740,7 +7738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T81] ====
-First used by: @uiw/codemirror-extensions-basic-setup 4.25.12 (LICENSE)
+First used by: @uiw/codemirror-extensions-basic-setup 4.25.13 (LICENSE)
 Begins with: MIT License
 Referenced by 2 component entries.
 
@@ -7807,47 +7805,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==== [T84] ====
-First used by: d3-array 3.2.4 (LICENSE)
-Begins with: Copyright 2010-2023 Mike Bostock
-Referenced by 1 component entry.
-
-Copyright 2010-2023 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-==== [T85] ====
-First used by: d3-color 3.1.0 (LICENSE)
-Begins with: Copyright 2010-2022 Mike Bostock
-Referenced by 3 component entries.
-
-Copyright 2010-2022 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-==== [T86] ====
-First used by: d3-format 3.1.2 (LICENSE)
+First used by: d3-array 3.2.5 (LICENSE)
 Begins with: Copyright 2010-2026 Mike Bostock
-Referenced by 1 component entry.
+Referenced by 8 component entries.
 
 Copyright 2010-2026 Mike Bostock
 
@@ -7863,31 +7823,12 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
-==== [T87] ====
-First used by: d3-interpolate 3.0.1 (LICENSE)
-Begins with: Copyright 2010-2021 Mike Bostock
-Referenced by 3 component entries.
-
-Copyright 2010-2021 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-==== [T88] ====
-First used by: d3-path 3.1.0 (LICENSE)
-Begins with: Copyright 2015-2022 Mike Bostock
+==== [T85] ====
+First used by: d3-path 3.1.1 (LICENSE)
+Begins with: Copyright 2015-2026 Mike Bostock
 Referenced by 1 component entry.
 
-Copyright 2015-2022 Mike Bostock
+Copyright 2015-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -7901,7 +7842,7 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
-==== [T89] ====
+==== [T86] ====
 First used by: dayjs 1.11.23 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -7928,7 +7869,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T90] ====
+==== [T87] ====
 First used by: decimal.js-light 2.5.1 (LICENSE)
 Begins with: The MIT Expat Licence.
 Referenced by 1 component entry.
@@ -7956,8 +7897,8 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-==== [T91] ====
-First used by: es-toolkit 1.52.0 (LICENSE)
+==== [T88] ====
+First used by: es-toolkit 1.53.2 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7983,7 +7924,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T92] ====
+==== [T89] ====
 First used by: eventemitter3 5.0.4 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
@@ -8010,7 +7951,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T93] ====
+==== [T90] ====
 First used by: fast-deep-equal 3.1.3 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -8037,7 +7978,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T94] ====
+==== [T91] ====
 First used by: get-nonce 1.0.1 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -8064,8 +8005,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T95] ====
-First used by: i18next 27.0.1 (LICENSE)
+==== [T92] ====
+First used by: i18next 27.2.10 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
 
@@ -8091,8 +8032,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T96] ====
-First used by: immer 11.1.21 (LICENSE)
+==== [T93] ====
+First used by: immer 11.2.13 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -8118,26 +8059,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T97] ====
-First used by: internmap 2.0.3 (LICENSE)
-Begins with: Copyright 2021 Mike Bostock
-Referenced by 1 component entry.
-
-Copyright 2021 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-==== [T98] ====
+==== [T94] ====
 First used by: openapi-fetch 0.17.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -8164,7 +8086,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T99] ====
+==== [T95] ====
 First used by: react 19.3.1 (LICENSE)
 Begins with: MIT License
 Referenced by 4 component entries.
@@ -8191,8 +8113,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T100] ====
-First used by: react-i18next 18.0.1 (LICENSE)
+==== [T96] ====
+First used by: react-i18next 18.0.3 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
 
@@ -8218,7 +8140,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T101] ====
+==== [T97] ====
 First used by: react-is 17.0.2 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -8245,8 +8167,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T102] ====
-First used by: react-redux 9.3.0 (LICENSE)
+==== [T98] ====
+First used by: react-redux 9.3.1 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 3 component entries.
 
@@ -8272,7 +8194,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T103] ====
+==== [T99] ====
 First used by: react-remove-scroll 2.7.2 (LICENSE)
 Begins with: MIT License
 Referenced by 4 component entries.
@@ -8299,7 +8221,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T104] ====
+==== [T100] ====
 First used by: react-remove-scroll-bar 2.3.8 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
@@ -8326,8 +8248,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T105] ====
-First used by: react-router 8.5.1 (LICENSE)
+==== [T101] ====
+First used by: react-router 8.5.3 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -8355,7 +8277,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T106] ====
+==== [T102] ====
 First used by: react-transition-group 4.4.5 (LICENSE)
 Begins with: BSD 3-Clause License
 Referenced by 1 component entry.
@@ -8391,8 +8313,8 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-==== [T107] ====
-First used by: recharts 3.10.1 (LICENSE)
+==== [T103] ====
+First used by: recharts 3.11.2 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
 
@@ -8418,7 +8340,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T108] ====
+==== [T104] ====
 First used by: reselect 5.2.0 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
@@ -8445,10 +8367,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-==== [T109] ====
+==== [T105] ====
 First used by: style-mod 4.1.4 (LICENSE)
 Begins with: Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> an...
-Referenced by 1 component entry.
+Referenced by 2 component entries.
 
 Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -8470,7 +8392,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-==== [T110] ====
+==== [T106] ====
 First used by: tslib 2.9.1 (LICENSE)
 Begins with: Copyright (c) Microsoft Corporation.
 Referenced by 1 component entry.
@@ -8488,14 +8410,14 @@ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
-==== [T111] ====
-First used by: victory-vendor 37.3.6 (LICENSE)
+==== [T107] ====
+First used by: victory-vendor 38.1.1 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
 
 The MIT License (MIT)
 
-Copyright (c) 2015-2020 Formidable Labs.
+Copyright (c) 2015-2026 Nearform.
 
 Copyright (c) 2016-2020 Alexey Svetliakov <https://github.com/asvetliakov>,
 snerks <https://github.com/snerks>, Krzysztof Cebula <https://github.com
@@ -8524,7 +8446,127 @@ SOFTWARE.
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
-==== [T112] ====
+================================================================================
+Third-party software
+================================================================================
+
+`victory-vendor` bundles transpiled copies of the following libraries in
+`lib-vendor/` (used by the CommonJS build). Their licenses are reproduced
+below. The original license file for each library is also available at
+`lib-vendor/<library>/LICENSE`.
+
+--------------------------------------------------------------------------------
+d3-array (ISC), d3-color (ISC), d3-format (ISC), d3-interpolate (ISC),
+d3-path (ISC), d3-scale (ISC), d3-shape (ISC), d3-time (ISC),
+d3-time-format (ISC), d3-timer (ISC), internmap (ISC)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2022 Mike Bostock
+Copyright 2010-2021 Mike Bostock
+Copyright 2015-2021 Mike Bostock
+Copyright 2021 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+--------------------------------------------------------------------------------
+d3-ease (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2021 Mike Bostock
+Copyright 2001 Robert Penner
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+d3-voronoi (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2016 Mike Bostock
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Copyright (C) 2010-2013 Raymond Hill
+https://github.com/gorhill/Javascript-Voronoi
+
+Licensed under The MIT License
+http://en.wikipedia.org/wiki/MIT_License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==== [T108] ====
 First used by: w3c-keyname 2.2.8 (LICENSE)
 Begins with: Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> an...
 Referenced by 1 component entry.
