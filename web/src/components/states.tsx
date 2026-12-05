@@ -80,6 +80,11 @@ export function ErrorState({
           {f.title}
           {f.detail ? ` ${f.detail}` : ''}
         </Text>
+        {f.next && (
+          <Text fz="sm" fw={500}>
+            {f.next}
+          </Text>
+        )}
         <Group gap="xs">
           {onRetry && (
             <Button
@@ -130,6 +135,11 @@ export function ErrorAlert({ error }: { error: unknown }) {
           {i.message}
         </Text>
       ))}
+      {f.next && (
+        <Text fz="sm" fw={500} mt={4}>
+          {f.next}
+        </Text>
+      )}
     </Alert>
   );
 }

@@ -21,6 +21,7 @@ import { useLang } from '@/i18n/useLang';
 import { formatNumber, formatPercent } from '@/lib/format';
 import { agentsLink } from '@/lib/links';
 import { ActiveRollouts } from './ActiveRollouts';
+import { GetStarted } from './GetStarted';
 import { ConfigSyncCard } from './ConfigSyncCard';
 import { FleetsTable } from './FleetsTable';
 import { ReleaseBanner } from './ReleaseBanner';
@@ -104,6 +105,7 @@ export default function DashboardPage() {
   return (
     <Stack gap="md">
       {header}
+      <GetStarted stats={stats} />
       {stats.latestRelease && <ReleaseBanner release={stats.latestRelease} />}
 
       <SimpleGrid cols={{ base: 1, xs: 2, md: 3, xl: 5 }} spacing="md">

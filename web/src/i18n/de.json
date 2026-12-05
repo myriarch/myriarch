@@ -158,7 +158,15 @@
     "pageCrashed": "Auf dieser Seite ist ein Fehler aufgetreten",
     "pageCrashedHint": "Die Seite kann neu geladen werden. Falls das Problem bleibt, bitte die Meldung an den Betrieb weitergeben.",
     "notFoundTitle": "Seite nicht gefunden",
-    "notFoundHint": "Die angeforderte Seite existiert nicht oder wurde verschoben."
+    "notFoundHint": "Die angeforderte Seite existiert nicht oder wurde verschoben.",
+    "next": {
+      "no_fleet": "Legen Sie im GitOps-Repository eine Fleet an, deren Selektor zum Host passt (zum Beispiel der Standorttyp), oder ändern Sie den Standorttyp des Hosts.",
+      "fleet_ambiguous": "Geben Sie den Fleets, die zum Host passen, unterschiedliche Prioritäten oder schränken Sie ihre Selektoren ein.",
+      "fleet_mismatch": "Lassen Sie die Fleet leer oder nutzen Sie die Fleet, die die Selektoren diesem Host zuweisen.",
+      "rollout_blocking": "Warten Sie, bis das laufende Rollout beendet ist, oder pausieren beziehungsweise brechen Sie es ab, und versuchen Sie es erneut.",
+      "unauthorized": "Melden Sie sich erneut an. Bei einem Token prüfen Sie, ob es abgelaufen oder widerrufen ist.",
+      "csrf_failed": "Laden Sie die Seite neu und versuchen Sie es erneut."
+    }
   },
   "noPermission": {
     "title": "Keine Berechtigung",
@@ -854,7 +862,10 @@
       "noneHint": "Sobald ein Supervisor mit einem Enrollment-Token verbindet, erscheint er hier.",
       "createToken": "Enrollment-Token erstellen",
       "filtered": "Keine Agents für diese Filter",
-      "filteredHint": "Passen Sie die Filter an oder setzen Sie sie zurück."
+      "filteredHint": "Passen Sie die Filter an oder setzen Sie sie zurück.",
+      "gitopsOff": "GitOps ist auf diesem Server aus. Verbinden Sie zuerst ein Git-Repository: Es enthält die Fleets, denen neue Hosts beitreten.",
+      "noFleet": "Es gibt noch keine Fleet. Legen Sie zuerst im GitOps-Repository eine Fleet an und verbinden Sie dann einen Host.",
+      "connectGit": "Git verbinden"
     }
   },
   "actions": {
@@ -1064,7 +1075,9 @@
       "inventoryLabels": "Labels aus dem Inventar",
       "priorityHint": "Bei mehreren Treffern gewinnt die höchste Priorität; bei Gleichstand der Name."
     },
-    "gitVersion": "Git-Zielversion"
+    "gitVersion": "Git-Zielversion",
+    "emptyGitopsOff": "GitOps ist auf diesem Server aus. Verbinden Sie ein Git-Repository: Die Fleets werden daraus gelesen.",
+    "connectGit": "Git verbinden"
   },
   "policy": {
     "notFound": "Rollout-Policy nicht gefunden",
@@ -1568,6 +1581,41 @@
         "text": "Der Zustand des Servers hat sich während deiner Arbeit geändert.",
         "next": "Schließe den Dialog, öffne ihn neu und wiederhole die Schritte."
       }
+    },
+    "caFile": "CA-Datei auf dem Host (optional)",
+    "caFileHint": "Nur Linux: die PEM-Datei mit der CA dieses Servers, falls der Host dessen Zertifikat noch nicht vertraut. Windows nutzt den Zertifikatspeicher des Rechners.",
+    "noFleet": {
+      "title": "Keine Fleet passt zu diesem Host",
+      "text": "Keine Fleet wählt einen {{platform}}-Host mit dem Standorttyp „{{siteType}}“ aus, deshalb würde der Server ihn abweisen.",
+      "next": "Legen Sie im GitOps-Repository eine Fleet mit passendem Selektor an (die Vorlage enthält linux-hosts, windows-hosts und k8s-gateway) oder ändern Sie den Standorttyp. Zeigen Sie die Befehle danach erneut an."
+    }
+  },
+  "getStarted": {
+    "title": "Erste Schritte",
+    "subtitle": "Vier Schritte von der ersten Anmeldung bis zum ersten verbundenen Host.",
+    "dismiss": "Ausblenden",
+    "done": "Erledigt",
+    "open": "Offen",
+    "keepAccess": {
+      "title": "Zugang behalten",
+      "text": "Sie haben sich mit dem Einmal-Token angemeldet, und es ist verbraucht. Setzen Sie ein Passwort für das Notfallkonto, damit Sie sich wieder anmelden können:",
+      "sso": "Richten Sie danach Single Sign-on (OIDC) für Ihr Team ein.",
+      "guide": "Anleitung zur Anmeldung"
+    },
+    "connectGit": {
+      "title": "Git verbinden",
+      "text": "Git enthält Blueprints, Fleets und Rollout-Richtlinien. Verbinden Sie das Repository, mit dem Sie starten.",
+      "action": "GitOps öffnen"
+    },
+    "fleet": {
+      "title": "Eine Fleet existiert",
+      "text": "Eine Fleet wählt Hosts anhand ihrer Attribute aus. Kopieren Sie die GitOps-Vorlage in Ihr Repository und passen Sie die Fleets an.",
+      "action": "GitOps-Vorlage öffnen"
+    },
+    "addHost": {
+      "title": "Host hinzufügen",
+      "text": "Führen Sie einen Befehl auf einem Host aus. Er installiert Supervisor und Collector und verbindet sie mit diesem Server.",
+      "action": "Host hinzufügen"
     }
   }
 }

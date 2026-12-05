@@ -158,7 +158,15 @@
     "pageCrashed": "Something went wrong on this page",
     "pageCrashedHint": "You can reload the page. If the problem persists, please pass the message on to operations.",
     "notFoundTitle": "Page not found",
-    "notFoundHint": "The requested page does not exist or has been moved."
+    "notFoundHint": "The requested page does not exist or has been moved.",
+    "next": {
+      "no_fleet": "Add a fleet whose selector matches the host (for example the site type) to the GitOps repository, or change the site type of the host.",
+      "fleet_ambiguous": "Give the fleets that match the host different priorities, or narrow their selectors.",
+      "fleet_mismatch": "Leave the fleet empty, or use the fleet that the selectors assign to this host.",
+      "rollout_blocking": "Wait until the running rollout is over, or pause or cancel it, and try again.",
+      "unauthorized": "Sign in again. For a token, check that it has not expired or been revoked.",
+      "csrf_failed": "Reload the page and try again."
+    }
   },
   "noPermission": {
     "title": "No permission",
@@ -854,7 +862,10 @@
       "noneHint": "As soon as a supervisor connects with an enrollment token it shows up here.",
       "createToken": "Create enrollment token",
       "filtered": "No agents match these filters",
-      "filteredHint": "Adjust the filters or reset them."
+      "filteredHint": "Adjust the filters or reset them.",
+      "gitopsOff": "GitOps is off on this server. Connect a Git repository first: it holds the fleets that new hosts join.",
+      "noFleet": "No fleet exists yet. Add a fleet to the GitOps repository first, then connect a host.",
+      "connectGit": "Connect Git"
     }
   },
   "actions": {
@@ -1064,7 +1075,9 @@
       "inventoryLabels": "Labels from inventory",
       "priorityHint": "With several matches the highest priority wins; ties are broken by name."
     },
-    "gitVersion": "Git target version"
+    "gitVersion": "Git target version",
+    "emptyGitopsOff": "GitOps is off on this server. Connect a Git repository: the fleets are read from it.",
+    "connectGit": "Connect Git"
   },
   "policy": {
     "notFound": "Rollout policy not found",
@@ -1568,6 +1581,41 @@
         "text": "The state of the server changed while you worked.",
         "next": "Close the dialog, open it again and repeat the steps."
       }
+    },
+    "caFile": "CA file on the host (optional)",
+    "caFileHint": "Linux only: the PEM file with the CA of this server, for a server whose certificate the host does not trust yet. Windows uses the certificate store of the machine.",
+    "noFleet": {
+      "title": "No fleet matches this host",
+      "text": "No fleet selects a {{platform}} host with the site type “{{siteType}}”, so the server would refuse it.",
+      "next": "Add a fleet with a matching selector to the GitOps repository (the template has linux-hosts, windows-hosts and k8s-gateway), or change the site type. Then show the commands again."
+    }
+  },
+  "getStarted": {
+    "title": "Get started",
+    "subtitle": "Four steps from the first sign-in to the first connected host.",
+    "dismiss": "Dismiss",
+    "done": "Done",
+    "open": "Open",
+    "keepAccess": {
+      "title": "Keep access",
+      "text": "You signed in with the one-time token, and it is used up. Set a password for the break-glass account so that you can sign in again:",
+      "sso": "Then set up single sign-on (OIDC) for your team.",
+      "guide": "Sign-in guide"
+    },
+    "connectGit": {
+      "title": "Connect Git",
+      "text": "Git holds blueprints, fleets and rollout policies. Connect the repository that you start from.",
+      "action": "Open GitOps"
+    },
+    "fleet": {
+      "title": "A fleet exists",
+      "text": "A fleet selects hosts by their attributes. Copy the GitOps template into your repository and adjust its fleets.",
+      "action": "Open the GitOps template"
+    },
+    "addHost": {
+      "title": "Add a host",
+      "text": "Run one command on a host. It installs the supervisor and the collector and connects them to this server.",
+      "action": "Add host"
     }
   }
 }

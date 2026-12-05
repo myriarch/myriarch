@@ -15,7 +15,8 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAgentFacets, useAgents } from '@/api/hooks/agents';
-import { useOverviewStats } from '@/api/hooks/overview';
+import { useFleets } from '@/api/hooks/fleets';
+import { useOverviewStats, useSystemInfo } from '@/api/hooks/overview';
 import { AddHostDialog } from '@/components/AddHostDialog';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { PageHeader } from '@/components/PageHeader';
@@ -64,6 +65,15 @@ export default function AgentsPage() {
   const facets = useAgentFacets(facetQuery);
   const overview = useOverviewStats();
   const latest = overview.data?.outdated.latestVersion;
+  // The empty state names the next step for the state of the server: Git first, then a fleet, then a host.
+  const system = useSystemInfo();
+  const fleets = useFleets();
+  const gitopsOn = system.data?.features.gitops !== false;
+  const emptyHint = !gitopsOn
+    ? t('agents.empty.gitopsOff')
+    : fleets.data && fleets.data.items.length === 0
+      ? t('agents.empty.noFleet')
+      : t('agents.empty.noneHint');
 
   // All state lives in the URL: filters survive reloads and can be shared as links.
   const update = useCallback(
@@ -152,9 +162,13 @@ export default function AgentsPage() {
       ) : (
         <EmptyState
           title={t('agents.empty.none')}
-          text={t('agents.empty.noneHint')}
+          text={emptyHint}
           action={
-            can('enrollment:manage') ? (
+            !gitopsOn ? (
+              <Button component={Link} to="/gitops" variant="light" size="xs">
+                {t('agents.empty.connectGit')}
+              </Button>
+            ) : can('enrollment:manage') ? (
               <Button component={Link} to="/settings/tokens" variant="light" size="xs">
                 {t('agents.empty.createToken')}
               </Button>
