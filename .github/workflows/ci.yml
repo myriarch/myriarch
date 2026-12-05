@@ -166,12 +166,17 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # The key is that of db-matrix; restore-keys lets a change of go.sum restore the newest earlier entry (the binaries depend on the
+      # embedded-postgres version, and the library downloads the jar again only if that version changed). Windows runs no database
+      # tests (PGTEST_SKIP, no devpg), so it has no such cache.
       - name: Cache the embedded PostgreSQL binaries (macOS)
         if: runner.os == 'macOS'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/myriarch/embedded-postgres
           key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the Go tests
         env:
           ONLY: go-test
@@ -229,11 +234,15 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # The entries written here on main also serve the e2e and host-e2e jobs (same path and key); restore-keys lets a change of go.sum
+      # restore the newest earlier entry.
       - name: Cache the embedded PostgreSQL binaries
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
           key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the database tests (-race, embedded PostgreSQL)
         run: |
           ulimit -n 10240

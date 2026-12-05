@@ -85,6 +85,16 @@ jobs:
           path: .cache/e2e-real/dl
           # scripts/e2e.sh verifies the SHA-256 on every run, so a cache hit is never trusted unverified
           key: e2e-real-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/versions.env') }}
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # None of the scripts sets PGTEST_CACHE_DIR, so myriarchd dev uses the
+      # default user cache directory.
+      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      - name: Cache the embedded PostgreSQL binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the smoke test
         run: scripts/e2e.sh
       - name: Upload the logs
@@ -129,6 +139,16 @@ jobs:
       - name: Install the web dependencies (playwright-core for the UI smoke test)
         working-directory: web
         run: pnpm install --frozen-lockfile
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # None of the scripts sets PGTEST_CACHE_DIR, so myriarchd dev uses the
+      # default user cache directory.
+      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      - name: Cache the embedded PostgreSQL binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the load test
         run: scripts/e2e.sh
       - name: Upload the logs
@@ -170,6 +190,16 @@ jobs:
       - name: Install the web dependencies (playwright-core for the UI test)
         working-directory: web
         run: pnpm install --frozen-lockfile
+      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
+      # None of the scripts sets PGTEST_CACHE_DIR, so myriarchd dev uses the
+      # default user cache directory.
+      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      - name: Cache the embedded PostgreSQL binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the UI-triggered version update test
         run: make e2e-ui-updates
       - name: Upload the logs and screenshots

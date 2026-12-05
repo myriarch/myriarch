@@ -162,7 +162,9 @@ extracts them into the user cache directory:
 ```
 
 `PGTEST_CACHE_DIR` overrides the cache directory (shared with the test helper `internal/testutil/pgtest`). The first start
-therefore needs network access; later starts work offline. The data directory is `<data-dir>/postgres/data` (default
+therefore needs network access; later starts work offline. In CI every job that starts the embedded PostgreSQL (db-matrix, go-test on
+macOS, the e2e jobs and host-e2e) restores the directory from the GitHub Actions cache (key `pgtest-<os>-<arch>-<hash of go.sum>`, with the
+prefix as fallback) so that a throttled answer of Maven Central does not fail the job. The data directory is `<data-dir>/postgres/data` (default
 `.dev/postgres/data`) and survives restarts.
 
 ## Local tools
