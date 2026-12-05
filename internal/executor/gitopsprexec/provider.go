@@ -5,6 +5,8 @@ package gitopsprexec
 
 import (
 	"context"
+	"net/url"
+	"strings"
 
 	"github.com/myriarch/myriarch/internal/domain"
 )
@@ -35,4 +37,24 @@ type provider interface {
 	getRequest(ctx context.Context, id string) (*remoteRequest, error)
 	closeRequest(ctx context.Context, id, comment string) error
 	deleteBranch(ctx context.Context, branch string) error
+}
+
+// safeRequestURL returns raw if it is an http(s) URL on the web host of the
+// provider, and an empty string otherwise. The URL comes from an API answer and
+// is shown to operators as a link, so it must not lead anywhere else than the
+// configured server. The web host is the host of the API URL, without a leading
+// "api." (github.com for api.github.com).
+func safeRequestURL(raw, apiBase string) string {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Host == "" {
+		return ""
+	}
+	b, err := url.Parse(apiBase)
+	if err != nil {
+		return ""
+	}
+	if strings.EqualFold(u.Host, b.Host) || strings.EqualFold(u.Host, strings.TrimPrefix(b.Host, "api.")) {
+		return u.String()
+	}
+	return ""
 }

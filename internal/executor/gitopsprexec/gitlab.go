@@ -97,7 +97,7 @@ type glMR struct {
 
 func (g *gitLab) remote(m glMR) *remoteRequest {
 	n := strconv.Itoa(m.IID)
-	r := &remoteRequest{ID: n, Ref: g.refFor(n), URL: m.WebURL, Head: m.SourceBranch, State: domain.ChangeRequestOpen}
+	r := &remoteRequest{ID: n, Ref: g.refFor(n), URL: safeRequestURL(m.WebURL, g.c.base), Head: m.SourceBranch, State: domain.ChangeRequestOpen}
 	switch m.State {
 	case "merged":
 		r.State, r.MergeCommit = domain.ChangeRequestMerged, m.MergeCommitSHA

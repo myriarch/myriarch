@@ -242,11 +242,41 @@ func branchName(rolloutID string, wave int, rollback bool, n int) string {
 
 // Start implements executor.Executor: it opens (or reuses) one request per
 // wave that changes the image in the files of the targets.
+//
+// A rate-limit answer of the provider, or a limit that an earlier answer
+// announced, is not a failure of the targets: they get RetryLater and the
+// engine calls again on a later tick. Everything the executor did until then
+// (a branch, a commit) is reused by the next call.
 func (e *Executor) Start(ctx context.Context, req executor.UpdateRequest) ([]executor.TargetResult, error) {
 	results := make([]executor.TargetResult, len(req.Targets))
 	for i, t := range req.Targets {
 		results[i].AgentID = t.AgentID
 	}
+	retryLater := func() ([]executor.TargetResult, error) {
+		for i := range results {
+			if !results[i].Started && results[i].Error == "" {
+				results[i].RetryLater = true
+			}
+		}
+		return results, nil
+	}
+	e.mu.Lock()
+	limited := e.now().Before(e.limitUntil)
+	e.mu.Unlock()
+	if limited {
+		return retryLater()
+	}
+	out, err := e.start(ctx, req, results)
+	var rl *rateLimitError
+	if errors.As(err, &rl) {
+		until := e.noteRateLimit(rl, e.now())
+		e.log.Warn("rate limit reached, backing off", "until", until.Format(time.RFC3339))
+		return retryLater()
+	}
+	return out, err
+}
+
+func (e *Executor) start(ctx context.Context, req executor.UpdateRequest, results []executor.TargetResult) ([]executor.TargetResult, error) {
 	prov, s, err := e.open(req.Definition)
 	if err != nil {
 		return nil, err

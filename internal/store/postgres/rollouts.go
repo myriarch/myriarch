@@ -602,10 +602,13 @@ WHERE rollout_id = $1 AND status IN ('pending', 'waiting_window')`, id, cleanTex
 	return tag.RowsAffected(), nil
 }
 
-// ResetFailedTargets implements store.RolloutStore.
+// ResetFailedTargets implements store.RolloutStore. The change request of a
+// target stays: a rollback that comes before the restart still has to close or
+// revert it.
 func (s *rolloutStore) ResetFailedTargets(ctx context.Context, id uuid.UUID) (int64, error) {
 	tag, err := s.db.q.Exec(ctx, `UPDATE rollout_targets SET status = 'pending', attempts = attempts + 1, last_error = '',
-    started_at = NULL, verified_at = NULL, finished_at = NULL, executor_ref = '', progress = NULL, updated_at = clock_timestamp()
+    started_at = NULL, verified_at = NULL, finished_at = NULL, executor_ref = '',
+    progress = CASE WHEN progress ? 'changeRequest' THEN progress END, updated_at = clock_timestamp()
 WHERE rollout_id = $1 AND status IN ('failed', 'skipped')`, id)
 	if err != nil {
 		return 0, dbErr("rollouts.resetFailedTargets", err)

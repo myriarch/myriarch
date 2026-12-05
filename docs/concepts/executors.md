@@ -68,7 +68,7 @@ spec:
     provider: github                    # github or gitlab
     repository: example/deploy          # GitHub: owner/name; GitLab: the project path
     baseBranch: main
-    path: 'clusters/[[ attr "k8s.cluster.name" ]]/otel-gateway/values.yaml'
+    path: 'clusters/[[ attr "labels.cluster" ]]/otel-gateway/values.yaml'
     field: image.tag                    # dotted path to one YAML scalar
     valueFormat: tag                    # tag, or image (default) for a full image reference
     tokenEnv: MYRIARCH_EXEC_GITHUB_TOKEN   # or tokenFile, or appId with privateKeyFile
@@ -82,7 +82,10 @@ Fields:
   `https://api.github.com` or `https://gitlab.com`. For GitLab the server appends `/api/v4`. For GitHub Enterprise give the
   complete API base, for example `https://ghe.example.com/api/v3`.
 - `path`: the file to change. It may contain `[[ attr "key" ]]` to choose the file by an agent attribute, so one executor
-  serves many clusters. Targets are grouped by the rendered path. A target whose attribute is missing fails alone.
+  serves many clusters. Targets are grouped by the rendered path. A target whose attribute is missing fails alone. Use
+  placeholders only for attributes that the server sets (server labels, written `labels.<key>`, which come from the
+  enrollment token or the inventory), not for values that the agent reports about itself: the value picks the file that is
+  changed. A path that leaves the repository is refused.
 - `field`: the dotted path to one YAML scalar. A sequence index is written `[n]`, for example
   `spec.template.spec.containers[0].image`. With `valueFormat: tag` the scalar holds the version. With `image` it holds an
   image reference, and only its tag changes (a registry with a port is kept as it is).
@@ -105,6 +108,14 @@ request names the rollout, the fleet, the version and the wave and, if `server.p
 repeated call is idempotent: an existing branch and an open request are reused, and a base branch that already holds the
 version opens no request.
 
+**Rate limits.** If the provider answers a call of `Start` with a rate limit, the targets are not failed. They stay
+`pending`, and `Start` is called again after the wait that the provider asked for (or 60 seconds, doubling up to 10 minutes).
+
+**Identity of the targets.** A target is an agent. A pod that is replaced must come back as the same agent, so the collector
+needs an identity that survives it: the StatefulSet mode of the collector chart (the default) keeps it on a PVC, and the
+DaemonSet mode only with `persistence.hostPath`. With a DaemonSet that stores its identity in an `emptyDir`, a replaced pod
+is a new agent, and the target of the old agent can only run into the `applyTimeout`.
+
 **State of the request.** The leader asks the provider for the state of every open request at most every 30 seconds. After
 a rate-limit answer it waits for `Retry-After`, or else 60 seconds doubling up to 10 minutes. The state is shown as
 `changeRequest` in the [live progress](rollouts.md#live-progress-per-target) of the target:
@@ -121,8 +132,17 @@ it), the target succeeds as well.
 
 **Abort, rollback and the end of a rollout.** If a rollout is aborted, superseded, rolled back, failed or completed, open
 requests are closed with a comment and their branches are deleted, but only branches that the executor created for that
-rollout. A merged request is never reverted by the server. A rollback of a merged change opens a separate rollback request
-for the previous version that the operators merge.
+rollout. What the provider reports when the server closes a request is recorded in the target (`closed`, or `merged` with the
+merge commit if the request was merged in the meantime) and audited. A merged request is never reverted by the server.
+
+A rollback decides from Git, not from the version that the agents report. The executor reads the base branch: if it holds
+another version than the previous one, because a request was merged (even if the agents have not reported the new version
+yet), it opens a separate rollback request for the previous version. If the base branch already holds the previous version,
+no request is needed. A rollback request stays open for the operators to merge while the rollout rolls back. A target is
+`rolled_back` only when its rollback request is merged (or none was needed) and the agent reports the previous version. The
+rollout does not end while an update request is still open or of unknown state (for example because the provider refused
+the call to close it). If the rollback does not finish within `applyTimeout`, the rollout fails and the open rollback requests
+are closed; an abort of a failed rollout closes those that are left.
 
 **Limits.** The executor changes YAML files only, one scalar per file, and keeps comments, order and line endings.
 Digest references (`@sha256:...`) are not supported. `myriarchd` does not merge requests, makes no Kubernetes API call

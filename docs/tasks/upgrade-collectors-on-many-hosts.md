@@ -28,14 +28,13 @@ many versions and hand-made update procedures.
 | `updater` | The host agent `myriarch-updater` on Linux and Windows hosts, or in container mode in a Kubernetes pod |
 | `webhook` | A call to a URL, for example a pipeline that bumps an image tag |
 | `awx` | A job template in Ansible AWX |
+| `gitops-pr` | A pull or merge request in the deployment repository that changes the collector image (Kubernetes) |
 | `manual` | Nothing: you change the version by hand and the server tracks the result |
 | `none` | The fleet is not updated by the server |
 
-The executor is `spec.update.executor` of the fleet. On Kubernetes, where the version is part of the image, a pipeline changes it
-through the `webhook` executor, or container mode lets the updater swap the binary in the pod (container mode is beta). A
-`gitops-pr` executor that opens a merge request for the image bump is planned and not part of a release yet
-([roadmap](../../ROADMAP.md#next)).
-See [Executors](../concepts/executors.md).
+The executor is `spec.update.executor` of the fleet. On Kubernetes, where the version is part of the image, the `gitops-pr` executor opens a pull or merge request for the image
+bump, a pipeline can change it through the `webhook` executor, or container mode lets the updater swap the binary in the pod
+(container mode is beta). See [Executors](../concepts/executors.md).
 
 ## 2. Set the target version
 

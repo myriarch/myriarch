@@ -404,7 +404,10 @@ func (rs *rolloutStore) ResetFailedTargets(ctx context.Context, id uuid.UUID) (i
 	var n int64
 	for _, t := range rec.targets {
 		if t.Status == domain.TargetFailed || t.Status == domain.TargetSkipped {
-			t.Status, t.LastError, t.Progress = domain.TargetPending, "", nil
+			t.Status, t.LastError, t.ExecutorRef = domain.TargetPending, "", ""
+			if t.Progress == nil || t.Progress.ChangeRequest == nil {
+				t.Progress = nil // a change request stays, as in PostgreSQL
+			}
 			t.Attempts++
 			t.StartedAt, t.VerifiedAt, t.FinishedAt = nil, nil, nil
 			t.UpdatedAt = rs.s.uniqueNow(t.UpdatedAt)

@@ -325,10 +325,20 @@ func TestGitOpsPRRollbackOfMergedChangeOpensRollbackRequest(t *testing.T) {
 			assert.Equal(t, domain.ChangeRequestOpen, cr.State)
 		}
 
+		// the version alone does not end the rollback: Git holds the new version
+		// until the rollback request is merged
 		p.report("0.161.0")
+		p.steps(6)
+		assert.Equal(t, domain.RolloutRollingBack, p.rollout(r.ID).Status)
+		assert.Equal(t, "open", p.d.Requests()[1].State, "the rollback request stays open while the rollback runs")
+
+		p.d.Merge(p.d.Requests()[1].ID)
+		p.poll()
 		require.True(t, p.runUntil(20, func() bool { return p.rollout(r.ID).Status == domain.RolloutRolledBack }))
-		assert.Equal(t, "open", p.d.Requests()[1].State, "the rollback request stays open for the operators")
+		assert.Equal(t, "merged", p.d.Requests()[1].State)
 		assert.Equal(t, "merged", p.d.Requests()[0].State)
+		base, _ = p.d.File("main", p.file)
+		assert.Contains(t, base, "0.161.0")
 	})
 }
 

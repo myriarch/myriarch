@@ -90,6 +90,7 @@ type Engine struct {
 	tickWaitLeft time.Duration // remaining budget of the running tick (guarded by mu)
 	dmu          sync.Mutex
 	dispatches   map[uuid.UUID]*dispatch // one outstanding executor call per rollout
+	closing      map[uuid.UUID]bool      // rollouts with a close of requests running (guarded by dmu)
 
 	fleetsMu sync.RWMutex
 	fleets   map[string]struct{} // fleet names of the last planned snapshot (nil: unknown)
@@ -133,7 +134,7 @@ func NewEngine(cfg config.RolloutsConfig, deps Deps) *Engine {
 	}
 	e := &Engine{cfg: cfg, deps: deps, now: deps.Now,
 		execWait: defaultExecWait, execTimeout: cfg.ExecutorTimeout, tickWait: defaultTickWait,
-		dispatches: map[uuid.UUID]*dispatch{}}
+		dispatches: map[uuid.UUID]*dispatch{}, closing: map[uuid.UUID]bool{}}
 	if e.now == nil {
 		e.now = func() time.Time { return time.Now().UTC() }
 	}

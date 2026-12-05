@@ -780,6 +780,17 @@ failed * 100 >= maxFailedPercent * targets of the wave`. The wave becomes `faile
   at all (for example every startable target of a wave fails in the executor).
 - A rollback contradicts Git: the agent shows drift until Git is reset or a new rollout starts. Targets cancelled by a
   rollback are not rolled out again automatically.
+- Rollback with `gitops-pr`. Git, not the version that the agents report, decides. First the update requests that are still
+  open are closed (a request that turns out to be merged is recorded as merged). A target whose update request is still open
+  or of unknown state waits, and the rollout does not end while it does. Then `Start` is called with the previous version
+  and `Rollback` set, for every target: if the base branch holds another version (a merged request, also one that the agents
+  have not reported yet, or a version applied by a retry), the executor opens a `-rollback` request; if the base branch
+  already holds the previous version, it starts the target without a request. The server never reverts Git itself. The
+  rollback requests are polled while the rollout rolls back and stay open for the operators to merge. A target is
+  `rolled_back` when its rollback request is merged (or none was needed) and the agent reports the previous version. If this
+  does not happen within `applyTimeout`, the rollout is `failed` and the open rollback requests are closed with the other
+  open requests; an abort of a `failed` rollout closes any that are left. A rollback request that someone closes without
+  merge fails its target.
 
 ### Planner
 
@@ -826,6 +837,11 @@ replica, change state only by compare-and-set and are audited; an invalid transi
 ## Executors
 
 The executor interface has `Validate` (environment dependent), `Start` (per wave, with all startable targets) and `Cancel`.
+`Start` returns one result per target: started (with an optional external reference and URL), failed with a message, or
+`RetryLater`, which keeps the target pending and calls `Start` again on a later tick without counting a failure. An executor
+that hands the update over as a request (`gitops-pr`) also implements two optional interfaces: `RequestTracker`
+(`RequestStates`: the state of requests by reference) and `RequestCloser` (`CloseRequests`: close open requests and report
+the state of every request it checked). The engine uses them only if the executor has them.
 
 - `updater`: for each target, find the linked updater (error if none or offline), ensure the artifact for the host's
   operating system and architecture, store a package offer with the target version, and notify that the updater's desired
@@ -840,11 +856,45 @@ The executor interface has `Validate` (environment dependent), `Start` (per wave
   "myriarch": <payload>}}`. The limit comes from an agent attribute (default `host.name`) and every value must be a plain
   host name, otherwise only that target fails. The job ID is stored as `awx-job:<id>`; cancel is `POST .../jobs/<id>/cancel/`
   on a best-effort basis.
+- `gitops-pr`: the executor object names a GitHub repository or a GitLab project, a base branch, the file (`path`, which may
+  contain `[[ attr "key" ]]` placeholders) and the YAML scalar (`field`) that holds the collector image. `Start` runs per wave:
+  targets are grouped by their rendered path, each file is changed in one line (with `valueFormat: tag` the whole scalar, with `image` only the
+  tag of the image reference), and the changes of the wave go into one commit on the branch
+  `myriarch/rollout-<rolloutId>/wave-<n>` (1-based) and one pull or merge request. A rollback uses the suffix `-rollback`; if
+  the request of a branch is merged or closed and more changes are needed, the next free suffix `-2`, `-3` and so on is
+  used. A repeated call reuses an existing branch (same content) and an open request, and a base branch that already holds
+  the version opens no request: the targets are started without a reference. The reference of a request is
+  `github-pr:<owner>/<repo>#<n>` or `gitlab-mr:<project>!<iid>`, the URL is kept only if it is on the web host of the provider.
+  Credentials are references (`tokenEnv`, `tokenFile`, or a GitHub App with `appId` and `privateKeyFile`), bound to hosts like
+  every executor secret; the API host must be on `executors.allowedWebhookHosts`; redirects are not followed. A rate-limit
+  answer (or a limit that an earlier answer announced) makes `Start` return `RetryLater` and no call is made while it lasts;
+  the wait is `Retry-After`, or 60 seconds doubling up to 10 minutes. `RequestStates` asks the provider for each request at
+  most every 30 seconds (the engine calls it on its tick). `CloseRequests` closes open requests with a comment, reports a
+  request that is already merged or closed with that state, and deletes only the branches that start with the prefix of the
+  rollout. `Cancel` is the same call. The server merges nothing, reverts nothing in Git and calls no Kubernetes API.
 - Secrets. A repository names an environment variable or a file; the myriarchd configuration decides what is readable: names
   must start with a configured prefix, files are relative to a secret directory without `..`, and in production every
   secret is bound to the hosts it may be sent to, and target URLs must be in an allowlist. HMAC secrets have at least 32
   bytes. Static checks happen in validation, environment checks in `Validate` when a rollout starts.
-- The end of a version update is always recognized from the version the collector reports.
+- The end of a version update is always recognized from the version the collector reports. With `gitops-pr` a merged request
+  is only recorded; the target stays `in_progress` until the version is reported and the health wait is over.
+
+### Requests of the engine
+
+For an executor with `RequestTracker` the engine keeps the state of the request of each target in the progress
+(`changeRequest`: `ref`, `url`, `state`, `mergeCommit`, `rollback`) and in the audit log.
+
+- On every tick of a `running`, `paused` or `waiting_approval` rollout it asks `RequestStates` for the requests of
+  `in_progress` targets. A merge is recorded with its merge commit and audited (`rollout.change_request.merged`). A request
+  closed without merge fails its targets (`rollout.change_request.closed`).
+- When a rollout completes or fails, it closes the requests that are still open (also rollback requests), records what it
+  found (state and merge commit, a merge first seen by the close is audited as merged) and audits each request it closed.
+  Abort and supersede do the same for every target of the rollout that has an open request, including targets that
+  already failed or succeeded, and write the result into the target, which is `cancelled`, so the API never shows a request
+  as open that the provider has closed.
+- A close that takes longer than the engine waits for one executor call (2 seconds) is not lost: when it ends it writes its
+  result into the targets itself, because a terminal rollout gets no later tick. Only one close runs per rollout at a time.
+  A failed close is audited (`rollout.change_request.close_failed`); the operators close the request by hand then.
 
 ## Artifact cache
 

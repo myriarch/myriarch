@@ -60,7 +60,7 @@ spec:
     distribution: otelcol-contrib
     version: 0.161.0              # Git target. Optional when selection is enabled: empty means no target until chosen
   update:
-    executor: updater             # none | updater | webhook | awx | manual
+    executor: updater             # none | updater | webhook | awx | gitops-pr | manual
     selection:
       enabled: true               # default false; a missing block means false
       versionRange: ">=0.161.0, <=0.162.0"   # semver constraint without "v" ... OR:
@@ -113,7 +113,7 @@ the block as an unknown field, so the GitOps repository and the server are upgra
 
 - `Validate` reports no issues. `Start` marks every target as started (external reference `manual`) and makes no call
   to any system. `Cancel` does nothing. There is no network access.
-- Version rollouts are enabled for the executors `updater`, `webhook`, `awx` and `manual`.
+- Version rollouts are enabled for the executors `updater`, `webhook`, `awx`, `gitops-pr` and `manual`.
 - Completion works as for every executor: the collector reports the new `service.version`. The `applyTimeout` of the
   rollout policy bounds the wait.
 - A rollback wave of a `manual` rollout starts with the previous version, which again means "wait for the reported
@@ -294,9 +294,10 @@ Version rollouts expose, for every started target, a live progress object (`Roll
 | Field | Content |
 |---|---|
 | `phase` | `UpdatePhase`: `offered`, `downloading`, `verifying`, `installing`, `restarting`, `health_check`, `rolling_back`, `health_wait`, `succeeded`, `failed`, `rolled_back`, `cancelled`. |
-| `source` | `ProgressSource`: `updater` (steps reported by the host updater), `package_status` (only the OpAMP package status of the updater is known, for example an older or simulated updater), `executor` (webhook, awx or manual executors, which have no host-side steps). |
+| `source` | `ProgressSource`: `updater` (steps reported by the host updater), `package_status` (only the OpAMP package status of the updater is known, for example an older or simulated updater), `executor` (webhook, awx, manual or gitops-pr executors, which have no host-side steps; with gitops-pr the object also carries the pull or merge request as `changeRequest`). |
 | `steps[]` | `UpdateStep` entries in a fixed order: `offered`, `downloading`, `verifying`, `installing`, `restarting`, `health_check`, `rolling_back` (only when a rollback happened), `health_wait`. Each has `name`, `status` (`pending`, `running`, `done`, `failed`, `skipped`), `startedAt`, `finishedAt` and a short `detail`. For source `executor` only `offered`, `installing` (an external update, waiting for the version) and `health_wait` appear. |
 | `downloadPercent` | From the OpAMP package status, 0 to 100. |
+| `changeRequest` | Only for `gitops-pr`: `ref`, `url`, `state` (`open`, `merged`, `closed`), `mergeCommit` and `rollback` (a rollback request). The `detail` of `installing` reads "waiting for merge of ...", "merged as ..., waiting for version X" or "request closed without merge". |
 | `error`, `attempt`, `fromVersion`, `toVersion`, `updatedAt` | As in the schema. |
 
 ### Derivation
