@@ -325,3 +325,66 @@ func TestGitOpsPRLateCloseResultIsApplied(t *testing.T) {
 		assert.Equal(t, "closed", p.d.Requests()[0].State)
 	})
 }
+
+// retry-failed drops the failed state of a target but keeps its change request,
+// so a rollback or an abort before the restart still sees the request.
+func TestGitOpsPRRollbackAfterRetryFailedBeforeRestartClosesOpenRequest(t *testing.T) {
+	eachPRProvider(t, func(t *testing.T, p *prEnv) {
+		r := p.start(spec(allWave()))
+		p.clk.Advance(6 * time.Minute) // beyond the apply timeout
+		p.step()
+		require.Equal(t, 2, p.targetStatus(r.ID)[domain.TargetFailed])
+		_, err := p.eng.Action(p.ctx, r.ID, domain.ActionRetryFailed, 0, "", operator)
+		require.NoError(t, err)
+		_, err = p.eng.Action(p.ctx, r.ID, domain.ActionRollback, 0, "bad", operator)
+		require.NoError(t, err)
+		require.True(t, p.runUntil(20, func() bool { return p.rollout(r.ID).Status == domain.RolloutRolledBack }))
+
+		assert.Equal(t, []string{"closed"}, p.requestStates(), "the update request must not stay open")
+		assert.Len(t, p.audit("rollout.change_request.closed"), 1)
+		assert.Contains(t, p.base(), "0.161.0")
+	})
+}
+
+func TestGitOpsPRRollbackAfterRetryFailedBeforeRestartRevertsMergedChange(t *testing.T) {
+	eachPRProvider(t, func(t *testing.T, p *prEnv) {
+		r := p.start(spec(allWave()))
+		p.mergeRequest(0)
+		p.poll()
+		p.clk.Advance(6 * time.Minute)
+		p.step()
+		require.Equal(t, 2, p.targetStatus(r.ID)[domain.TargetFailed])
+		_, err := p.eng.Action(p.ctx, r.ID, domain.ActionRetryFailed, 0, "", operator)
+		require.NoError(t, err)
+		_, err = p.eng.Action(p.ctx, r.ID, domain.ActionRollback, 0, "bad", operator)
+		require.NoError(t, err)
+		p.steps(6)
+
+		assert.Equal(t, domain.RolloutRollingBack, p.rollout(r.ID).Status, "Git still holds the new version")
+		reqs := p.d.Requests()
+		require.Len(t, reqs, 2)
+		assert.Contains(t, reqs[1].Head, "-rollback")
+		assert.Equal(t, "open", reqs[1].State)
+
+		p.mergeRequest(1)
+		p.poll()
+		require.True(t, p.runUntil(20, func() bool { return p.rollout(r.ID).Status == domain.RolloutRolledBack }))
+		assert.Contains(t, p.base(), "0.161.0")
+	})
+}
+
+func TestGitOpsPRAbortAfterRetryFailedClosesOpenRequest(t *testing.T) {
+	eachPRProvider(t, func(t *testing.T, p *prEnv) {
+		r := p.start(spec(allWave()))
+		p.clk.Advance(6 * time.Minute)
+		p.step()
+		require.Equal(t, 2, p.targetStatus(r.ID)[domain.TargetFailed])
+		_, err := p.eng.Action(p.ctx, r.ID, domain.ActionRetryFailed, 0, "", operator)
+		require.NoError(t, err)
+		_, err = p.eng.Action(p.ctx, r.ID, domain.ActionAbort, 0, "stop", operator)
+		require.NoError(t, err)
+		require.True(t, p.runUntil(20, func() bool { return p.rollout(r.ID).Status == domain.RolloutAborted }))
+
+		assert.Equal(t, []string{"closed"}, p.requestStates())
+	})
+}

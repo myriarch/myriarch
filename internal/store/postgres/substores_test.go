@@ -732,6 +732,10 @@ func TestRolloutTargetOptimisticConcurrencyAndBulkActions(t *testing.T) {
 	fresh := after[:2]
 	fresh[0].Status, fresh[1].Status = domain.TargetFailed, domain.TargetSkipped
 	fresh[0].LastError = "boom"
+	fresh[0].ExecutorRef = "github:example/deploy#1"
+	fresh[0].Progress = &domain.TargetProgress{Phase: domain.PhaseInstalling, Source: domain.ProgressExecutor,
+		Steps:         []domain.UpdateStep{{Name: domain.StepOffered, Status: domain.StepDone}},
+		ChangeRequest: &domain.ChangeRequest{Ref: "github:example/deploy#1", State: domain.ChangeRequestOpen}}
 	conflicts, err = rs.UpdateTargets(ctx, fresh)
 	mustNoErr(t, err)
 	if len(conflicts) != 0 || conflicts == nil {
@@ -755,6 +759,21 @@ func TestRolloutTargetOptimisticConcurrencyAndBulkActions(t *testing.T) {
 	reset, _, _ := rs.ListTargets(ctx, r.ID, store.TargetFilter{Status: []domain.TargetStatus{domain.TargetPending}})
 	if len(reset) != 2 || reset[0].Attempts != 1 || reset[0].LastError != "" || reset[0].FinishedAt != nil {
 		t.Fatalf("reset targets: %+v", reset)
+	}
+	kept := 0
+	for _, tg := range reset {
+		if tg.ExecutorRef != "" {
+			t.Fatalf("executor ref must be cleared: %+v", tg)
+		}
+		if tg.Progress != nil {
+			if tg.Progress.ChangeRequest == nil || tg.Progress.ChangeRequest.State != domain.ChangeRequestOpen {
+				t.Fatalf("reset must keep the change request or no progress: %+v", tg.Progress)
+			}
+			kept++
+		}
+	}
+	if kept != 1 {
+		t.Fatalf("exactly the target with a change request keeps its progress, got %d", kept)
 	}
 
 	// late joiners

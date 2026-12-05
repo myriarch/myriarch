@@ -163,9 +163,16 @@ func (rc *runCtx) rollback() error {
 	r := rc.r
 	started := rc.rollbackStart()
 
-	// Never-started targets are cancelled.
+	// Never-started targets are cancelled. A target that retry-failed reset
+	// but that still carries a change request is not: its request may be open
+	// or merged, so it counts as touched and Git decides.
+	reqExec := rc.requestExecutor()
 	for i := range rc.targets {
 		if st := rc.targets[i].Status; st == domain.TargetPending || st == domain.TargetWaitingWindow {
+			if p := rc.targets[i].Progress; reqExec && p != nil && p.ChangeRequest != nil {
+				rc.setTarget(i, domain.TargetFailed, "reset by retry-failed")
+				continue
+			}
 			rc.setTarget(i, domain.TargetCancelled, "rollout is being rolled back")
 		}
 	}

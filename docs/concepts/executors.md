@@ -68,7 +68,7 @@ spec:
     provider: github                    # github or gitlab
     repository: example/deploy          # GitHub: owner/name; GitLab: the project path
     baseBranch: main
-    path: 'clusters/[[ attr "k8s.cluster.name" ]]/otel-gateway/values.yaml'
+    path: 'clusters/[[ attr "labels.cluster" ]]/otel-gateway/values.yaml'
     field: image.tag                    # dotted path to one YAML scalar
     valueFormat: tag                    # tag, or image (default) for a full image reference
     tokenEnv: MYRIARCH_EXEC_GITHUB_TOKEN   # or tokenFile, or appId with privateKeyFile
@@ -83,8 +83,9 @@ Fields:
   complete API base, for example `https://ghe.example.com/api/v3`.
 - `path`: the file to change. It may contain `[[ attr "key" ]]` to choose the file by an agent attribute, so one executor
   serves many clusters. Targets are grouped by the rendered path. A target whose attribute is missing fails alone. Use
-  placeholders only for attributes that the server sets (labels and inventory parameters of the fleet), not for values that
-  the agent reports about itself: the value picks the file that is changed. A path that leaves the repository is refused.
+  placeholders only for attributes that the server sets (server labels, written `labels.<key>`, which come from the
+  enrollment token or the inventory), not for values that the agent reports about itself: the value picks the file that is
+  changed. A path that leaves the repository is refused.
 - `field`: the dotted path to one YAML scalar. A sequence index is written `[n]`, for example
   `spec.template.spec.containers[0].image`. With `valueFormat: tag` the scalar holds the version. With `image` it holds an
   image reference, and only its tag changes (a registry with a port is kept as it is).
