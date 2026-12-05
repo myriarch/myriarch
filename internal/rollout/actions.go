@@ -189,10 +189,13 @@ func (rc *runCtx) rollback() error {
 	if r.Kind == domain.RolloutKindConfig {
 		err = rc.rollbackConfig(touched)
 	} else {
-		// gitops-pr: requests that are still open are closed (nothing was
-		// merged); merged ones get a rollback request below
-		rc.closeOpenRequests("rollout was rolled back")
+		// gitops-pr: update requests that are still open are closed (nothing
+		// was merged); merged ones get a rollback request below, which stays
+		// open until it is merged and is followed meanwhile
+		rc.closeOpenRequests("rollout was rolled back", false)
+		rc.pollRequests(true)
 		err = rc.rollbackVersion(touched)
+		rc.settleRequestRollbacks(touched)
 	}
 	if err != nil {
 		rc.e.log.Warn("rollback step failed (will be retried)", "rollout_id", r.ID, "error", err)
@@ -205,7 +208,9 @@ func (rc *runCtx) rollback() error {
 			remaining++
 		}
 	}
-	if remaining == 0 {
+	// A rollback does not end while a request may still be open: the update
+	// request that could not be closed (or checked) would be merged later.
+	if remaining == 0 && !rc.requestsOpen() {
 		if ferr := rc.flush(); ferr != nil {
 			return ferr
 		}
@@ -317,6 +322,7 @@ func (rc *runCtx) rollbackSent() map[string]bool {
 
 func (rc *runCtx) rollbackVersion(touched []int) error {
 	sent := rc.rollbackSent()
+	reqExec := rc.requestExecutor()
 	byFrom := map[string][]int{}
 	for _, i := range touched {
 		t := &rc.targets[i]
@@ -334,8 +340,13 @@ func (rc *runCtx) rollbackVersion(touched []int) error {
 		case t.FromRef == "":
 			rc.setTarget(i, domain.TargetRolledBack, "no previous version known")
 			continue
-		case versionOf(ag) == t.FromRef && !mergedUpdate(t):
+		case !reqExec && versionOf(ag) == t.FromRef:
 			rc.setTarget(i, domain.TargetRolledBack, "")
+			continue
+		}
+		if reqExec && openChange(t) != nil {
+			// the update request is not closed yet (or its state is unknown):
+			// the base branch may still change
 			continue
 		}
 		if !sent[t.AgentID.String()] {
@@ -393,6 +404,37 @@ func (rc *runCtx) rollbackVersion(touched []int) error {
 		return fmt.Errorf("%s", strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// settleRequestRollbacks ends the rollback of targets whose update goes
+// through requests. Git decides, so the version that the agent reports is
+// not enough: the executor must have accepted the rollback (it opens a rollback
+// request only if the base branch holds another version), a rollback request
+// must be merged, and then the agent must report the previous version.
+func (rc *runCtx) settleRequestRollbacks(touched []int) {
+	if !rc.requestExecutor() {
+		return
+	}
+	sent := rc.rollbackSent()
+	for _, i := range touched {
+		t := &rc.targets[i]
+		switch t.Status {
+		case domain.TargetInProgress, domain.TargetVerifying, domain.TargetSucceeded, domain.TargetFailed:
+		default:
+			continue
+		}
+		ag := rc.agent(t.AgentID)
+		if ag == nil || !sent[t.AgentID.String()] || versionOf(ag) != t.FromRef {
+			continue
+		}
+		if t.Progress != nil && t.Progress.ChangeRequest != nil {
+			cr := t.Progress.ChangeRequest
+			if cr.State == domain.ChangeRequestOpen || (cr.Rollback && cr.State != domain.ChangeRequestMerged) {
+				continue
+			}
+		}
+		rc.setTarget(i, domain.TargetRolledBack, "")
+	}
 }
 
 // applyRollback records which agents the executor accepted for the rollback

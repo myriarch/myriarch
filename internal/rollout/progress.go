@@ -188,18 +188,28 @@ func executorProgress(t *domain.RolloutTarget) *domain.TargetProgress {
 		cr := *t.Progress.ChangeRequest
 		p.ChangeRequest = &cr
 		if t.StartedAt != nil {
-			switch cr.State {
-			case domain.ChangeRequestOpen:
-				installing.Detail = "waiting for merge of " + firstNonEmpty(cr.URL, cr.Ref)
-			case domain.ChangeRequestMerged:
-				installing.Detail = fmt.Sprintf("merged as %s, waiting for version %s", shortSHA(cr.MergeCommit), t.ToRef)
-			case domain.ChangeRequestClosed:
-				installing.Detail = "request closed without merge"
-			}
+			installing.Detail = requestDetail(cr, t.ToRef, true)
 		}
 	}
 	p.Steps = []domain.UpdateStep{offered, installing, {Name: domain.StepHealthWait, Status: domain.StepPending}}
 	return p
+}
+
+// requestDetail is the text of the installing step for a request. waiting says
+// that the target still waits for the version.
+func requestDetail(cr domain.ChangeRequest, toRef string, waiting bool) string {
+	switch cr.State {
+	case domain.ChangeRequestOpen:
+		return "waiting for merge of " + firstNonEmpty(cr.URL, cr.Ref)
+	case domain.ChangeRequestMerged:
+		if waiting {
+			return fmt.Sprintf("merged as %s, waiting for version %s", shortSHA(cr.MergeCommit), toRef)
+		}
+		return fmt.Sprintf("merged as %s", shortSHA(cr.MergeCommit))
+	case domain.ChangeRequestClosed:
+		return "request closed without merge"
+	}
+	return ""
 }
 
 // -------------------------------------------------------- updater source ----

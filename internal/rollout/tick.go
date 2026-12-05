@@ -466,7 +466,7 @@ func (rc *runCtx) run() error {
 	} else if allFailed {
 		return rc.failRollout("no target of wave " + fmt.Sprintf("%q", r.Waves[min(wave, len(r.Waves)-1)].Name) + " could be started: " + rc.lastErrors(wave))
 	}
-	rc.pollRequests()
+	rc.pollRequests(false)
 	if err := rc.evalInFlight(); err != nil {
 		return err
 	}
@@ -700,7 +700,7 @@ func (rc *runCtx) countsTotal() domain.RolloutCounts {
 
 func (rc *runCtx) complete() error {
 	r := rc.r
-	rc.closeOpenRequests("rollout completed")
+	rc.closeOpenRequests("rollout completed", true)
 	if err := rc.flush(); err != nil { // progress and targets before the status change
 		return err
 	}
@@ -723,7 +723,7 @@ func (rc *runCtx) complete() error {
 // failRollout ends a rollout that cannot proceed (docs 7.4 (b)).
 func (rc *runCtx) failRollout(reason string) error {
 	r := rc.r
-	rc.closeOpenRequests("rollout failed")
+	rc.closeOpenRequests("rollout failed", true)
 	if err := rc.flush(); err != nil {
 		return err
 	}

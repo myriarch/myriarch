@@ -538,9 +538,15 @@ func (e *Engine) cancelOpenTargets(ctx context.Context, r *domain.Rollout, reaso
 		if err != nil {
 			return fmt.Errorf("list open targets: %w", err)
 		}
-		for _, t := range open {
+		for i := range open {
+			t := &open[i]
 			cancelIDs = append(cancelIDs, t.AgentID)
-			if t.ExecutorRef != "" && t.ExecutorRef != "started" {
+			switch {
+			case openChange(t) != nil:
+				refs[t.AgentID.String()] = openChange(t).Ref // the update request, or the rollback request
+			case t.Progress != nil && t.Progress.ChangeRequest != nil:
+				// a request of a known state (merged, closed): nothing to close
+			case t.ExecutorRef != "" && t.ExecutorRef != "started":
 				refs[t.AgentID.String()] = t.ExecutorRef
 			}
 		}
@@ -612,7 +618,14 @@ func (e *Engine) cancelExecutor(ctx context.Context, r *domain.Rollout, ids []do
 	if _, ok := ex.(executor.RequestCloser); ok {
 		// gitops-pr: close the open requests and delete the branches the
 		// executor created; each closed request is audited
-		e.closeRequests(ctx, r, typed, "rollout was cancelled or superseded")
+		if len(typed) == 0 {
+			return
+		}
+		// the state that the provider reports is recorded in the targets, which
+		// no later tick of an ended rollout would do
+		if out := e.closeRequests(ctx, r, typed, "rollout was cancelled or superseded"); out != nil {
+			e.applyCloseOutcome(ctx, r, out)
+		}
 		return
 	}
 	req := executor.CancelRequest{RolloutID: r.ID, AgentIDs: ids, Refs: typed, Spec: spec, Definition: def}
