@@ -78,7 +78,8 @@ config/                        <- gitops.path of the myriarchd configuration
 myriarchd picks up changes in three ways; the first hit wins and duplicate triggers are harmless:
 
 1. **CI job `notify-myriarchd`** (default in this starter): after every successful run on `main` the pipeline calls
-   `POST $MYRIARCH_URL/api/v1/gitops/webhook` with the header `X-Gitlab-Token`. **HTTP 202** is expected. Advantage:
+   `POST $MYRIARCH_URL/api/v1/gitops/webhook` with the header `X-Gitlab-Token`. **HTTP 202** is expected; the answer
+   `ignored: ...` means that the branch or the repository differs from `gitops.branch` and `gitops.repoUrl`. Advantage:
    validation has run before, and the Git server needs no webhook setting.
 2. **Native webhook** of your Git server (alternative): URL `https://fleet.example.com/api/v1/gitops/webhook`,
    secret token = content of `gitops-webhook-secret`, trigger "push events" for the branch `main`, TLS verification on.

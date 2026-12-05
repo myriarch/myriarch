@@ -91,7 +91,11 @@ fleet are not used for matching; templates can read them as `.fleet.labels`. All
 1. **Fetch.** `myriarchd` polls the repository every `gitops.pollInterval` (default 60 seconds). A webhook at
    `POST /api/v1/gitops/webhook` triggers an immediate sync. It accepts the GitLab `X-Gitlab-Token` header or the GitHub
    `X-Hub-Signature-256` signature, both checked against `gitops.webhookSecret` (or `gitops.webhookSecretFile`), and it
-   is rate limited.
+   is rate limited. Only a push event of the configured repository and branch requests a sync. The body is JSON or, as
+   GitHub sends it by default, `application/x-www-form-urlencoded` with the JSON in the field `payload`; other content
+   types are refused. Other events, repositories and branches are acknowledged without a sync, and pings are
+   acknowledged too. Every delivery is audited as `gitops.webhook`. `POST /api/v1/gitops/actions/sync` answers 412
+   while `gitops.enabled` is `false`.
 2. **Validate the whole revision.** The parser reads all files, checks the schema, references between objects, extends
    chains, parameters, templates, selectors, policies and executors, and renders every fleet for every matching sample
    agent. This is the same code that `myrctl validate` runs, so a merge request that passes CI is accepted by the
@@ -104,7 +108,10 @@ fleet are not used for matching; templates can read them as `.fleet.labels`. All
    If the leader fails in between, the next sync cycle of whichever replica leads completes the work.
 
 Warnings do not block a revision. Errors in the sync itself (for example the repository is not reachable) are recorded
-with the code `sync_failed` and also keep the previous snapshot. The apply is audited as `gitops.apply` with the commit
+with the code `sync_failed` and also keep the previous snapshot. A failed fetch carries a `reason` when it is one of
+`auth_failed`, `access_denied`, `outbound_denied`, `unknown_ca`, `timeout`, `branch_not_found` or `repo_too_large`; the
+next step for each is in [Troubleshooting](../operations/troubleshooting.md#gitops-fetch-errors). A `gitops.path` that
+is not in the revision is the code `path_not_found`. The message of an error never contains the token. The apply is audited as `gitops.apply` with the commit
 and the added, changed and removed objects.
 
 ## Which changes cause a rollout

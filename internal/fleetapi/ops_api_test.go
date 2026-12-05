@@ -16,8 +16,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/myriarch/myriarch/internal/config"
 	"github.com/myriarch/myriarch/internal/domain"
 	"github.com/myriarch/myriarch/internal/eventbus"
+	"github.com/myriarch/myriarch/internal/gitops"
 	"github.com/myriarch/myriarch/internal/store"
 )
 
@@ -382,6 +384,27 @@ func TestGitOpsEndpoints(t *testing.T) {
 		actions = append(actions, ev.Action)
 	}
 	assert.Contains(t, actions, "gitops.sync")
+}
+
+func TestSyncTriggerRefusedWhileDisabled(t *testing.T) {
+	e := newAPIEnv(t)
+	off, err := gitops.NewSyncer(config.GitOpsConfig{Enabled: false}, gitops.Deps{Bus: e.bus})
+	require.NoError(t, err)
+	e.svc.d.Syncer = off
+	events, cancel := e.bus.Subscribe(eventbus.GitOpsSyncRequested)
+	defer cancel()
+
+	p := asMap(t, e.expect(e.post("/gitops/actions/sync", nil), "triggerGitOpsSync", http.StatusPreconditionFailed))
+	assert.Equal(t, "precondition_failed", p["code"])
+	assert.Contains(t, p["detail"], "gitops.enabled")
+	assert.Empty(t, events, "no sync is requested")
+	failed := 0
+	for _, ev := range e.st.AuditEvents() {
+		if ev.Action == "gitops.sync" && ev.Result == "failure" {
+			failed++
+		}
+	}
+	assert.Equal(t, 1, failed, "the refused request is audited as a failed gitops.sync")
 }
 
 func TestGitOpsWebhookRouteIsMounted(t *testing.T) {

@@ -352,6 +352,7 @@ for all sample renderings. Without it, component names are not checked against a
 | `missing_parameter` | error | A `required` parameter has no value. |
 | `not_regular_file` | error | The repository contains a symbolic link or another non-regular file. |
 | `parameter_type_conflict` | error | A child blueprint declares a parameter again with a different type. |
+| `path_not_found` | error | `gitops.path` does not exist in the fetched revision. |
 | `policy_invalid` | error | A rollout policy is wrong: a negative number or duration, a threshold out of range, an unknown `onFailure`, or an invalid `defaultTimezone`. |
 | `policy_not_found` | error | A fleet or a selection frame names a rollout policy that does not exist. |
 | `repository_too_complex` | error | An object has more YAML nodes than the strict checks accept. |
@@ -359,7 +360,7 @@ for all sample renderings. Without it, component names are not checked against a
 | `sample_unassigned` | warning | A sample agent matches no fleet. |
 | `selection_invalid` | error | `spec.update.selection` is wrong: no or both of `versionRange` and `versions`, an invalid constraint or version, executor `none`, or `collector.version` outside the frame. As a warning: a disabled block that still has a frame. |
 | `selector_invalid` | error | A selector has an empty key, an unknown operator, missing or unexpected values, or an invalid glob pattern. |
-| `sync_failed` | error | The server could not fetch or apply the repository. Recorded by the syncer, not by `myrctl`. |
+| `sync_failed` | error | The server could not fetch or apply the repository. Recorded by the syncer, not by `myrctl`. A failed fetch can carry a `reason`, see below. |
 | `template_error` | error | Evaluating a template failed, or rendering a sample agent failed. |
 | `template_syntax` | error | A template does not parse, a `when` is not exactly one expression, or a construct is not allowed. |
 | `time_budget_exceeded` | error | Parsing or validating one revision took longer than the time budget. |
@@ -376,3 +377,5 @@ for all sample renderings. Without it, component names are not checked against a
 | `when_not_bool` | error | The `when` of a fragment does not evaluate to a boolean. |
 | `window_invalid` | error | A maintenance window has an invalid time, weekday or time zone. |
 | `yaml_syntax` | error | A YAML file cannot be read or parsed, or a rendered configuration is not valid YAML. |
+
+**Reasons of `sync_failed`.** An issue `sync_failed` of a failed fetch can have the field `reason`: `auth_failed` (wrong or expired token), `access_denied` (no access, a wrong URL, or a token that waits for approval by the organization), `outbound_denied` (the destination is not allowed by `outbound.allowedCidrs`), `unknown_ca`, `timeout` (also a wrong port), `branch_not_found` and `repo_too_large` (`gitops.maxRepoBytes`). Other errors have no `reason`. The next step for each is in [Troubleshooting](../operations/troubleshooting.md#gitops-fetch-errors).

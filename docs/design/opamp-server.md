@@ -564,9 +564,21 @@ stream is flushed after every event. There is no replay: after a reconnect the c
   only if it is completely valid. An invalid state keeps the previous one, sets the status to `error` and sends a
   `gitops.sync_failed` notification once per commit. After applying, assignment and the planner are triggered and an
   audit entry `gitops.apply` is written. A failing post-apply step is retried in the next cycle.
-- Trigger: initial sync at startup, polling, a manual request and a webhook (`POST /gitops/webhook`). The webhook accepts
-  a shared-secret header or an HMAC signature header (`X-Hub-Signature-256`), compared in constant time, and answers 404
-  when no secret is configured.
+- Trigger: initial sync at startup, polling, a manual request and a webhook (`POST /gitops/webhook`). A manual request
+  answers 412 (`precondition_failed`) while `gitops.enabled` is `false`; it publishes no event and is audited as a failed
+  `gitops.sync`. The webhook accepts a shared-secret header or an HMAC signature header (`X-Hub-Signature-256`),
+  compared in constant time, and answers 404 when no secret is configured. That check comes first. After it, only a
+  push event (`X-GitHub-Event: push`, `X-Gitlab-Event: Push Hook`) of the configured repository (the host and path of
+  `gitops.repoUrl` against the repository URLs of the event) and branch (`ref`) requests a sync. The body is
+  `application/json` or `application/x-www-form-urlencoded` with the JSON in the field `payload`; another content type
+  answers 415 and an unreadable body 400. Other events, repositories and branches are answered 202 `ignored: ...`
+  without a sync, a GitHub ping 202 `pong`. Each outcome is audited as `gitops.webhook` with `outcome` (`accepted`,
+  `duplicate`, `ignored`, `ping`, `rejected`, `error`) and, for an ignored delivery, `note` (`event`, `repository`,
+  `branch`). The delivery ID is consumed only by a delivery that requests a sync.
+- A failed fetch is stored as the issue `sync_failed` with the optional `reason` (`auth_failed`, `access_denied`,
+  `outbound_denied`, `unknown_ca`, `timeout`, `branch_not_found`, `repo_too_large`), derived from the error types
+  (`errors.Is` and `errors.As`), not from message text. A `gitops.path` that does not exist in the revision is the issue
+  `path_not_found`. The status, the history, the log and the audit never contain the token.
 - Sample agents (`samples/agents/*.yaml`) are inputs for `myrctl` and validation; they are not stored as objects.
 
 ## Blueprint rendering
@@ -646,7 +658,7 @@ the new ones. The exporter `otlp` is an alias, the receiver `otlp` is not. There
 configurations on the server: a collector's `validate` fails on receivers that exist only on another operating system.
 The supervisor's `validate_config` option validates on the agent instead.
 
-Issue codes are stable. The classes are: syntax and schema (`yaml_syntax`, `unknown_field`, `invalid_name`,
+Issue codes are stable. The classes are: syntax and schema (`yaml_syntax`, `path_not_found`, `unknown_field`, `invalid_name`,
 `duplicate_object`, `invalid_field`, `not_regular_file`), references (`blueprint_not_found`, `policy_not_found`,
 `executor_not_found`), blueprint structure (`extends_cycle`, parameter and template codes), policies (`wave_invalid`,
 `window_invalid`, `policy_invalid`), executors (`executor_invalid`), selection (`selection_invalid`), and configuration

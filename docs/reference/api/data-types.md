@@ -990,6 +990,7 @@ The paths of the file with the token on the host (variant token_file), for each 
 | `line` | `integer` |  |
 | `path` | `string` | Example `service::pipelines::logs`. |
 | `object` | `string` | Example `Fleet/edge-nl`. |
+| `reason` | `string` | Class of a failed GitOps fetch (code sync_failed); absent when the error is not classified. The next step for every value is in the troubleshooting guide. One of `auth_failed`, `access_denied`, `outbound_denied`, `unknown_ca`, `timeout`, `branch_not_found`, `repo_too_large`. |
 
 ## IssueSeverity
 
@@ -1573,6 +1574,7 @@ Type: `string`. Values:
 | `gitopsSource` (required) | `string` |  |
 | `gitopsBranch` (required) | `string` |  |
 | `gitopsPollInterval` (required) | [Duration](#duration) |  |
+| `gitopsWebhookSecret` | `boolean` | gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned); omitted when false. |
 | `releasesRepo` (required) | `string` |  |
 | `releasesPollInterval` (required) | [Duration](#duration) |  |
 | `trackedDistributions` (required) | array of `string` |  |

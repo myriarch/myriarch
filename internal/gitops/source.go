@@ -400,7 +400,7 @@ func (g *gitSource) fetch(ctx context.Context) (*fetched, error) {
 		// checked before the working tree is written
 		if size, err := dirSize(g.dir); err == nil && size > g.maxRepoBytes {
 			_ = os.RemoveAll(g.dir)
-			return nil, fmt.Errorf("the repository clone exceeds gitops.maxRepoBytes (%d bytes)", g.maxRepoBytes)
+			return nil, fmt.Errorf("%w (%d bytes)", errRepoTooLarge, g.maxRepoBytes)
 		}
 	}
 	if err := wt.Reset(&git.ResetOptions{Commit: ref.Hash(), Mode: git.HardReset}); err != nil {
@@ -411,7 +411,7 @@ func (g *gitSource) fetch(ctx context.Context) (*fetched, error) {
 	if g.maxRepoBytes > 0 {
 		if size, err := dirSize(g.dir); err == nil && size > g.maxRepoBytes {
 			_ = os.RemoveAll(g.dir)
-			return nil, fmt.Errorf("the repository exceeds gitops.maxRepoBytes (%d bytes)", g.maxRepoBytes)
+			return nil, fmt.Errorf("%w (%d bytes)", errRepoTooLarge, g.maxRepoBytes)
 		}
 	}
 	rootHandle, err := os.OpenRoot(g.dir)

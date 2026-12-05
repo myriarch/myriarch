@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -274,6 +275,9 @@ func (s *Syncer) syncSafe(ctx context.Context, trigger, by string) {
 	}
 }
 
+// Enabled reports whether GitOps is enabled (gitops.enabled).
+func (s *Syncer) Enabled() bool { return s.cfg.Enabled }
+
 // RequestSync asks the leader to sync now (any replica; publishes
 // eventbus.GitOpsSyncRequested).
 func (s *Syncer) RequestSync(ctx context.Context, trigger, requestedBy string) error {
@@ -286,8 +290,9 @@ func (s *Syncer) RequestSync(ctx context.Context, trigger, requestedBy string) e
 // ----------------------------------------------------------------- webhook --
 
 // WebhookHandler validates the webhook secret (GitLab X-Gitlab-Token or
-// GitHub X-Hub-Signature-256) and requests a sync. Mounted by fleetapi as
-// operation gitopsWebhook (api.AuthCustom).
+// GitHub X-Hub-Signature-256) and requests a sync for a push event of the
+// configured repository and branch. Mounted by fleetapi as operation
+// gitopsWebhook (api.AuthCustom).
 func (s *Syncer) WebhookHandler() api.Route {
 	return api.Route{
 		Method:       http.MethodPost,
@@ -345,6 +350,44 @@ func (s *Syncer) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		api.WriteError(w, r, err)
 		return
 	}
+	// Only push events of the configured repository and branch trigger a sync.
+	// Everything else is acknowledged without one and audited.
+	ignore := func(note, msg string) {
+		s.auditWebhook(r, provider, "ignored", note, nil)
+		api.WriteJSON(w, http.StatusAccepted, dtoAccepted("ignored: "+msg))
+	}
+	switch provider {
+	case "github":
+		switch r.Header.Get("X-GitHub-Event") {
+		case "ping":
+			s.auditWebhook(r, provider, "ping", "", nil)
+			api.WriteJSON(w, http.StatusAccepted, dtoAccepted("pong"))
+			return
+		case "push":
+		default:
+			ignore("event", "not a push event")
+			return
+		}
+	case "gitlab":
+		if r.Header.Get("X-Gitlab-Event") != "Push Hook" {
+			ignore("event", "not a push event")
+			return
+		}
+	}
+	payload, err := webhookPayload(r, body)
+	if err != nil {
+		s.auditWebhook(r, provider, "rejected", "", err)
+		api.WriteError(w, r, err)
+		return
+	}
+	if !s.matchesRepository(payload) {
+		ignore("repository", "push to another repository")
+		return
+	}
+	if payload.Ref != "refs/heads/"+s.cfg.Branch {
+		ignore("branch", "push to another branch")
+		return
+	}
 	// A delivery id is processed once (providers retry; an attacker could
 	// replay a captured request): duplicates are acknowledged without a sync.
 	delivery := r.Header.Get("X-GitHub-Delivery")
@@ -359,19 +402,6 @@ func (s *Syncer) handleWebhook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if provider == "github" && r.Header.Get("X-GitHub-Event") == "ping" {
-		api.WriteJSON(w, http.StatusAccepted, dtoAccepted("pong"))
-		return
-	}
-	var payload struct {
-		Ref string `json:"ref"`
-	}
-	_ = json.Unmarshal(body, &payload)
-	if payload.Ref != "" && strings.HasPrefix(payload.Ref, "refs/heads/") && payload.Ref != "refs/heads/"+s.cfg.Branch {
-		s.auditWebhook(r, provider, "ignored", "branch", nil)
-		api.WriteJSON(w, http.StatusAccepted, dtoAccepted("ignored: push to branch "+strings.TrimPrefix(payload.Ref, "refs/heads/")))
-		return
-	}
 	if err := s.RequestSync(r.Context(), "webhook", provider); err != nil {
 		s.auditWebhook(r, provider, "error", "", err)
 		api.WriteError(w, r, fmt.Errorf("%w: sync request failed: %v", domain.ErrUnavailable, err))
@@ -379,6 +409,85 @@ func (s *Syncer) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	s.auditWebhook(r, provider, "accepted", "", nil)
 	api.WriteJSON(w, http.StatusAccepted, dtoAccepted("sync requested"))
+}
+
+// pushPayload is the part of a GitHub or GitLab push event that the handler
+// reads: the ref and the URLs that name the repository.
+type pushPayload struct {
+	Ref        string `json:"ref"`
+	Repository struct {
+		CloneURL   string `json:"clone_url"`
+		HTMLURL    string `json:"html_url"`
+		SSHURL     string `json:"ssh_url"`
+		GitHTTPURL string `json:"git_http_url"`
+		GitSSHURL  string `json:"git_ssh_url"`
+		Homepage   string `json:"homepage"`
+	} `json:"repository"`
+	Project struct {
+		WebURL     string `json:"web_url"`
+		GitHTTPURL string `json:"git_http_url"`
+		GitSSHURL  string `json:"git_ssh_url"`
+	} `json:"project"`
+}
+
+// webhookPayload reads the push event from a JSON body or from the form
+// encoding that GitHub uses by default (the JSON is in the field payload).
+// Every other content type is refused.
+func webhookPayload(r *http.Request, body []byte) (*pushPayload, error) {
+	mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	switch mt {
+	case "application/json":
+	case "application/x-www-form-urlencoded":
+		form, err := url.ParseQuery(string(body))
+		if err != nil {
+			return nil, fmt.Errorf("%w: the form-encoded webhook body cannot be read", domain.ErrInvalidArgument)
+		}
+		body = []byte(form.Get("payload"))
+	default:
+		return nil, fmt.Errorf("%w: the webhook accepts application/json and application/x-www-form-urlencoded", domain.ErrUnsupportedMediaType)
+	}
+	var p pushPayload
+	if err := json.Unmarshal(body, &p); err != nil {
+		return nil, fmt.Errorf("%w: the webhook payload is not valid JSON", domain.ErrInvalidArgument)
+	}
+	return &p, nil
+}
+
+// matchesRepository reports whether the event names the configured repository
+// (compared by host and path, so https and ssh URLs of one repository match).
+func (s *Syncer) matchesRepository(p *pushPayload) bool {
+	want := repoKey(s.cfg.RepoURL)
+	if want == "" {
+		return false
+	}
+	for _, u := range []string{p.Repository.CloneURL, p.Repository.HTMLURL, p.Repository.SSHURL, p.Repository.GitHTTPURL,
+		p.Repository.GitSSHURL, p.Repository.Homepage, p.Project.WebURL, p.Project.GitHTTPURL, p.Project.GitSSHURL} {
+		if u != "" && repoKey(u) == want {
+			return true
+		}
+	}
+	return false
+}
+
+// repoKey reduces a repository URL (https, ssh or scp-like) to "host/path"
+// without scheme, user, port and ".git". It is empty for local sources.
+func repoKey(raw string) string {
+	raw = strings.TrimSpace(raw)
+	var host, p string
+	if i := strings.Index(raw, "://"); i >= 0 {
+		u, err := url.Parse(raw)
+		if err != nil {
+			return ""
+		}
+		host, p = u.Hostname(), u.Path
+	} else if at := strings.Index(raw, "@"); at >= 0 && !strings.HasPrefix(raw, "dir:") {
+		host, p, _ = strings.Cut(raw[at+1:], ":")
+	}
+	p = strings.TrimSuffix(strings.Trim(p, "/"), ".git")
+	if host == "" || p == "" {
+		return ""
+	}
+	return strings.ToLower(host + "/" + p)
 }
 
 func dtoAccepted(msg string) dto.ActionAccepted {

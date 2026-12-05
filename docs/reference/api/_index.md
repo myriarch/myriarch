@@ -87,7 +87,7 @@ The responses that many operations share:
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid request (code bad_request) |
+| 400, 415 | Invalid request (code bad_request) |
 | 401 | Not authenticated (code unauthorized) |
 | 403 | Missing permission (code forbidden) or CSRF failure (code csrf_failed) |
 | 404 | Not found (code not_found) |
@@ -114,7 +114,8 @@ Example:
       "file": "string",
       "line": 0,
       "path": "service::pipelines::logs",
-      "object": "Fleet/edge-nl"
+      "object": "Fleet/edge-nl",
+      "reason": "auth_failed"
     }
   ]
 }

@@ -66,6 +66,8 @@ Operation `listGitOpsObjects`. Permission `read` (lowest role: viewer).
 
 Operation `triggerGitOpsSync`. Permission `gitops:sync` (lowest role: operator).
 
+Answers 412 (precondition_failed) while gitops.enabled is false.
+
 ### Parameters
 
 | Name | In | Type | Required | Description |
@@ -78,6 +80,7 @@ Operation `triggerGitOpsSync`. Permission `gitops:sync` (lowest role: operator).
 |---|---|---|---|
 | 202 | Sync requested | `application/json` | [ActionAccepted](data-types.md#actionaccepted) |
 | 401 | Not authenticated (code unauthorized) | `application/problem+json` | [Problem](data-types.md#problem) |
+| 412 | Invalid state transition or precondition (code precondition_failed) | `application/problem+json` | [Problem](data-types.md#problem) |
 
 ## Push webhook from GitLab (X-Gitlab-Token) or GitHub (X-Hub-Signature-256)
 
@@ -86,6 +89,10 @@ Operation `triggerGitOpsSync`. Permission `gitops:sync` (lowest role: operator).
 Operation `gitopsWebhook`. Permission `custom`. Neither a session nor an API token is checked: the operation checks its own credential (see below).
 
 Authenticated with the shared secret gitops.webhookSecret (not a session/API token).
+Only a push event of the configured repository and branch requests a sync. The body is JSON
+or, as GitHub sends it by default, application/x-www-form-urlencoded with the JSON in the
+field payload. Other events, repositories and branches are acknowledged without a sync and
+audited; other content types are refused with 415.
 
 ### Request body
 
@@ -95,9 +102,13 @@ Content type `application/json`, optional. Type: map of `string` to any.
 {}
 ```
 
+Content type `application/x-www-form-urlencoded`, optional. Type: map of `string` to any.
+
 ### Responses
 
 | Status | Description | Content type | Type |
 |---|---|---|---|
-| 202 | Sync requested | `application/json` | [ActionAccepted](data-types.md#actionaccepted) |
+| 202 | Sync requested, or the delivery was acknowledged without one (ping, duplicate, other event, repository or branch) | `application/json` | [ActionAccepted](data-types.md#actionaccepted) |
+| 400 | Invalid request (code bad_request) | `application/problem+json` | [Problem](data-types.md#problem) |
 | 401 | Not authenticated (code unauthorized) | `application/problem+json` | [Problem](data-types.md#problem) |
+| 415 | Invalid request (code bad_request) | `application/problem+json` | [Problem](data-types.md#problem) |
