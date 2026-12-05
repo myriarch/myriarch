@@ -276,7 +276,7 @@ release.
      (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only; the scenario `upgrade` (Linux) upgrades a host that was installed with the previous minor
      release, using the bundle of the commit.
    - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions, the uninstall and
-     the upgrade from the chart of the last release) and the job `quickstart` (the Kubernetes Quickstart from a checkout) and the job `upgrade` (the upgrade from the
+     the upgrade from the chart of the last release) and the job `quickstart` (the Kubernetes Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the
      previous minor release with `hack/kind/upgrade.sh`).
    A red row here is fixed before the tag: the smoke jobs after the publication cannot undo a release.
 3. **Tag** the merge commit with an annotated tag and push it:
