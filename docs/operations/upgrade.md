@@ -58,7 +58,7 @@ on it again; it is idempotent and brings the host to the requested state. In pra
   installer bundles of the release it runs, so a command that was copied before the update fails at the download with HTTP 404.
 - If you use a mirror, put the files of the new release under `install.bundleSourceBaseUrl` before the update, in the layout
   `<base>/v<version>/`: `checksums.txt`, `checksums.txt.sigstore.json` and the updater archives of the platforms in
-  `install.platforms`. The page Air-gapped installation covers the rest of an installation without internet access.
+  `install.platforms`. [Air-gapped installation](air-gapped.md) covers the rest of an installation without internet access.
 
 ## Going back
 

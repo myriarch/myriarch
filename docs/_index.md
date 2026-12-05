@@ -63,8 +63,9 @@ server and [Install the collector with Helm](operations/install-collector-helm.m
 
 The operations section also has [High availability](operations/high-availability.md), the
 [upgrade notes for v0.2.0](operations/upgrade-to-v0-2-0.md) and
-[Support levels and tested platforms](operations/tested-platforms.md). Guides for upgrades in general, backup and restore, monitoring, air-gapped installation and an artifact mirror are
-planned for v0.3.0.
+[Support levels and tested platforms](operations/tested-platforms.md). For day-two work it has
+[Upgrade myriarch](operations/upgrade.md), [Backup and restore](operations/backup-restore.md),
+[Monitoring](operations/monitoring.md) and [Air-gapped installation](operations/air-gapped.md).
 
 The [security section](security/_index.md) describes the controls of the system: trust boundaries, agent and user
 authentication, artifact verification, outbound connections and network policy. To report a vulnerability, read

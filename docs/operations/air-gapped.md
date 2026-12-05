@@ -57,7 +57,7 @@ Mirror them in the layout `<base>/v<version>/<asset>`:
 - the updater archive `myriarch-updater_<version>_<os>_<arch>.tar.gz` (Linux) or `.zip` (Windows) for every platform in
   `install.platforms` (default `linux/amd64`, `linux/arm64` and `windows/amd64`).
 
-Do this before you upgrade the server: a server of a new release fetches its own bundles. The server verifies `checksums.txt`
+Do this before you [upgrade the server](upgrade.md): a server of a new release fetches its own bundles. The server verifies `checksums.txt`
 against the identity of the release workflow whichever server the files come from, so edit nothing. The [mirror toolkit](../../contrib/enterprise-mirror/README.md)
 copies them in its `--keyless` mode. Production requires `https`, and a server with `install.enabled` needs a non-empty
 base URL.
