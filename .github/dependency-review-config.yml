@@ -93,12 +93,14 @@ allow-dependencies-licenses:
   # reports the licenses it finds in any file of a module, test data and fonts included: chroma (MIT AND OFL-1.1: the OFL-1.1 font of its
   # SVG formatter), go-licenses (Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND MIT AND Unlicense AND WTFPL AND Xnet: the licenses of its
   # test data), image-spec (Apache-2.0 AND LicenseRef-scancode-dco-1.1 AND MIT, the DCO text among them), go-metrics
-  # (BSD-2-Clause-Views), therootcompany/xz (CC0-1.0) and go-timezone-local (Apache-2.0 AND BSD-3-Clause AND Unlicense). No release binary
-  # links them.
+  # (BSD-2-Clause-Views), relic/v8 (Apache-2.0 AND LicenseRef-scancode-dco-1.1 for v8.2.0: the DCO text of ContributorAgreement.txt,
+  # which binds contributors, not users), therootcompany/xz (CC0-1.0) and go-timezone-local (Apache-2.0 AND BSD-3-Clause AND Unlicense).
+  # No release binary links them.
   - 'pkg:golang/github.com/alecthomas/chroma/v2'
   - 'pkg:golang/github.com/google/go-licenses/v2'
   - 'pkg:golang/github.com/opencontainers/image-spec'
   - 'pkg:golang/github.com/rcrowley/go-metrics'
+  - 'pkg:golang/github.com/sassoftware/relic/v8'
   - 'pkg:golang/github.com/therootcompany/xz'
   - 'pkg:golang/github.com/thlib/go-timezone-local'
 

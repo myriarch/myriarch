@@ -223,12 +223,14 @@ ships:
   the release build runs it on files that a signing provider returns.
 
 `ci/tools/update.sh gh go-winres` regenerates the modules after a version change. It also raises dependencies for which
-`govulncheck -mode=binary -show verbose .cache/bin/<tool>` lists a fixed version (see `raised()` in the script: `golang.org/x/net`
-in `gh`, `golang.org/x/image` in `go-winres`). A raise never lowers a module, and an entry that the tool itself has overtaken is
-reported as obsolete. Findings in the standard library are fixed by the Go toolchain, and a finding without a fixed version cannot
-be raised. `make vulncheck` itself does not scan `ci/tools`. `ci/check.sh` verifies that `go.mod` and `ci/versions.env` agree and
-that the syft and zizmor pins are SHA-256 values. `ci/tests/tool-downloads-test.sh` covers the refusal of a syft or zizmor archive
-whose checksum differs from the pin, and of a binary that reports another version.
+`govulncheck -mode=binary -show verbose .cache/bin/<tool>` lists a fixed version (see `raised()` in the script, for example
+`golang.org/x/net` in `gh`, `cosign`, `goreleaser`, `helm`, `yq` and `go-licenses`, and `golang.org/x/image` in `go-winres`; every tool module under `ci/tools/` that needs a raise has an entry), and those for which Dependabot
+reports a GitHub advisory of a linked module before the Go vulnerability database has an entry (the line names the GHSA ID). A raise
+never lowers a module, and an entry that the tool itself has overtaken is reported as obsolete. Findings in the standard library are
+fixed by the Go toolchain, and a finding without a fixed version cannot be raised. `make vulncheck` itself does not scan `ci/tools`.
+`ci/check.sh` verifies that `go.mod` and `ci/versions.env` agree and that the syft and zizmor pins are SHA-256 values.
+`ci/tests/tool-downloads-test.sh` covers the refusal of a syft or zizmor archive whose checksum differs from the pin, and of a
+binary that reports another version.
 
 PowerShell is only needed for the Windows installer tests: the `pwsh` cases in `internal/updater` and `internal/install` (the Windows
 command), `ci/tests/installer-verify.ps1` and `ci/tests/download-retry.ps1`. Without it these tests are skipped and the report says
@@ -789,7 +791,9 @@ do with the advisory (from under ten to a few hundred, depending on the tool), w
 `go.mod` diff against the advisory. A change of either file rebuilds the tool (see "Local tools"), so CI builds and uses the raised
 tool in the pull request. A security update of the tool itself fails `ci/check.sh` until `ci/versions.env` names the new version;
 then run `ci/tools/update.sh <tool>`. That script builds `go.mod` and `go.sum` again from the pin, which drops a raised requirement
-that the new release of the tool does not require itself, so look at the Dependabot alerts of the module after such an update.
+that the new release of the tool does not require itself, so look at the Dependabot alerts of the module after such an update. The
+same holds without a version change: a merged Dependabot security update of `ci/tools/<tool>` needs a matching `raised()` entry with
+its GHSA or GO ID, or the next run of `ci/tools/update.sh` drops it.
 
 **Brand generator.** No gate runs `assets/brand/source/make_assets.sh`, and the committed files depend on the versions of its
 packages. After an update of one of them, run the script into an empty directory and compare its files with `assets/brand/`
