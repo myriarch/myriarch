@@ -191,6 +191,11 @@ A full run needs Docker (the kind cluster and the registry are containers), at l
 when kind, kubectl, helm or cosign is missing; it also needs crane, jq and curl. It shares the cluster, the work directory and the
 ports with `make kind-probe` and the chart installation test: run one of them at a time.
 
+In CI the job `upgrade` of `.github/workflows/e2e-kind.yml` runs `hack/kind/upgrade.sh --fresh` on the newest Kubernetes version of
+`versions.env`. It starts under the same conditions as the other jobs of that workflow: a pull request that touches the probe, the
+chart or this workflow, every night against `main`, and a manual run. After a failed run it uploads `upgrade.log`, `results.txt`,
+the logs and the diagnostics, but not the saved answers in `upgrade/`.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `UPGRADE_NODE_IMAGE_VAR` | `KIND_NODE_IMAGE` | Which Kubernetes version of `versions.env` the cluster runs: `KIND_NODE_IMAGE` or `KIND_NODE_IMAGE_PREVIOUS` |
