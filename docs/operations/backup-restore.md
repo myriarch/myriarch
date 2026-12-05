@@ -5,7 +5,7 @@ description: "Back up and restore the PostgreSQL database and the GitOps reposit
 ---
 
 This page says what to back up, what a backup contains and what to check after a restore. For the settings of the database see the
-[production checklist](production-checklist.md).
+[hardening guide](production-checklist.md). It also says how to [rotate the keys that the database holds](production-checklist.md#13-rotate-the-keys-that-the-database-holds).
 
 ## What is where
 
@@ -13,7 +13,7 @@ This page says what to back up, what a backup contains and what to check after a
 |---|---|---|
 | PostgreSQL | All state of the server: agents, rollouts and their targets, package offers, releases, users, tokens, the audit log, the event history and the compatibility level of the schema (the tables are listed in [Architecture](../architecture.md#data-model)) | Yes |
 | Git | The declarative objects: blueprints, fleets, rollout policies and allowed collector versions | The repository is its own backup; keep it where your Git server's backup keeps it |
-| Artifact cache (`artifacts.dir`), per replica | Collector archives that the server downloaded and verified | No, it is filled again on demand |
+| Artifact cache (`artifacts.dir`), per replica | Collector archives that the server downloaded and verified, and the installer bundles (about 25 MB for each release, outside `artifacts.maxCacheBytes`) | No, it is filled again on demand |
 | Clone of the repository (`gitops.cloneDir`) | A working copy of the Git repository | No, it is cloned again |
 | Configuration and secret files, Kubernetes Secrets | The server configuration, the database password, tokens, keys | With the platform that holds them (your Helm values and Secret management) |
 
@@ -28,10 +28,11 @@ Treat a database backup like a credential store:
   session cookie. A hash cannot be used to sign in or to enroll, but `sessions` also holds the CSRF token of each session.
 - `effective_configs` holds the effective configurations unredacted, as the collectors reported them (the API redacts them only
   when it shows them). They can contain credentials that a collector expanded from its environment.
-- `users` and `audit_events` hold names and e-mail addresses of your operators.
+- `users` and `audit_events` hold names and e-mail addresses of your operators, `sessions` the remote address and user agent of
+  each session, and `audit_events` the source address of each action.
 
 Store backups encrypted, limit who can read them, and keep them no longer than your policy for the audit log allows. If a backup is
-lost, rotate the download token secret and the credentials that your collector configurations expand, and revoke tokens as you
+lost, [rotate the download token key and the cookie key](production-checklist.md#13-rotate-the-keys-that-the-database-holds) and the credentials that your collector configurations expand, and revoke tokens as you
 would after any exposure of the database.
 
 ## Back up
@@ -52,9 +53,10 @@ one point in time; what happens on the hosts afterwards is not part of it.
    `kubectl -n myriarch get deployments`). Two servers on one database that is being restored
    confuse each other.
 2. Restore into an empty database, for example with `pg_restore --no-owner --dbname "$DATABASE_URL" myriarch-<date>.dump`.
-3. Start the same version as the backup was taken with, or a newer one. A newer version applies its migrations at start (see
+3. Start the server again, with the same version as the backup was taken with, or a newer one: scale the Deployment back
+   (`kubectl -n myriarch scale deployment <name> --replicas=<replicaCount>`) or run `helm upgrade` with your values file. A newer version applies its migrations at start (see
    [Upgrade](upgrade.md#server)). An older version than the backup can refuse to start on the restored schema; the error names
-   the versions.
+   the schema version of the database and the compatibility levels, not release versions.
 
 Do not restore into a database that a server has written to since: the schema and the state of the rollouts would mix.
 
@@ -72,8 +74,10 @@ what they did from their reports.
 - **Rollouts.** The rollout engine keeps its state in the database and nothing but caches between ticks, so it continues from the
   rows that it finds. Rollouts that are running, paused, waiting for approval or rolling back are processed again; finished ones
   are not (`internal/rollout/rollout.go`, `tick.go`). A rollout that was running at the time of the backup therefore continues from
-  what the backup says, which can be behind what the hosts did. Open the page *Rollouts* and compare each active rollout with the
-  versions that its hosts report. Pause one that does not match and decide: resume it, or abort it. After an abort the planner does
+  what the backup says, which can be behind what the hosts did. The leader resumes restored running
+  rollouts on its first tick (`rollouts.tickInterval`, default 5 s), and no setting holds them: `rollouts.autoStart` applies only to
+  new rollouts that GitOps creates. Open the page *Rollouts* as soon as the first replica is ready and compare each active rollout
+  with the versions that its hosts report. Pause one that does not match and decide: resume it, or abort it. After an abort the planner does
   not offer the same goal again to the agents whose targets were cancelled; only a new target in Git or a new choice in the UI
   starts the next rollout ([Rollouts](../concepts/rollouts.md#when-do-rollouts-arise)).
 - **Package offers** (`package_offers`) come back as they were at the time of the backup. The server writes them when a version

@@ -10,7 +10,7 @@ the [metrics reference](../reference/metrics.md), which is generated from the co
 ## Metrics
 
 `myriarchd` serves `/metrics` on its own listener, `server.metricsListenAddr` (default `:9090`). An empty value serves
-`/metrics` on the main listener `server.listenAddr` instead. `telemetry.metrics` (default `true`) switches the endpoint off.
+`/metrics` on the main listener `server.listenAddr` instead. Setting `telemetry.metrics` (default `true`) to `false` switches the endpoint off.
 
 The endpoint has no authentication. Keep the port away from everybody except Prometheus. The Helm chart does this with a
 NetworkPolicy: port 9090 is reachable only from `networkPolicy.metrics.from`, and an empty list means nobody, so set it to the
@@ -25,8 +25,9 @@ networkPolicy:
 
 Outside Kubernetes, bind the listener to an internal address or restrict the port in a firewall.
 
-The gauges `myriarch_agents` and `myriarch_config_sync` are computed by the leader replica only. Aggregate them with `max()` over the replicas and keep their labels, for example `max by (status, kind) (myriarch_agents)`, or `sum by (status) (max by (status, kind) (myriarch_agents))` for the agents of all kinds. The same holds for any
-query on `myriarch_leader`, which is 1 on the leader and 0 on the others.
+The gauges `myriarch_agents` and `myriarch_config_sync` are computed by the leader replica only. Aggregate them with `max()` over the replicas and keep their labels, for example `max by (status, kind) (myriarch_agents)`, or `sum by (status) (max by (status, kind) (myriarch_agents))` for the agents of all kinds. Every replica reports
+`myriarch_leader` (1 on the leader, 0 on the others): `max(myriarch_leader)` tells whether a leader exists, and
+`sum(myriarch_leader)` counts the leaders, as the two leader alerts do.
 
 ## Health endpoints
 
@@ -69,15 +70,15 @@ the same rules for the release `myriarch` in the namespace `myriarch` with two r
 | `MyriarchMultipleLeaders` | critical | More than one replica reports the lock for 3 minutes (`sum(myriarch_leader) > 1`). | Check the connections of the replicas to the database. |
 | `MyriarchReplicaNotReady` | warning | Fewer than `replicaCount` pods are available for 10 minutes. | `kubectl describe pod` and the logs; `/readyz` names its cause only in the log. |
 | `MyriarchTargetDown` | warning | Prometheus cannot scrape a replica for 5 minutes. | Check `networkPolicy.metrics.from` and the ServiceMonitor. |
-| `MyriarchAgentConnectionsDropped` | warning | OpAMP connections fall by more than 20 % within 15 minutes (with more than 5 before). | Check ingress timeouts, the network and a running rollout of the replicas. |
+| `MyriarchAgentConnectionsDropped` | warning | OpAMP connections fall by more than 20 % within 15 minutes (with more than 5 before), for 5 minutes. | Check ingress timeouts, the network and a running rollout of the replicas. |
 | `MyriarchConnectRejected` | warning | Connects are rejected with `rate_limited`, `rate_limited_ip` or `max_connections` for 10 minutes. | Raise `opamp.connectRatePerIp`, `opamp.connectRateLimit` or `opamp.maxConnectionsPerReplica`; many hosts behind one NAT share an address. |
 | `MyriarchUnauthorizedConnects` | info | More than one unauthorized connect per second for 15 minutes. | Look for expired or revoked enrollment tokens in the audit log ([Troubleshooting](troubleshooting.md#agents-and-assignment)). |
-| `MyriarchReleaseTrackerErrors` | warning | At least two failed or rate-limited polls within 3 hours. | Check `HTTPS_PROXY`, the GitHub token and the reachability of the API. Rollouts do not depend on the tracker. |
+| `MyriarchReleaseTrackerErrors` | warning | At least two failed or rate-limited polls within 3 hours, for 5 minutes. | Check `HTTPS_PROXY`, the GitHub token and the reachability of the API. Rollouts do not depend on the tracker. |
 | `MyriarchGitOpsSyncFailing` | warning | A sync is `invalid` or `error` for 15 minutes. | Read `GET /api/v1/gitops/status`; see [Troubleshooting](troubleshooting.md#server-and-gitops). |
-| `MyriarchGitOpsStale` | warning | No successful sync for 30 minutes. | Check the Git server, the token and `gitops.path`. |
+| `MyriarchGitOpsStale` | warning | No successful sync for 30 minutes, for another 10 minutes (40 minutes in all). | Check the Git server, the token and `gitops.path`. |
 | `MyriarchRolloutFailed` | warning | A rollout moved to `failed` within 30 minutes. | Open the rollout in the UI; see [Troubleshooting](troubleshooting.md#rollouts). |
-| `MyriarchNotificationsFailing` | info | A notification channel errors or drops for 10 minutes. | Check the webhook URL, the proxy and the reachability. |
-| `MyriarchHousekeepingFailing` | info | A housekeeping run failed within 2 hours. | Retention is not applied; read the log of the leader. |
+| `MyriarchNotificationsFailing` | info | A notification channel errors or drops, counted over 1 hour, for 10 minutes: one error keeps the alert firing for about an hour. | Check the webhook URL, the proxy and the reachability. |
+| `MyriarchHousekeepingFailing` | info | A housekeeping run failed within 2 hours, for 10 minutes. | Retention is not applied; read the log of the leader. |
 
 ## Logs
 
