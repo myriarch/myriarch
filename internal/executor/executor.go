@@ -74,7 +74,8 @@ type TargetResult struct {
 	// ExternalURL: link to the external job or request.
 	ExternalURL string `json:"externalUrl,omitempty"`
 	// RetryLater: the target cannot be started YET (e.g. its artifact is
-	// still being downloaded and verified). Started=false and Error=="" must
+	// still being downloaded and verified, or the API of the provider asked
+	// to wait after a rate limit). Started=false and Error=="" must
 	// accompany it. The rollout engine keeps the target pending, does not
 	// count it as a failure and calls Start again on its next tick.
 	RetryLater bool `json:"retryLater,omitempty"`

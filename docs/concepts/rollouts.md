@@ -107,8 +107,9 @@ A **target** is one agent within a rollout.
   error. With `gitops-pr` a request that is closed without a merge fails its targets.
 - **Offline.** Targets that are offline at their planned start wait. After `offlineGracePeriod`, counted from the start
   of the wave, they become `skipped`.
-- **Abort.** Targets that have not started become `cancelled`. Open `gitops-pr` requests are closed and the branches of
-  the executor are deleted.
+- **Abort.** Targets that have not started become `cancelled`. Open `gitops-pr` requests, rollback requests included,
+  are closed and the branches of the executor are deleted. The target shows the state that the provider reported
+  when the request was closed.
 - **One of each kind per fleet.** At most one configuration rollout and one version rollout run at the same time for a
   fleet, independent of each other. If a version update restarts the collector of a host while its configuration target
   is in the health wait, the configuration target fails. Use `retry-failed`, or finish the version rollout first.
@@ -201,8 +202,10 @@ the rollout is still working on its current wave.
   reset to their starting state: for a configuration the desired hash returns to the `from` hash, for a version the
   package offer or executor call is repeated with the previous version. They end as `rolled_back`, and the rollout goes
   through `rolling_back` to `rolled_back` (notification `rollout.rolled_back`). For `gitops-pr` the rollback closes the
-  requests that are still open. A request that was already merged is not reverted by the server: it gets a separate
-  rollback request that the operators merge.
+  update requests that are still open and decides from Git for every other target: if the base branch holds another
+  version (a merged request, also one that the agents have not reported yet), the target gets a separate rollback request
+  that the operators merge, and it is `rolled_back` only after that merge and the report of the previous version. The
+  server never reverts a merged request itself. See [Executors](executors.md#gitops-pull-request).
 - The rollout status `failed` (notification `rollout.failed`) arises only when a rollback cannot finish within
   `applyTimeout`, or when the rollout cannot continue at all, for example when the executor is misconfigured and all
   startable targets of a wave fail in `Start` or `Validate`, or when the policy or the fleet disappeared.
