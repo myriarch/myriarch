@@ -46,7 +46,7 @@ myriarchd healthcheck [--url URL] [--opamp-path PATH] [--token-file FILE] [--ca-
 
 ```text
       --ca-file string      PEM file with the CAs that may have signed the certificate of an https server (only these; default: the system roots)
-  -h, --help                help for healthcheck
+  -h, --help[=true|false]   help for healthcheck
       --opamp-path string   path of the OpAMP endpoint (opamp.path of the server) (default "/v1/opamp")
       --timeout duration    time allowed for both requests together (default 10s)
       --token-file string   file with an enrollment token: the check then expects the server to accept the upgrade (101); without it the server must refuse it (401). The token is read from the file only

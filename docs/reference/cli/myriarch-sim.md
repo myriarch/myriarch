@@ -11,7 +11,7 @@ Simulate OpAMP supervisors and myriarch-updaters against myriarchd
 ### Options
 
 ```text
-  -h, --help   help for myriarch-sim
+  -h, --help[=true|false]   help for myriarch-sim
 ```
 
 ### SEE ALSO

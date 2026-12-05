@@ -19,7 +19,7 @@ or Set-Alias myr myrctl (PowerShell).
 ### Options
 
 ```text
-  -h, --help   help for myrctl
+  -h, --help[=true|false]   help for myrctl
 ```
 
 ### SEE ALSO

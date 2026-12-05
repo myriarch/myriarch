@@ -19,8 +19,8 @@ myriarch-updater licenses [flags]
 ### Options
 
 ```text
-  -h, --help          help for licenses
-      --third-party   print the third-party notices instead of the project license
+  -h, --help[=true|false]          help for licenses
+      --third-party[=true|false]   print the third-party notices instead of the project license
 ```
 
 ### SEE ALSO

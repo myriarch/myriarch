@@ -15,8 +15,8 @@ myriarch-updater status [flags]
 ### Options
 
 ```text
-  -c, --config string   updater.yaml (prints installed collector versions and the supervisor link)
-  -h, --help            help for status
+  -c, --config string       updater.yaml (prints installed collector versions and the supervisor link)
+  -h, --help[=true|false]   help for status
 ```
 
 ### SEE ALSO

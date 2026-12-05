@@ -22,10 +22,10 @@ myrctl validate [dir] [flags]
 ### Options
 
 ```text
-      --components string   component list (JSON) enabling the unknown_component check for all sample renderings
-  -h, --help                help for validate
-  -o, --output string       output format: text or json (default "text")
-      --strict              treat warnings as errors (exit 1)
+      --components string     component list (JSON) enabling the unknown_component check for all sample renderings
+  -h, --help[=true|false]     help for validate
+  -o, --output string         output format: text or json (default "text")
+      --strict[=true|false]   treat warnings as errors (exit 1)
 ```
 
 ### SEE ALSO

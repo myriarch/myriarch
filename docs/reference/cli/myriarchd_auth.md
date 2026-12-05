@@ -11,7 +11,7 @@ Helpers for the credentials of the bootstrap admin
 ### Options
 
 ```text
-  -h, --help   help for auth
+  -h, --help[=true|false]   help for auth
 ```
 
 ### SEE ALSO

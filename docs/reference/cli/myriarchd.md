@@ -11,7 +11,7 @@ Myriarch server - OpAMP based management of OpenTelemetry Collectors
 ### Options
 
 ```text
-  -h, --help   help for myriarchd
+  -h, --help[=true|false]   help for myriarchd
 ```
 
 ### SEE ALSO

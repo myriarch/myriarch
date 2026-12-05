@@ -11,7 +11,7 @@ Check and inspect a myriarchd configuration without starting myriarchd
 ### Options
 
 ```text
-  -h, --help   help for config
+  -h, --help[=true|false]   help for config
 ```
 
 ### SEE ALSO

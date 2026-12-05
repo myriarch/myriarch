@@ -15,7 +15,7 @@ myriarch-updater stop [flags]
 ### Options
 
 ```text
-  -h, --help   help for stop
+  -h, --help[=true|false]   help for stop
 ```
 
 ### SEE ALSO

@@ -29,8 +29,8 @@ myriarchd auth hash-password [--cost N] [flags]
 ### Options
 
 ```text
-      --cost int   bcrypt cost (10 to 14) (default 12)
-  -h, --help       help for hash-password
+      --cost int            bcrypt cost (10 to 14) (default 12)
+  -h, --help[=true|false]   help for hash-password
 ```
 
 ### SEE ALSO
