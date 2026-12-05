@@ -39,7 +39,7 @@ terms:
   - term: Rollout
     text: "A controlled change of the configuration or the collector version of a fleet: in waves, with approvals, health gates, failure thresholds, pause, abort and rollback."
   - term: Executor
-    text: "The way a collector version update is started: the host agent myriarch-updater, a webhook, an AWX job, or by hand. The server learns the result from the version that the collector itself reports."
+    text: "The way a collector version update is started: the host agent myriarch-updater, a webhook, an AWX job, a pull or merge request that changes the collector image (gitops-pr, for collectors on Kubernetes), or by hand. The server learns the result from the version that the collector itself reports."
   - term: Programs
     text: "myriarchd is the server (OpAMP endpoint, REST API, web UI, GitOps syncer and rollout engine). myrctl validates and renders a GitOps repository. myriarch-updater is the host agent for collector binary updates. myriarch-sim is the load simulator."
 
@@ -47,7 +47,7 @@ sections:
   - title: Start here
     links:
       - page: /docs/getting-started/
-        note: "Tutorials that start a complete system on your own machine, from source, with Docker Compose or on a local kind cluster; the first two run the server in development mode, and none of them is a production setup."
+        note: "Tutorials that start a complete system on your own machine, from source, with Docker Compose or on a local kind cluster; the first two run the server in development mode, and none of them is a production setup; the page also describes the agent skill myriarch for AI coding agents."
       - page: /docs/getting-started/local-dev/
         note: "Build from source and run the server in development mode with an embedded database, the example GitOps repository and simulated collectors."
       - page: /docs/getting-started/first-fleet-and-rollout/
@@ -85,7 +85,7 @@ sections:
       - page: /docs/concepts/rollouts/
         note: "Rollout policies, waves, approvals, maintenance windows and failure handling."
       - page: /docs/concepts/executors/
-        note: "How collector version updates are started, with the updater, a webhook or AWX."
+        note: "How collector version updates are started, with the updater, a webhook, AWX or a pull or merge request (gitops-pr)."
       - page: /docs/architecture/
         note: "Components, data flows, high availability, scaling and observability."
 
@@ -136,7 +136,7 @@ sections:
       - page: /docs/operations/tested-platforms/
         note: "The support level of every component and the platforms of the automated tests."
       - page: /docs/operations/upgrade/
-        note: "Check, update and roll back a server: migrations, the rolling update, installer bundles and the way back."
+        note: "Check, update and roll back a server: migrations, the rolling update, installer bundles and the way back; the upgrade from the previous minor release is tested."
       - page: /docs/operations/backup-restore/
         note: "Back up and restore the PostgreSQL database and what the server does after a restore."
       - page: /docs/operations/monitoring/

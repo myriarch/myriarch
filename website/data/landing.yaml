@@ -46,7 +46,7 @@ features:
       link_label: Rollouts
     - icon: fa-solid fa-arrows-rotate
       title: Binary updates on Linux, Windows and containers
-      text: The host agent myriarch-updater replaces the collector binary, or a webhook or AWX call hands the update to your own tooling. Linux hosts and container mode are beta, Windows hosts are experimental.
+      text: The host agent myriarch-updater replaces the collector binary, or a webhook or AWX call hands the update to your own tooling. For collectors on Kubernetes, the gitops-pr executor (experimental) opens a pull or merge request that changes only the collector image. Linux hosts and container mode are beta, Windows hosts are experimental.
       link: /docs/tasks/roll-out-a-collector-version.md
       link_label: Roll out a collector version
     - icon: fa-solid fa-server
@@ -74,6 +74,11 @@ features:
       text: Run several replicas of the server on one PostgreSQL database. State, events and the leader election for singleton jobs live there.
       link: /docs/operations/high-availability.md
       link_label: High availability
+    - icon: fa-solid fa-book
+      title: Operations manual and tested upgrades
+      text: Pages for upgrade, backup and restore, monitoring and air-gapped installation. The upgrade from the previous minor release is tested on kind and on Linux hosts.
+      link: /docs/operations/upgrade.md
+      link_label: Upgrade myriarch
 
 architecture:
   title: How it works with the Supervisor and the Collector
