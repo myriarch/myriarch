@@ -1613,7 +1613,7 @@ params:
 ---
 ```
 
-The body is a single call of the `placeholder` shortcode (copy an existing placeholder page), which renders the notice and links to the closest existing pages. The file is `website/content/docs/operations/upgrade.md`. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v0.3.0"` under `placeholder` makes the notice say
+The body is a single call of the `placeholder` shortcode (`website/layouts/_shortcodes/placeholder.html`), which renders the notice and links to the closest existing pages. A placeholder for `docs/operations/<page>.md` lives at `website/content/docs/operations/<page>.md`. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v0.3.0"` under `placeholder` makes the notice say
 that the page is planned for that release; without it the notice makes no promise. When the real page is
 added to `docs/`, the placeholder must be deleted in the same change: `website/scripts/check-placeholders.py` fails otherwise,
 so two pages for one URL cannot exist. In production a placeholder carries the robots meta `noindex, follow` and is not listed in the sitemap, so search engines do not index the notice but follow its links. The real page is indexed and listed when it replaces the placeholder (`check-indexing.py` and `check-seo.py` check both).

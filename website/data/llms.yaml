@@ -135,6 +135,14 @@ sections:
         note: "How long a failover of the leader takes and the setting that bounds it."
       - page: /docs/operations/tested-platforms/
         note: "The support level of every component and the platforms of the automated tests."
+      - page: /docs/operations/upgrade/
+        note: "Check, update and roll back a server: migrations, the rolling update, installer bundles and the way back."
+      - page: /docs/operations/backup-restore/
+        note: "Back up and restore the PostgreSQL database and what the server does after a restore."
+      - page: /docs/operations/monitoring/
+        note: "Metrics, health endpoints and the alert rules of the Helm chart."
+      - page: /docs/operations/air-gapped/
+        note: "Run the server without internet access: images, installer bundles, the mirror toolkit and the release tracker."
       - page: /docs/operations/upgrade-to-v0-2-0/
         note: "What to do before and after the upgrade from v0.1.0 to v0.2.0."
       - page: /docs/operations/production-checklist/

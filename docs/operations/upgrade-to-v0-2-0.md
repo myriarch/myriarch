@@ -6,8 +6,7 @@ description: "Upgrade notes for v0.2.0: migrations and the rolling update, new a
 
 This page is for people who run v0.1.0 and move to v0.2.0. It gathers what the changelog says in many entries into one
 order of work: what to do before the update, what the update changes, and how to check it afterwards. The complete list of
-changes is the [changelog](../../CHANGELOG.md); the guide for upgrades in general (backup and restore, rolling updates in
-detail) is planned for v0.3.0.
+changes is the [changelog](../../CHANGELOG.md); the guide for upgrades in general is [Upgrade myriarch](upgrade.md).
 
 > **Available from v0.2.0.** Read the release notes of the version you install: they list the changes and link the
 > changelog.

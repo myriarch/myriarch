@@ -455,7 +455,7 @@ it at start: it refuses to start on a schema that it cannot work with, with an e
 
 From v0.2.0 on the chart validates its values against a strict schema: run `helm lint` with your values file before the upgrade
 ([The values schema](#the-values-schema)). The steps for the move from the chart of v0.1.0 are in the
-[upgrade notes for v0.2.0](upgrade-to-v0-2-0.md#helm-chart); a general upgrade guide is planned for v0.3.0.
+[upgrade notes for v0.2.0](upgrade-to-v0-2-0.md#helm-chart); the general guide is [Upgrade myriarch](upgrade.md).
 
 `helm uninstall myriarch -n myriarch` removes what the chart created, including the generated Secrets (the bootstrap
 token and the declared enrollment tokens). It keeps the Secret `myriarch-secrets`, the namespace and every external

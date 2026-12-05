@@ -30,6 +30,7 @@
 "/docs/getting-started/local-dev/": "Local development: run myriarch from source"
 "/docs/operations/": "Operations: run the myriarch server"
 "/docs/operations/authentication/": "Authentication: login, OIDC, enrollment tokens"
+"/docs/operations/backup-restore/": "Backup and restore of the myriarch database"
 "/docs/operations/high-availability/": "High availability: replicas and failover"
 "/docs/operations/monitoring/": "Monitoring the myriarch server"
 "/docs/operations/troubleshooting/": "Troubleshooting: symptoms, causes and fixes"
