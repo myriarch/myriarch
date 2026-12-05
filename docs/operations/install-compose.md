@@ -5,7 +5,7 @@ description: "Run the Myriarch server on one host with Docker Compose: PostgreSQ
 ---
 
 This guide runs `myriarchd serve` and PostgreSQL 17 on one host with the files in
-[`deploy/compose/production`](../../deploy/compose/production). The server terminates TLS itself, reads its secrets from files
+[`deploy/compose/production`](../../deploy/compose/production/compose.yaml) (`compose.yaml` and `myriarchd.yaml`). The server terminates TLS itself, reads its secrets from files
 and runs in a hardened container. It is the production setup for a single host; for Kubernetes use
 [Install with Helm](install-helm.md). To try Myriarch first, use the [Docker Compose tutorial](../getting-started/docker-compose.md).
 
