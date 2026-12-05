@@ -59,7 +59,7 @@ The order of the next three versions is recorded in [ADR-0048](docs/adr/0048-rel
 
 ### v0.4.0, "Easy to start"
 
-- **First-time setup in the web UI:** a guided path from the first sign-in to the first connected host, empty pages with help, and error messages that name the next step.
+- **First-time setup in the web UI:** a guided path from the first sign-in to the first connected host, including connecting the Git repository from the browser without writing YAML (the dialog never sees a token), empty pages with help, and error messages that name the next step.
 - **Installation for production:** Docker Compose with TLS, PostgreSQL and a Git source, tested in CI; a Helm profile for production that CI installs; a hardening guide; and a start page "first host in 15 minutes" whose commands run in CI.
 - **The documentation split** into a user manual and an administrator manual.
 
@@ -67,12 +67,13 @@ The order of the next three versions is recorded in [ADR-0048](docs/adr/0048-rel
 
 - A role for fleet operators.
 - Denied accesses in the audit log, and an export of audit data to a SIEM.
-- Published support and deprecation rules, and a security overview.
+- Published compatibility and deprecation rules on the support page: what alpha, beta and 1.x promise for the REST API, the configuration, the server chart values and the GitOps format. A security overview.
 
 ### v0.6.0, "Preparing beta"
 
 - **The GitOps format `myriarch.dev/v1beta1`** with a documented migration from `v1alpha1`.
 - **Runtime branding** ([ADR-0022](docs/adr/0022-white-label-and-neutral-examples.md)): product name, logo, favicon, primary color and an environment banner set through configuration, served by the server itself without loosening the content security policy. The feature gets its own control audit.
+- **The legacy collector files**, deprecated since v0.2.0, are removed.
 - **An "Enterprise readiness" page** and a check of the conditions in "From alpha to beta".
 
 MCP access, stage 1 follows v0.6.0 (see "Later"). The change to beta is not promised by this order: the conditions below stay as they are, and two of them, real hosts and feedback from users, depend on no version.
@@ -84,8 +85,14 @@ Myriarch as a whole stays **alpha** until all of the following hold. The change 
 - **Stable interfaces.** The GitOps format moves to `myriarch.dev/v1beta1` with a documented migration from `v1alpha1`. The REST API and the configuration keys of `myriarchd` change incompatibly only in a minor version, never in a patch release, and the changelog says how to migrate.
 - **A tested upgrade path.** The upgrade from the previous minor version (Helm chart, database migrations, `myriarch-updater`) is documented and tested automatically.
 - **Operations guides.** Upgrades, backup and restore, high availability and monitoring are documented.
-- **Real hosts.** `myriarch-updater` and the installers are tested on real Linux and Windows hosts, not only in CI.
-- **Feedback from users.** Installations by people outside the maintainers have reported back, and no report of data loss is open.
+- **Real hosts.** `myriarch-updater` and the installers pass the protocol in [Real hosts](docs/operations/tested-platforms.md#real-hosts) on real Linux hosts: machines or long-lived virtual machines outside CI that were not created for the run, with the vendor's default security settings, and every run includes a reboot. The condition holds when the beta candidate passed the protocol on two distributions, one of them from the RHEL family with its default SELinux mode (enforcing). Windows hosts stay experimental until their files are signed; a run on a real Windows machine is recorded on the support page but is not a condition.
+- **Feedback from users.** At least three installations outside the maintainers have reported in a public channel (the issue form "Installation report", an issue or a discussion), one of them has run for 30 days including a version rollout, and no report of data loss is open.
+
+The change to beta comes with the first minor version for which all five conditions hold; the earliest is v0.6.0.
+
+## From beta to stable (1.0)
+
+Within 1.x, an upgrade needs no change to the GitOps repository, the server configuration, the values of the server chart, API clients, scripts that call the command line, or dashboards; the web UI, log texts, the database schema and experimental components are outside this promise. 1.0 needs the GitOps format `myriarch.dev/v1`, at least two maintainers, a review of the security model by someone outside the maintainers, and organizations outside the maintainers that run Myriarch in production and have upgraded it in place. 1.0 has no date: until these hold, releases stay 0.x.
 
 ## Later
 

@@ -1,6 +1,6 @@
 # 0035. Release workflow: tag-only, isolated jobs, keyless signing and provenance, verification before an immutable publication, and a frozen signing identity
 
-- Status: Accepted
+- Status: Accepted, superseded in part by [ADR-0054](0054-fixes-ship-in-the-next-release-from-main.md)
 - Date: 2026-10-11
 - Related: [ADR-0021](0021-publication-gates-and-v0-1-0-scope.md), [ADR-0023](0023-keyless-release-signing.md), [ADR-0024](0024-container-registry-and-image-set.md), [ADR-0029](0029-host-under-the-myriarch-organization.md), [ADR-0032](0032-continuous-integration-on-github-actions.md), [ADR-0033](0033-openssf-scorecard-as-the-only-third-party-action.md), [ADR-0034](0034-authenticode-signing-of-windows-release-artifacts.md)
 
