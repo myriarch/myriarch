@@ -146,8 +146,10 @@ POLICY = {
             ".cache/kind/diag/20261015T010101/secrets/x",
             ".cache/kind/diag/20261015T010101/kubeconfig",
             ".cache/kind/diag/20261015T010101/cookies-main",
-            ".cache/kind/upgrade/before/agents.json",
+            ".cache/kind/upgrade/before/fleets.json",
+            ".cache/kind/upgrade/before/assignments.json",
             ".cache/kind/upgrade/after/audit.json",
+            ".cache/kind/upgrade/compare.txt",
             ".cache/bin/kubectl",
             ".cache/kind/.myriarch-kind-work",
             "bin/myriarchd",
@@ -162,9 +164,9 @@ STEP_TIMEOUT_MARGIN = 5
 
 # The files outside hack/kind that the probe reads or runs, and that a pull request can change without touching hack/kind: the
 # image build scripts and what they source and read, the pins, the tool installer and the module files of the tools it builds, the
-# simulator profile and component list, the Makefile target, the setup action of the job and the Node.js version it installs.
-# Entries of the path filter, as written there. The code of the product that goes into the images is not on the list; the nightly
-# run covers it.
+# simulator profile and component list, the Makefile target, the setup action of the job and the Node.js version it installs, and
+# the database migrations (the job upgrade runs them against the data of the previous release). Entries of the path filter, as
+# written there. The rest of the code of the product that goes into the images is not on the list; the nightly run covers it.
 KIND_PATHS = [
     "scripts/build-image-crane.sh",
     "contrib/legacy-kubernetes-collector/build-collector-image-crane.sh",
@@ -182,6 +184,7 @@ KIND_PATHS = [
     "ci/tools/cosign/**",
     "ci/tools/yq/**",
     "examples/sim/**",
+    "internal/store/migrations/**",
     "Makefile",
     ".github/actions/setup/**",
     ".node-version",
@@ -326,8 +329,8 @@ def check_uploads(name, text, policy, findings):
             findings.append("%s: retention-days must be at most 7, found `%s`" % (where, retention))
         required = list(policy["must_match"])
         if any("name: e2e-kind-upgrade" in line for line in lines):
-            # the upgrade test writes upgrade.log, not probe.log and durations.txt
-            required = [f for f in required if not f.endswith(("/probe.log", "/durations.txt"))] + [".cache/kind/upgrade.log"]
+            # the upgrade test writes upgrade.log instead of probe.log
+            required = [f for f in required if not f.endswith("/probe.log")] + [".cache/kind/upgrade.log"]
         universe = required + list(policy["must_not_match"])
         selected = matched_files(patterns, universe)
         for f in required:
@@ -479,6 +482,8 @@ def check_kind(text, root, findings):
             findings.append("%s: the job `%s` does not exist" % (name, job))
             continue
         job_steps = [(number, lines) for number, lines in read_steps(jobs[job]) if any(command in line for line in step_block(lines, "run"))]
+        if len(upload_steps(jobs[job])) != 1:
+            findings.append("%s: the job `%s` needs exactly one upload step for a failed run" % (name, job))
         if job == "charts" and not job_steps:
             findings.append("%s: the charts job runs ci/kind-chart-test.sh" % name)
         if job == "quickstart" and not job_steps:

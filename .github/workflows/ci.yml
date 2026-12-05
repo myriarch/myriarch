@@ -166,13 +166,20 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
-      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
-      # The key is that of db-matrix; restore-keys lets a change of go.sum restore the newest earlier entry (the binaries depend on the
-      # embedded-postgres version, and the library downloads the jar again only if that version changed). Windows runs no database
-      # tests (PGTEST_SKIP, no devpg), so it has no such cache.
+      # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. The entry of macOS is
+      # written by this job alone, on main; pull requests only restore it (restore-keys lets a change of go.sum restore the newest
+      # earlier entry: the binaries depend on the embedded-postgres version). Windows runs no database tests (PGTEST_SKIP, no
+      # devpg), so it has no such cache.
       - name: Cache the embedded PostgreSQL binaries (macOS)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache the embedded PostgreSQL binaries (macOS, restore only)
+        if: runner.os == 'macOS' && github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/myriarch/embedded-postgres
           key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
@@ -234,11 +241,19 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
-      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
-      # The entries written here on main also serve the e2e and host-e2e jobs (same path and key); restore-keys lets a change of go.sum
-      # restore the newest earlier entry.
+      # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. This job is the only
+      # one that writes the entry pgtest-Linux-X64-* (on main); the e2e and host-e2e jobs and pull requests restore it and save
+      # nothing. restore-keys lets a change of go.sum restore the newest earlier entry.
       - name: Cache the embedded PostgreSQL binaries
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore the embedded PostgreSQL binaries
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
           key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}

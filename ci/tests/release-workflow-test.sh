@@ -63,18 +63,9 @@ REPOSITORY = "myriarch/myriarch"
 IMAGES = {"server": "ghcr.io/myriarch/myriarch", "updater": "ghcr.io/myriarch/myriarch-updater"}
 CHART = "ghcr.io/myriarch/charts/myriarch"
 CHART_COLLECTOR = "ghcr.io/myriarch/charts/myriarch-collector"
-PINS = {
-    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1": "v7.0.1",
-    "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5": "v7.1.0",
-    "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1": "v7.1.0",
-    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9": "v7.0.2",
-    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333": "v8.0.2",
-    "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6": "v4.2.2",
-}
-ATTEST = "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6"
-UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
-DOWNLOAD = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
-CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+# The allowed actions are a design constant; the commit and the release of each come from the workflow itself, so that the bump
+# of one action by Dependabot does not break this test.
+ALLOWED = {"actions/checkout", "actions/setup-go", "actions/setup-node", "actions/upload-artifact", "actions/download-artifact", "actions/attest"}
 
 # job -> (needs, permissions, environment, timeout, runner), the table of design section 1.3
 U, UA, W = "ubuntu-24.04", "${{ matrix.os }}", "windows-2025"
@@ -267,8 +258,14 @@ for n, l in code_lines:
         used[m.group(1)] = m.group(2)
     elif re.match(r"^\s*(?:-\s+)?uses:", l):
         check(False, "line %d: uses: without a version comment" % n)
-check(set(used) <= set(PINS), "an action outside the allowed pins: %s" % sorted(set(used) - set(PINS)))
-check(all(PINS[k] == v for k, v in used.items() if k in PINS), "a pin comment differs from the release of the design")
+check({u.split("@")[0] for u in used} <= ALLOWED, "an action outside the allowed pins: %s" % sorted({u.split("@")[0] for u in used} - ALLOWED))
+check(all(re.fullmatch(r"[a-z-]+/[a-z-]+@[0-9a-f]{40}", u) for u in used), "an action that is not pinned to a commit")
+pin = {}
+for u in used:
+    pin.setdefault(u.split("@")[0], set()).add(u)
+check(all(len(refs) == 1 for refs in pin.values()), "an action with more than one pin: %s" % sorted(k for k, v in pin.items() if len(v) > 1))
+ref = lambda name: sorted(pin.get(name, {name + "@missing"}))[0]
+ATTEST, UPLOAD, DOWNLOAD, CHECKOUT = (ref("actions/" + n) for n in ("attest", "upload-artifact", "download-artifact", "checkout"))
 check(ATTEST in used, "actions/attest is not used")
 for jid, steps in steps_of.items():
     privileged = JOBS[jid][2] is not None or any(p != "read" for p in JOBS[jid][1].values())
@@ -738,12 +735,15 @@ expect_fail "an unpack against another producer is refused" 'same producer' \
   mutated 'TAR_SHA256: ${{ needs.build-tools.outputs.sha256 }}' 'TAR_SHA256: ${{ needs.images.outputs.sha256 }}'
 expect_fail "an attestation with a storage record is refused" 'create no storage record' \
   mutated 'create-storage-record: false' 'create-storage-record: true'
+SHA() { grep -oE "actions/$1@[0-9a-f]{40} # v[0-9][^[:space:]]*" "${WORKFLOW}" | sort -u | head -n 1; }
+ATTEST_REF="$(SHA attest)"; NODE_REF="$(SHA setup-node)"
+[ -n "${ATTEST_REF}" ] && [ -n "${NODE_REF}" ] || fail "test setup: no pinned actions/attest or actions/setup-node in ${WORKFLOW}"
 expect_fail "a tenth attestation is refused" 'exactly 9 times' \
-  mutated $'      - name: Log out of ghcr.io\n        run: ci/release/registry-login.sh logout\n\n  # Creates the draft' $'      - name: Attest once more\n        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n        with:\n          subject-checksums: x\n      - name: Log out of ghcr.io\n        run: ci/release/registry-login.sh logout\n\n  # Creates the draft'
-expect_fail "a changed pin is refused" 'an action outside the allowed pins' \
-  mutated 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2' 'actions/attest@0000000000000000000000000000000000000000 # v4.2.2'
+  mutated $'      - name: Log out of ghcr.io\n        run: ci/release/registry-login.sh logout\n\n  # Creates the draft' $'      - name: Attest once more\n        uses: '"${ATTEST_REF}"$'\n        with:\n          subject-checksums: x\n      - name: Log out of ghcr.io\n        run: ci/release/registry-login.sh logout\n\n  # Creates the draft'
+expect_fail "a second pin of an action is refused" 'more than one pin' \
+  mutated "${ATTEST_REF%% *}" 'actions/attest@0000000000000000000000000000000000000000'
 expect_fail "another action is refused" 'an action outside the allowed pins' \
-  mutated 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0' 'actions/cache@0000000000000000000000000000000000000000 # v4.2.2'
+  mutated "${NODE_REF}" 'actions/cache@0000000000000000000000000000000000000000 # v4.2.2'
 expect_fail "TOOLS_NO_CACHE in a consumer job is refused" 'TOOLS_NO_CACHE' \
   mutated $'      - name: Sign checksums.txt (keyless)\n        env:\n' $'      - name: Sign checksums.txt (keyless)\n        env:\n          TOOLS_NO_CACHE: \'1\'\n'
 expect_fail "DOCKER_CONFIG is refused" 'DOCKER_CONFIG' \

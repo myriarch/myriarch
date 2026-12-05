@@ -913,11 +913,12 @@ function Reset-Host {
   }
 }
 
-# Fault injection (scripts/host-e2e/killer.ps1): kills the collector while the active copy is the binary of the new version.
+# Fault injection (scripts/host-e2e/killer.ps1): kills the collector while the active copy is the binary of the new version and the
+# updater is in its health check (not earlier: a collector that dies during the step restarting fails that step instead).
 function Start-Fault {
   param([string]$Version)
   $shell = $script:HostExe
-  $script:FaultProcess = Start-Process -FilePath $shell -ArgumentList (ConvertTo-ArgumentLine @('-NoProfile', '-NonInteractive', '-File', (Join-Path $script:Lib 'killer.ps1'), '-InstallDir', $script:CollectorDir, '-Version', $Version, '-Interval', '0.3')) `
+  $script:FaultProcess = Start-Process -FilePath $shell -ArgumentList (ConvertTo-ArgumentLine @('-NoProfile', '-NonInteractive', '-File', (Join-Path $script:Lib 'killer.ps1'), '-InstallDir', $script:CollectorDir, '-Version', $Version, '-Journal', (Join-Path $script:DataRoot 'updater\update-journal.json'), '-Interval', '0.3')) `
     -RedirectStandardOutput (Join-Path $script:Dir 'fault.log') -RedirectStandardError (Join-Path $script:Dir 'fault.err.tmp') -PassThru -WindowStyle Hidden
   $null = $script:FaultProcess.Handle
   return (-not $script:FaultProcess.HasExited)

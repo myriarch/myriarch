@@ -11,7 +11,11 @@
 # a staging directory (versions\<version>.tmp-*) and the old collector has another size, so neither is touched. After the rollback
 # the active copy is the old binary again and the loop kills nothing.
 #
-#   killer.ps1 -InstallDir 'C:\Program Files\Myriarch\collector' -Version 0.162.0 [-Interval 0.3]
+# The kills start only when the updater has finished the step restarting: it then writes its update journal with the phase
+# "verifying" for this version (<Journal>, the file update-journal.json of the state directory of the updater). A collector that
+# dies earlier would fail the step restarting and the health check would never run.
+#
+#   killer.ps1 -InstallDir 'C:\Program Files\Myriarch\collector' -Version 0.162.0 -Journal 'C:\ProgramData\Myriarch\updater\update-journal.json' [-Interval 0.3]
 #
 # It runs until the process is stopped, prints one line "killed otelcol-contrib pid N (path)" per kill and needs the rights of an
 # administrator (the collector runs as the virtual service account).
@@ -19,6 +23,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$InstallDir,
   [Parameter(Mandatory = $true)][string]$Version,
+  [Parameter(Mandatory = $true)][string]$Journal,
   [double]$Interval = 0.3
 )
 
@@ -27,6 +32,14 @@ $active = [IO.Path]::Combine($InstallDir, 'bin', 'otelcol-contrib.exe')
 $target = [IO.Path]::Combine($InstallDir, 'versions', $Version, 'otelcol-contrib.exe')
 $pause = [int]($Interval * 1000)
 
+# True when the update journal says that the updater is in the health check of this version.
+function Test-HealthCheckPhase {
+  try {
+    $j = Get-Content -LiteralPath $Journal -Raw -ErrorAction Stop | ConvertFrom-Json
+    return (($j.phase -ceq 'verifying') -and (([string]$j.to).TrimStart('v') -ceq $Version))
+  } catch { return $false }
+}
+
 while ($true) {
   $newSize = -1
   $activeSize = -2
@@ -34,7 +47,7 @@ while ($true) {
     $newSize = (Get-Item -LiteralPath $target).Length
     $activeSize = (Get-Item -LiteralPath $active).Length
   }
-  if ($newSize -eq $activeSize) {
+  if (($newSize -eq $activeSize) -and (Test-HealthCheckPhase)) {
     foreach ($p in @(Get-Process -Name 'otelcol-contrib' -ErrorAction SilentlyContinue)) {
       $path = $null
       try { $path = $p.Path } catch { $path = $null }

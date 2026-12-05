@@ -11,8 +11,8 @@
 # scripts and pins), the tools it installs, the probe or this workflow; every night it runs against main, which also covers a
 # change in code that only goes into the images; a manual run (workflow_dispatch) starts it on any branch and can skip optional
 # parts (PROBE_SKIP of hack/kind/README.md). The path filter names the files that the probe reads or runs, except the code of the
-# product itself; ci/tests/workflow-artifacts-check.py holds the list. The matrix has one entry per Kubernetes version: the node
-# image comes from a pin of hack/kind/versions.env (image-var), which ci/check.sh holds to a digest, so a second version is a
+# product itself (the database migrations are the exception); ci/tests/workflow-artifacts-check.py holds the list. The matrix has
+# one entry per Kubernetes version: the node image comes from a pin of hack/kind/versions.env (image-var), which ci/check.sh holds to a digest, so a second version is a
 # second entry and a second pin, not a digest in this file.
 #
 # The token is read-only and the workflow has no secret. Artifacts of a failed run are an allow-list (the log of the probe, the
@@ -63,7 +63,9 @@ on:
       - 'scripts/lib/image-common.sh'
       - 'scripts/lib/oci_image.py'
       - 'ci/image-labels.env'
-      # the tools (kind, kubectl, helm, crane, yq) and the pins of the tools and of the upstream collector images
+      # the database migrations: the job upgrade runs them against the data of the previous release
+      - 'internal/store/migrations/**'
+      # the tools (kind, kubectl, helm, crane, yq, cosign) and the pins of the tools and of the upstream collector images
       - 'ci/install-tools.sh'
       - 'ci/lib.sh'
       - 'ci/versions.env'
@@ -322,7 +324,7 @@ jobs:
   upgrade:
     name: upgrade (newest)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 35
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -340,7 +342,7 @@ jobs:
           df -h . | tail -n 1
       # A timeout of its own below that of the job, like the other jobs: the upload below must run when the test hangs.
       - name: Run the upgrade test
-        timeout-minutes: 45
+        timeout-minutes: 20
         run: |
           KIND_NODE_IMAGE="$(sed -n "s/^KIND_NODE_IMAGE=//p" hack/kind/versions.env)"
           test -n "${KIND_NODE_IMAGE}" || { echo "hack/kind/versions.env has no pin KIND_NODE_IMAGE" >&2; exit 1; }
@@ -356,6 +358,12 @@ jobs:
             cat "${f}"
             printf '```\n'
           } >> "${GITHUB_STEP_SUMMARY}"
+      # diag.sh prints no secret (no get secret -o) and writes into .cache/kind/diag. upgrade.sh collects the diagnostics only after a
+      # failed check, so a step that ran out of time gets them here.
+      - name: Collect diagnostics of a failed run
+        if: failure()
+        timeout-minutes: 5
+        run: hack/kind/diag.sh || true
       # Only these files, never the kubeconfig, .cache/kind/secrets (the generated tokens), a cookie jar, the generated values or the
       # saved API answers (upgrade/).
       - name: Upload the logs of a failed run
@@ -366,6 +374,7 @@ jobs:
           path: |
             .cache/kind/upgrade.log
             .cache/kind/results.txt
+            .cache/kind/durations.txt
             .cache/kind/logs/**
             .cache/kind/diag/**
             !.cache/kind/logs/hygiene-dump/**
