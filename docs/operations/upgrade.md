@@ -1,0 +1,85 @@
+---
+title: "Upgrade myriarch"
+weight: 50
+description: "Upgrade the server, the database schema and the updaters without downtime."
+---
+
+This page gives the order of work for an upgrade from one release to the next: the server, the collector chart and the hosts.
+The complete list of changes is the [changelog](../../CHANGELOG.md).
+
+## Before you start
+
+1. [Back up the database](backup-restore.md). A new version applies its migrations at start, and going back past a migration
+   that raised the compatibility level means restoring this backup.
+2. Read the section "Upgrade notes" of every version you move to or skip in the [changelog](../../CHANGELOG.md). Each release
+   says there whether it has a migration, a new or changed setting or a new chart value.
+3. Run `helm lint` with your values file and the chart of the new release (see
+   [The values schema](install-helm.md#the-values-schema)).
+
+## Server
+
+Upgrade with the same values file as at the installation:
+
+```bash
+helm upgrade myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> -n myriarch -f myriarch-values.yaml
+```
+
+Do not use `--reuse-values`: it renders the new chart with the values of the installed release instead of the defaults of the new
+chart, and values that the new chart added are then missing (see [Upgrade and uninstall](install-helm.md#upgrade-and-uninstall)).
+
+The chart does a rolling update, so for a short time replicas of the old and the new version run side by side. This is safe as long
+as the migrations of the new version are compatible with the old one. The database records this as its compatibility level
+([ADR-0036](../adr/0036-database-schema-compatibility-and-rollback.md)), and the changelog says for each release whether the level
+changed. A migration that older replicas cannot work with needs one replica or a maintenance window; the notes of that release say so.
+
+The schema is checked at every start:
+
+- With `database.migrateOnStart` on (the default) the server applies the migrations that the database lacks, under a database lock,
+  so that replicas that start together do not collide.
+- With `database.migrateOnStart` off, a server that finds migrations missing refuses to start. Run
+  [`myriarchd migrate`](../reference/cli/myriarchd_migrate.md) first, for example as a job before the update. It needs only the
+  database settings, and `--check` changes nothing and tells the state by its exit code (0 ready, 3 migrations pending,
+  4 incompatible).
+- A database whose compatibility level is higher than the schema level of the binary is refused whatever the setting says. The error
+  names the two ways out: run a newer release or restore a backup from before the upgrade.
+- A database that is newer than the binary but still compatible starts with a warning.
+
+## Collector chart
+
+If you run the collector chart, upgrade it with `--version <version>` and its values file. Its pods restart once, because the chart
+version and the updater image are part of the pod template. See [Install collectors with Helm](install-collector-helm.md).
+
+## Hosts
+
+Hosts keep working with the updater they have. To give a host the updater of the new release, run the installer of the new version
+on it again; it is idempotent and brings the host to the requested state. In practice:
+
+- Copy the install command again from the dialog *Add host* once every replica runs the new version. A server serves only the
+  installer bundles of the release it runs, so a command that was copied before the update fails at the download with HTTP 404.
+- If you use a mirror, put the files of the new release under `install.bundleSourceBaseUrl` before the update, in the layout
+  `<base>/v<version>/`: `checksums.txt`, `checksums.txt.sigstore.json` and the updater archives of the platforms in
+  `install.platforms`. The page Air-gapped installation covers the rest of an installation without internet access.
+
+## Going back
+
+`helm rollback` works as long as the migrations since the version you go back to left the compatibility level alone. If one raised
+it, the old binary refuses to start, and you restore the backup together with the old version.
+
+Going back to v0.1.0 is not supported: it does not check the schema. Restore the backup of the database from before the upgrade.
+
+## What CI tests
+
+- `hack/kind/upgrade.sh` installs the signed server chart and image of the previous minor release on kind, creates fleets, agents
+  and audited actions, upgrades to the chart and image of the commit with the same values, and compares fleets, assignments and the
+  audit log and checks that the agents connect again. It is a script for the maintainers, not a job of the pipeline
+  ([hack/kind/README.md](../../hack/kind/README.md#upgrade-test)).
+- The job `charts` of the workflow `e2e-kind` runs `helm upgrade` from the chart of the tag v0.1.0 to the chart of the commit
+  (`ci/kind-chart-test.sh`, stage 7).
+- The migrations are applied up and down in the tests of `internal/store/migrations`, and the headers of the migrations are checked
+  against their effect on the compatibility level.
+
+No test upgrades a host. Check a host after you run the installer again, in the UI or with `myriarch-updater status`.
+
+## From v0.1.0
+
+The move from v0.1.0 has its own page: [Upgrade from v0.1.0 to v0.2.0](upgrade-to-v0-2-0.md).

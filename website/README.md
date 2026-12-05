@@ -100,18 +100,18 @@ Hugo takes it for a shortcode.
 - **A website-only page**: a file in `content/` with `title` and `description`; `weight`, `linkTitle`, `params` and the other keys
   that `python3 -I scripts/check-docs.py front-matter --site` allows are optional. Site-absolute links are fine here.
 - **A placeholder** for a page that a later change will write: a file at the website path of the page it replaces
-  (`docs/operations/upgrade.md` is `content/docs/operations/upgrade.md`) with
+  (a placeholder for `docs/operations/<page>.md` lives at `content/docs/operations/<page>.md`) with
 
   ```yaml
   params:
     placeholder:
       tracking: "operations-manual"
-      replaces: "docs/operations/upgrade.md"
+      replaces: "docs/operations/<page>.md"
       planned: "v0.3.0"
   ```
 
   and the `placeholder` shortcode as its body. In production a placeholder carries `noindex, follow` and is left out of the sitemap; `check-indexing.py` and `check-seo.py` check both. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v0.3.0"` under `placeholder` makes the notice say
-  that the page is planned for that release. When `docs/operations/upgrade.md`
+  that the page is planned for that release. When `docs/operations/<page>.md`
   exists, the placeholder has to go in the same change (`scripts/check-placeholders.py`).
 
 ## Search
