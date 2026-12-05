@@ -15,7 +15,7 @@ import { SERVER_BINARY, STORAGE_KEY_PREFIX, WEBSITE } from '@/brand';
 import { readStorage, writeStorage } from '@/lib/storage';
 
 const DISMISSED_KEY = STORAGE_KEY_PREFIX + 'getStarted.dismissed';
-const TEMPLATE_URL = 'https://github.com/myriarch/myriarch/tree/main/gitops-template';
+const TEMPLATE_URL = `${WEBSITE}/docs/tasks/validate-a-gitops-repository/`;
 const AUTH_GUIDE_URL = `${WEBSITE}/docs/operations/authentication/`;
 
 interface Step {
