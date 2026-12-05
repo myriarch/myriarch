@@ -346,9 +346,9 @@ A final release is a normal release and is marked as the latest release when it 
 2. **Windows signing decides before the tag.** A final tag with `WINDOWS_SIGNING=off` and no exception is refused by the guard. Before
    the pull request of step 1 is merged, the maintainers either set `signpath` or `kms` (the signing then has to be set up and
    tested) or review the exception for that one tag, which puts an "unsigned" banner on the release notes. This page does not choose.
-   The state at the time of writing: `WINDOWS_SIGNING=off` with the exception for `v0.3.0`. `v0.2.0`, `v0.2.1` and `v0.3.0` were each
-   released under an exception for exactly that tag, and [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md)
-   records them; [ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) decides the one for `v0.3.0`.
+   The state at the time of writing: `WINDOWS_SIGNING=off` without an exception. `v0.1.0`, `v0.2.0`, `v0.2.1` and `v0.3.0` were
+   each released under an exception for exactly that tag, [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md)
+   records them and [ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) decided the one for `v0.3.0`.
    Without an exception, `off` is enough for release candidates only.
 3. Follow steps 2 to 11 of [Release a candidate](#release-a-candidate) with the tag `vX.Y.Z`. Step 6 is not needed any more, except for a package that no release has published before (v0.2.0: the two chart packages). If the
    repository on Artifact Hub carries its metadata already, step 10 is skipped for that chart: the next scan lists the new version by itself,

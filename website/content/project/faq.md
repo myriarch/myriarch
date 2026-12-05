@@ -35,7 +35,8 @@ The OpAMP extension is a component inside the collector; the OpAMP Supervisor is
 
 The upstream OpAMP Supervisor can manage configuration, health and restarts, but it cannot replace the collector binary.
 Version updates therefore go through exchangeable executors: the host agent `myriarch-updater`, a webhook or an AWX job. On
-Kubernetes the version is part of the image, so a pipeline changes it. See
+Kubernetes the version is part of the image, so a pipeline changes it; the experimental `gitops-pr` executor opens the pull or merge request
+that changes the image. See
 [Executors](/docs/concepts/executors/) and [ADR-0006](/docs/adr/0006-version-updates-via-exchangeable-executors/).
 
 ## Can I keep Ansible AWX or my own pipeline for collector updates?
@@ -93,8 +94,8 @@ such as an approval or a version chosen in the UI, is audited with the user and 
 
 ## What are the support levels?
 
-Myriarch is alpha. In v0.2.1, container mode, Linux hosts and the server Helm chart are beta; Windows hosts and the collector Helm
-chart are experimental. The levels and what they mean are in
+Myriarch is alpha. In v0.3.0, container mode, Linux hosts and the server Helm chart are beta; Windows hosts, the collector Helm
+chart and the `gitops-pr` executor are experimental. The levels and what they mean are in
 [Support levels and tested platforms](/docs/operations/tested-platforms/); what has to hold before the project calls itself beta is
 in the [roadmap](/project/roadmap/#from-alpha-to-beta).
 
