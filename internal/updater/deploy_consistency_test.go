@@ -18,6 +18,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/myriarch/myriarch/internal/config"
+	"github.com/myriarch/myriarch/internal/configload"
 	"github.com/myriarch/myriarch/internal/refdoc"
 )
 
@@ -150,23 +151,14 @@ func TestK8sManifestsParseAndUseIdentityPersistence(t *testing.T) {
 func TestComposeFile(t *testing.T) {
 	var c struct {
 		Services map[string]struct {
-			Image     string   `yaml:"image"`
-			Profiles  []string `yaml:"profiles"`
-			DependsOn any      `yaml:"depends_on"`
-			Build     struct {
-				Context    string `yaml:"context"`
-				Dockerfile string `yaml:"dockerfile"`
-			} `yaml:"build"`
+			Image string `yaml:"image"`
+			Build any    `yaml:"build"`
 		} `yaml:"services"`
 	}
-	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/docker-compose.yaml"), &c))
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/production/compose.yaml"), &c))
 	assert.Regexp(t, `^postgres:17@sha256:[0-9a-f]{64}$`, c.Services["postgres"].Image, "images are pinned by digest")
-	assert.Equal(t, "deploy/docker/myriarchd.Dockerfile", c.Services["myriarchd"].Build.Dockerfile)
-	assert.Equal(t, []string{"sim"}, c.Services["myriarch-sim"].Profiles, "myriarch-sim is optional")
 	for name, s := range c.Services {
-		if s.Build.Dockerfile != "" {
-			assert.FileExists(t, filepath.Join(deployDir, "compose", s.Build.Context, s.Build.Dockerfile), name)
-		}
+		assert.Nil(t, s.Build, "%s: the production file runs release images and builds nothing", name)
 	}
 }
 
@@ -465,7 +457,7 @@ func TestDeployReadmeListsEverything(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(deployDir, "README.md"))
 	require.NoError(t, err)
 	s := string(data)
-	for _, dir := range []string{"helm/myriarch", "helm/myriarch-collector", "contrib/legacy-kubernetes-collector", "compose", "docker", "supervisor", "scripts", "systemd", "windows", "release", "updater"} {
+	for _, dir := range []string{"helm/myriarch", "helm/myriarch-collector", "contrib/legacy-kubernetes-collector", "compose", "compose/production", "docker", "supervisor", "scripts", "systemd", "windows", "release", "updater"} {
 		assert.True(t, strings.Contains(s, dir), "deploy/README.md should mention %s", dir)
 	}
 	for _, want := range []string{"## License files", "THIRD_PARTY_NOTICES", "/usr/share/licenses/myriarch/", "IMAGE_VARIANT", "/usr/share/licenses/opentelemetry-collector/", "GPL-2.0"} {
@@ -475,25 +467,23 @@ func TestDeployReadmeListsEverything(t *testing.T) {
 
 // --- supply chain and network exposure (security review) -------------------
 
-func TestDevComposePublishesOnlyOnLoopback(t *testing.T) {
-	for _, file := range []string{"compose/docker-compose.yaml", "compose/quickstart.yaml"} {
-		var c struct {
-			Services map[string]struct {
-				Ports []string `yaml:"ports"`
-			} `yaml:"services"`
-		}
-		require.NoError(t, yaml.Unmarshal(readDeploy(t, file), &c), file)
-		for name, s := range c.Services {
-			for _, p := range s.Ports {
-				assert.True(t, strings.HasPrefix(p, "127.0.0.1:"), "%s: %s publishes %q on all interfaces (dev mode has fixed logins)", file, name, p)
-			}
+func TestQuickstartComposePublishesOnlyOnLoopback(t *testing.T) {
+	var c struct {
+		Services map[string]struct {
+			Ports []string `yaml:"ports"`
+		} `yaml:"services"`
+	}
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/quickstart.yaml"), &c))
+	for name, s := range c.Services {
+		for _, p := range s.Ports {
+			assert.True(t, strings.HasPrefix(p, "127.0.0.1:"), "%s publishes %q on all interfaces (dev mode has fixed logins)", name, p)
 		}
 	}
 }
 
 // The Compose quickstart runs the release image (FROM scratch, user 65532, read-only root file system) in dev mode against
 // a PostgreSQL container. The data directory /var/lib/myriarchd, which the image creates for that user, is on a named
-// volume. The default image tag follows the chart, the postgres image is the one of the dev compose file, and the paths it
+// volume. The default image tag follows the chart, the postgres image is the one of the production compose file, and the paths it
 // uses below /opt/myriarch/examples map to repository paths that the release image copies there (examples/quickstart and
 // examples/sim in scripts/build-image-crane.sh).
 func TestQuickstartCompose(t *testing.T) {
@@ -514,10 +504,10 @@ func TestQuickstartCompose(t *testing.T) {
 		Volumes  map[string]any     `yaml:"volumes"`
 	}
 	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/quickstart.yaml"), &q))
-	var dev struct {
+	var prod struct {
 		Services map[string]service `yaml:"services"`
 	}
-	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/docker-compose.yaml"), &dev))
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/production/compose.yaml"), &prod))
 	var chart struct {
 		AppVersion string `yaml:"appVersion"`
 	}
@@ -526,7 +516,7 @@ func TestQuickstartCompose(t *testing.T) {
 
 	assert.Equal(t, "myriarch-quickstart", q.Name)
 	pg := q.Services["postgres"]
-	assert.Equal(t, dev.Services["postgres"].Image, pg.Image, "the quickstart uses the PostgreSQL image of the dev compose file")
+	assert.Equal(t, prod.Services["postgres"].Image, pg.Image, "the quickstart uses the PostgreSQL image of the production compose file")
 	assert.Empty(t, pg.Ports, "PostgreSQL is not published")
 	assert.Contains(t, q.Volumes, "pgdata")
 
@@ -1042,5 +1032,82 @@ func TestPrometheusRuleOfTheChartAndTheExample(t *testing.T) {
 				assert.Equal(t, "info", r.Labels["severity"])
 			}
 		}
+	}
+}
+
+// The production Compose file: hardened containers, secrets as files, nothing published but the TLS port of the server, and the
+// same PostgreSQL image as the quickstart and CI.
+func TestComposeProductionHardening(t *testing.T) {
+	type service struct {
+		Image       string            `yaml:"image"`
+		ReadOnly    bool              `yaml:"read_only"`
+		CapDrop     []string          `yaml:"cap_drop"`
+		SecurityOpt []string          `yaml:"security_opt"`
+		Ports       []string          `yaml:"ports"`
+		Volumes     []string          `yaml:"volumes"`
+		Secrets     []string          `yaml:"secrets"`
+		Healthcheck map[string]any    `yaml:"healthcheck"`
+		Environment map[string]string `yaml:"environment"`
+	}
+	var c struct {
+		Services map[string]service `yaml:"services"`
+		Secrets  map[string]struct {
+			File string `yaml:"file"`
+		} `yaml:"secrets"`
+		Volumes map[string]any `yaml:"volumes"`
+	}
+	raw := readDeploy(t, "compose/production/compose.yaml")
+	require.NoError(t, yaml.Unmarshal(raw, &c))
+	require.Contains(t, c.Services, "postgres")
+	require.Contains(t, c.Services, "myriarchd")
+	for name, s := range c.Services {
+		assert.True(t, s.ReadOnly, "%s: read_only", name)
+		assert.Equal(t, []string{"ALL"}, s.CapDrop, "%s: cap_drop", name)
+		assert.Equal(t, []string{"no-new-privileges:true"}, s.SecurityOpt, "%s: security_opt", name)
+		assert.NotEmpty(t, s.Healthcheck, "%s: healthcheck", name)
+	}
+
+	pg := c.Services["postgres"]
+	assert.Regexp(t, `^postgres:17@sha256:[0-9a-f]{64}$`, pg.Image)
+	assert.Equal(t, readQuickstartPostgresImage(t), pg.Image, "the same PostgreSQL image as the quickstart")
+	assert.Empty(t, pg.Ports, "the database port is not published")
+	assert.Equal(t, "/run/secrets/postgres-password", pg.Environment["POSTGRES_PASSWORD_FILE"])
+	assert.NotContains(t, pg.Environment, "POSTGRES_PASSWORD", "the password comes from a file")
+
+	srv := c.Services["myriarchd"]
+	assert.Contains(t, srv.Image, "${MYRIARCH_VERSION:?", "the image version is required and has no default")
+	assert.Equal(t, []string{"443:8443"}, srv.Ports, "only the TLS port is published, not the metrics port")
+	assert.Contains(t, srv.Volumes, "./secrets:/etc/myriarchd/secrets:ro")
+	assert.Contains(t, srv.Volumes, "myriarchd-data:/var/lib/myriarchd")
+	assert.Contains(t, c.Volumes, "myriarchd-data")
+	assert.Contains(t, c.Volumes, "pgdata")
+	assert.Contains(t, c.Secrets, "postgres-password")
+	assert.Contains(t, string(raw), "myriarchd\n        - healthcheck", "the health check runs myriarchd healthcheck")
+	assert.NotContains(t, string(raw), "9090:", "metrics are not published")
+}
+
+func readQuickstartPostgresImage(t *testing.T) string {
+	t.Helper()
+	var q struct {
+		Services map[string]struct {
+			Image string `yaml:"image"`
+		} `yaml:"services"`
+	}
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/quickstart.yaml"), &q))
+	return q.Services["postgres"].Image
+}
+
+// The configuration of the production Compose file loads in production mode (files are not read) and agrees with the Compose file.
+func TestComposeProductionConfigIsValid(t *testing.T) {
+	cfg, _, err := configload.LoadWithOptions(filepath.Join(deployDir, "compose", "production", "myriarchd.yaml"), configload.Options{SkipFiles: true})
+	require.NoError(t, err)
+	assert.Equal(t, ":8443", cfg.Server.ListenAddr, "compose.yaml maps 443 to this port")
+	assert.NotEmpty(t, cfg.Server.TLS.CertFile)
+	assert.NotEmpty(t, cfg.Server.TLS.KeyFile)
+	assert.True(t, cfg.Auth.BootstrapActive())
+	assert.NotEmpty(t, cfg.Auth.BootstrapAdmin.PasswordHashFile)
+	assert.True(t, cfg.OpAMP.RequireEnrollmentToken)
+	for _, f := range []string{cfg.Server.TLS.CertFile, cfg.Server.TLS.KeyFile, cfg.Database.DSNFile, cfg.Auth.BootstrapAdmin.PasswordHashFile} {
+		assert.True(t, strings.HasPrefix(f, "/etc/myriarchd/secrets/"), "%s is a file in the secrets directory", f)
 	}
 }

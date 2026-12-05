@@ -13,7 +13,7 @@ Operations artifacts. All supervisor configurations use exactly the keys of opam
 | [`helm/myriarch/`](helm/myriarch) | Helm chart for myriarchd (HA, WebSocket ingress, external PostgreSQL) |
 | [`helm/myriarch-collector/`](helm/myriarch-collector) | Helm chart for collectors in Kubernetes: the unchanged upstream images (supervisor, `otelcol-contrib`) plus the `myriarch-updater` image ([installation](../docs/operations/install-collector-helm.md)) |
 | [`../contrib/legacy-kubernetes-collector/`](../contrib/legacy-kubernetes-collector) | Deprecated since v0.2.0, replaced by the chart above: Kustomize base, combined collector image (Dockerfile and crane script), `supervisor/` and `updater/` templates for Kubernetes |
-| [`compose/`](compose) | docker-compose: `docker-compose.yaml` builds PostgreSQL 17 + myriarchd (+ optional myriarch-sim) from source for development; `quickstart.yaml` runs the same system from the release images for an evaluation |
+| [`compose/`](compose) | docker-compose: `quickstart.yaml` runs PostgreSQL 17, myriarchd in development mode and the simulator from the release images for an evaluation; `production/` is the production setup on one host (TLS, PostgreSQL, a Git source, secrets as files), see [Install with Docker Compose](../docs/operations/install-compose.md) |
 | [`docker/`](docker) | `myriarchd.Dockerfile` (Node 24 + pnpm -> Go `-tags embedui` -> distroless) and `myriarch-sim.Dockerfile`, for local builds. The published images are not built from Dockerfiles (see "Published images") |
 | [`release/`](release) | `goreleaser.yaml` (release matrix, SBOMs, Windows hook; no signing key), `windows-signed.sh`, `sbom.sh`, `README.md` (release build, SBOMs, Windows signing hook) |
 
@@ -169,8 +169,9 @@ settings):
   with a bcrypt password hash for a durable break-glass account. For single sign-on enable `config.auth.oidc` with
   `roleMapping` (deny by default: users without a mapped group or user get no access) and disable the bootstrap admin
   (examples: `helm/myriarch/examples/quickstart-dex.yaml`, `docs/operations/authentication.md`);
-* `config.executors.allowedWebhookHosts` is no longer mandatory: an empty list refuses every webhook and AWX target
-  (fail closed). List the permitted hosts to use the executors, and bind each executor secret (`MYRIARCH_EXEC_*`,
+* `config.executors.allowedWebhookHosts` is no longer mandatory: an empty list refuses every webhook, AWX and gitops-pr
+  API target (fail closed). List the permitted hosts to use the executors (the list also covers the API hosts of
+  gitops-pr), and bind each executor secret (`MYRIARCH_EXEC_*`,
   `secretEnv`) to its target hosts in `config.executors.secretEnvHosts` (without a binding myriarchd rejects it);
 * `config.outbound.allowedCidrs` for internal targets (Git, AWX, mirror, IdP) - loopback, private networks and the
   cloud metadata address are blocked for outbound connections;
@@ -187,11 +188,12 @@ store OIDC users afterwards. For this upgrade reduce to one replica (`replicaCou
 during a rolling update OIDC logins fail on old replicas until all are updated (sessions, agents and API tokens keep
 working).
 
-The dev compose file (`compose/docker-compose.yaml`) starts `myriarchd dev --allow-nonlocal` in the container (ports bound
-to 127.0.0.1 only); `myriarchd dev` without this flag listens on loopback only and refuses non-loopback setups. The
-quickstart file (`compose/quickstart.yaml`) does the same with the release images (no repository checkout, read-only root
-file system, user 65532, data directory `/var/lib/myriarchd` on the named volume `myriarchd-data`) and is the file of the
-[Docker Compose tutorial](../docs/getting-started/docker-compose.md); both files are for evaluation and development only. The image
+The quickstart file (`compose/quickstart.yaml`) starts `myriarchd dev --allow-nonlocal` in the container (port bound to
+127.0.0.1 only); `myriarchd dev` without this flag listens on loopback only and refuses non-loopback setups. It uses the
+release images (no repository checkout, read-only root file system, user 65532, data directory `/var/lib/myriarchd` on the
+named volume `myriarchd-data`) and is the file of the [Docker Compose tutorial](../docs/getting-started/docker-compose.md);
+it is for evaluation only. `compose/production/` runs `myriarchd serve` instead
+([Install with Docker Compose](../docs/operations/install-compose.md)); contributors use `make dev`. The image
 variants and the layout of the release image are described in `scripts/build-image-crane.sh`.
 
 ## Collector in Kubernetes
@@ -358,10 +360,9 @@ anything is built.
 **Data directory of the local images.** The local images follow the data directory contract of the published server image (see
 "Published images"): the image built from source and `docker/myriarchd.Dockerfile` contain the empty directory
 `/var/lib/myriarchd` (0750, owned by `65532:65532`), so that a named volume mounted there is writable for the non-root user.
-`compose/docker-compose.yaml` mounts the named volume `myriarchd-data` there and starts `myriarchd dev --data-dir
-/var/lib/myriarchd`; a bind mount would keep the owner of the host directory. `docker/myriarch-sim.Dockerfile` has no data
+`compose/quickstart.yaml` and `compose/production/compose.yaml` mount the named volume `myriarchd-data` there; a bind mount would keep the owner of the host directory. `docker/myriarch-sim.Dockerfile` has no data
 directory because the simulator writes nothing. A test (`internal/updater/deploy_image_contract_test.go`) checks the
-Dockerfile, the Compose file, the build script and the Helm chart against each other; the Docker build itself is not run by
+Dockerfile, the Compose files, the build script and the Helm chart against each other; the Docker build itself is not run by
 the tests.
 
 **Collector image.** `contrib/legacy-kubernetes-collector/kustomize/Dockerfile` and `contrib/legacy-kubernetes-collector/build-collector-image-crane.sh` add the files of the upstream

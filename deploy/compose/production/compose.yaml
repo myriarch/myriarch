@@ -1,0 +1,92 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Production setup on one host: PostgreSQL 17 and "myriarchd serve" with its own TLS, from the release image.
+# The guide is docs/operations/install-compose.md. Put this file, myriarchd.yaml and a directory "secrets" side by side:
+#
+#   export MYRIARCH_VERSION=<X.Y.Z>        # the release; the image tag has no "v"; there is no default and no "latest"
+#   docker compose up -d
+#
+# Secrets are files in ./secrets (mode 0400, owner 65532 for the files that myriarchd reads; see the guide):
+#   postgres-password   the password of the database user (PostgreSQL reads it as root)
+#   database-dsn        postgres://myriarch:<password>@postgres:5432/myriarch?sslmode=disable
+#   tls.crt, tls.key    the certificate chain and the private key of the server (the certificate names the public host and localhost)
+#   tls-ca.crt          the CA of tls.crt (for a self-signed certificate: tls.crt itself); the health check verifies the server with it
+#   admin-password-hash the bcrypt hash of the password of the bootstrap admin ("myriarchd auth hash-password")
+#   git-token           only with a GitOps repository (see myriarchd.yaml)
+#
+# Only port 443 is published (the server listens on 8443). The database port and the metrics port (9090) are not; reach the
+# metrics from another container on the "default" network of this project. The root file system of the containers is read-only.
+# Not included: a reverse proxy, ACME and high availability.
+name: myriarch
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:17@sha256:ae69c452f483507a6b99fb654cf93aad7fe156ffd2c56247707eef4e36d3c12b
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: myriarch
+      POSTGRES_DB: myriarch
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    secrets:
+      - postgres-password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # the entrypoint starts as root, takes ownership of the data directory and drops to the user "postgres"
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myriarch -d myriarch"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  myriarchd:
+    <<: *hardening
+    image: ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION:?set MYRIARCH_VERSION to the release to run, for example 0.4.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # the image runs "serve --config /etc/myriarchd/myriarchd.yaml" as the user 65532
+    volumes:
+      - ./myriarchd.yaml:/etc/myriarchd/myriarchd.yaml:ro
+      - ./secrets:/etc/myriarchd/secrets:ro
+      # the data directory (GitOps clone, artifact cache): a named volume takes over owner and mode from the image
+      - myriarchd-data:/var/lib/myriarchd
+    ports:
+      - "443:8443"
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/myriarchd
+        - healthcheck
+        - --url=https://localhost:8443
+        - --ca-file=/etc/myriarchd/secrets/tls-ca.crt
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+secrets:
+  postgres-password:
+    file: ./secrets/postgres-password
+
+volumes:
+  pgdata:
+  myriarchd-data:

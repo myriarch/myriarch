@@ -9,6 +9,7 @@ These pages are for the people who run a Myriarch installation. They are written
 
 | Page | What it covers |
 |---|---|
+| [Install with Docker Compose](install-compose.md) | The server on one host with Compose: PostgreSQL, TLS on the server itself, a Git source, secrets as files, upgrade and backup. |
 | [Install with Helm](install-helm.md) | The server on Kubernetes with the Helm chart, from the repository or as a signed OCI chart: image, database, first sign-in, GitOps repository, access for agents and enrollment tokens. |
 | [Authentication](authentication.md) | How people sign in (OpenID Connect, the bootstrap admin) and how agents enroll, with recipes for common identity providers. |
 | [High availability](high-availability.md) | The leader failover after a hard failure and the setting that bounds it, and how to size `shutdownTimeout` and `terminationGracePeriodSeconds`. |

@@ -1,0 +1,43 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Configuration of "myriarchd serve" for deploy/compose/production/compose.yaml; the guide is docs/operations/install-compose.md.
+# Check it without starting the server:
+#   myriarchd config validate --config deploy/compose/production/myriarchd.yaml --skip-files
+#
+# Replace the host name (example.com is a placeholder). Every secret is a file below /etc/myriarchd/secrets.
+server:
+  # the container port; compose.yaml publishes it as 443
+  listenAddr: ":8443"
+  metricsListenAddr: ":9090"
+  # exactly the address in the browser and in the supervisors: the cookie, download links and notifications use it
+  publicUrl: https://myriarch.example.com
+  tls:
+    certFile: /etc/myriarchd/secrets/tls.crt
+    keyFile: /etc/myriarchd/secrets/tls.key
+database:
+  dsnFile: /etc/myriarchd/secrets/database-dsn
+auth:
+  # The first sign-in, and the way back in if single sign-on breaks later. Add single sign-on (auth.oidc) when you are ready:
+  # it replaces this account unless keepWithOidc is true (docs/operations/authentication.md).
+  bootstrapAdmin:
+    enabled: true
+    username: admin
+    passwordHashFile: /etc/myriarchd/secrets/admin-password-hash
+artifacts:
+  dir: /var/lib/myriarchd/artifacts
+# The GitOps repository (Git is the source of truth). The server starts without one so that you can sign in first. To connect
+# your repository, replace the block "enabled: false" by the commented one, with the address of your repository. The token is
+# a read-only token of your Git server; the file holds the token only.
+gitops:
+  enabled: false
+  cloneDir: /var/lib/myriarchd/gitops
+# gitops:
+#   enabled: true
+#   repoUrl: https://git.example.com/platform/myriarch-gitops.git
+#   branch: main
+#   path: config
+#   cloneDir: /var/lib/myriarchd/gitops
+#   auth:
+#     username: git-deploy-user
+#     tokenFile: /etc/myriarchd/secrets/git-token

@@ -13,7 +13,7 @@
 # the build context); myriarchd serves the same texts under /licenses.
 # Data directory contract (the same as the published image, deploy/README.md "Published images"): /var/lib/myriarchd exists, is
 # empty and belongs to 65532:65532, the user of the image, so that a named volume (Docker copies owner and mode of the directory
-# into an empty volume) or a PVC mounted there is writable for the non-root user. deploy/compose/docker-compose.yaml mounts
+# into an empty volume) or a PVC mounted there is writable for the non-root user. deploy/compose/production/compose.yaml mounts
 # a named volume there.
 
 # ---- 1. Web UI -> internal/webui/dist -------------------------------------------------

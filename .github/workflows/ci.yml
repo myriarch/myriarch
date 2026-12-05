@@ -78,7 +78,7 @@ jobs:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
     services:
       postgres:
-        # the digest of deploy/compose/docker-compose.yaml (a multi-architecture index; ci/check.sh keeps both in step)
+        # the digest of deploy/compose/production/compose.yaml (a multi-architecture index; ci/check.sh keeps both in step)
         image: postgres:17@sha256:ae69c452f483507a6b99fb654cf93aad7fe156ffd2c56247707eef4e36d3c12b
         env:
           # throw-away database of this job, reachable on 127.0.0.1 only: not a secret
