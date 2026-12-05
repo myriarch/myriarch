@@ -12,7 +12,6 @@
 
 QS="${ROOT}/hack/kind/quickstart.sh"
 INSTALL_LIB="${ROOT}/hack/kind/lib/install.sh"
-COMMON_LIB="${ROOT}/hack/kind/lib/common.sh"
 
 # the bash under test: /bin/bash when it is bash 3.x (the macOS one), else the bash of the PATH
 TEST_BASH=bash
