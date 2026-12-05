@@ -127,8 +127,11 @@ Load [references/gitops-files.md](references/gitops-files.md) first. Then:
 
 1. Start from the closest file in `gitops-template/config` (or `examples/quickstart` for the demo setup).
 2. Add one sample agent in `samples/agents/` for every kind of host, so that every fleet is rendered.
-3. Run `myrctl validate --strict` and `myrctl render --sample <name>` for each fleet, and show the user the rendered
-   difference to the previous state (`git diff`, or render before and after the change).
+3. From the root of the repository, run `myrctl validate --strict --components ci/<component list>.json config` and
+   `myrctl render --dir config --sample <name>` for each fleet. For a copy of `examples/quickstart` (objects in its root,
+   no `ci/`), run them from the myriarch checkout with `--components examples/sim/components-otelcol-contrib-<version>.json`
+   and the copy as directory. Show the user the rendered difference to the previous state (`git diff`, or render before
+   and after the change).
 4. Open a merge request. Reference: https://myriarch.dev/docs/reference/gitops-schema/ and
    https://myriarch.dev/docs/concepts/gitops/.
 

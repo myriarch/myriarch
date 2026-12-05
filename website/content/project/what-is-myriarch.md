@@ -38,7 +38,7 @@ currently **alpha**, and the latest release is **v0.2.1**.
   new version; the target is complete only when the collector reports it. See [Executors](/docs/concepts/executors/).
 - **Shows the fleet.** Every collector with version, health, effective configuration, components and host attributes, live;
   new upstream releases are detected and breaking changes are extracted from the changelogs.
-- **Audits.** Every operator action, API call and rollout step is recorded. Sign-in works with OpenID Connect or a bootstrap
+- **Audits.** Every state-changing action of operators and API clients is recorded in the audit log, and so are the creation, pause, rollback and end of every rollout. Sign-in works with OpenID Connect or a bootstrap
   administrator, with the roles viewer, operator and admin, and API tokens.
 
 ## What it does not do

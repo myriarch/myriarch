@@ -13,7 +13,7 @@ Executor or Inventory), a `metadata.name` (a DNS label, unique per kind) and a `
 ```text
 config/                  gitops.path of the server; every *.yaml file below it is read as an object
   blueprints/  fleets/  policies/  executors/  inventory/
-  samples/agents/        sample agents for myrctl only (the server skips this directory)
+  samples/agents/        sample agents, not objects: myrctl and the server's validation render the fleets they match, so an error here makes the server reject the revision
 ci/components-<version>.json   component list, outside config/
 ```
 
@@ -128,7 +128,7 @@ spec:
         wave: canary
 ```
 
-Sample agent (`samples/agents/linux-01.yaml`, for `myrctl` only): one per kind of host, with the attributes that the
+Sample agent (`samples/agents/linux-01.yaml`, not an object; myrctl and the server's validation render the matching fleet for it): one per kind of host, with the attributes that the
 supervisor and installer report (the template has more, such as `site.*` and `host.arch`) and the labels that the
 enrollment token would set. Every fleet needs a matching sample and every sample must match a fleet
 (`sample_unassigned`).

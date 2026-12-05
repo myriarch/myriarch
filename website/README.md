@@ -107,10 +107,10 @@ Hugo takes it for a shortcode.
     placeholder:
       tracking: "operations-manual"
       replaces: "docs/operations/<page>.md"
-      planned: "v0.3.0"
+      planned: "v1.0.0"
   ```
 
-  and the `placeholder` shortcode as its body. In production a placeholder carries `noindex, follow` and is left out of the sitemap; `check-indexing.py` and `check-seo.py` check both. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v0.3.0"` under `placeholder` makes the notice say
+  and the `placeholder` shortcode as its body. In production a placeholder carries `noindex, follow` and is left out of the sitemap; `check-indexing.py` and `check-seo.py` check both. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v1.0.0"` under `placeholder` makes the notice say
   that the page is planned for that release. When `docs/operations/<page>.md`
   exists, the placeholder has to go in the same change (`scripts/check-placeholders.py`).
 

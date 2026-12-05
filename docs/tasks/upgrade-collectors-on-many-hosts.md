@@ -32,7 +32,7 @@ many versions and hand-made update procedures.
 | `manual` | Nothing: you change the version by hand and the server tracks the result |
 | `none` | The fleet is not updated by the server |
 
-The executor is `spec.update.executor` of the fleet. On Kubernetes, where the version is part of the image, the `gitops-pr` executor opens a pull or merge request for the image
+The executor is `spec.update.executor` of the fleet. On Kubernetes, where the version is part of the image, the `gitops-pr` executor (experimental) opens a pull or merge request for the image
 bump, a pipeline can change it through the `webhook` executor, or container mode lets the updater swap the binary in the pod
 (container mode is beta). See [Executors](../concepts/executors.md).
 
@@ -65,7 +65,7 @@ With the `updater` executor the server fetches the release archive, verifies the
 offers the file to the updater of each host. The updater downloads and verifies it again, swaps the binary, restarts the supervisor
 service and checks the health of the collector. If the new version does not become healthy, the updater restores the previous one.
 
-The version policy sets the pace: the quickstart policy `canary-then-all` starts targets only inside a maintenance window and, on a
+The version policy sets the pace: the quickstart policy `canary-then-all` updates the canary wave first, waits for an approval before the rest and, on a
 failure, pauses so that a person decides to resume, retry the failed hosts, abort or roll back. The rollout page shows each target;
 the actions are buttons in the UI and API calls. Details, including the limits on the host side (`update.minimumVersion`, and no downgrades except the step back to the previous version by default) are in [Roll out a collector version](roll-out-a-collector-version.md).
 

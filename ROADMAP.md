@@ -2,7 +2,7 @@
 
 This roadmap lists what the released versions of myriarch contain, what comes next, what is intended for later and what is deliberately not planned. It describes direction, not commitments: items move when contributors, users and upstream projects move. Decisions that shape the roadmap are recorded in the [decision records](docs/adr/README.md), and the current design is in [docs/architecture.md](docs/architecture.md).
 
-Support levels apply to every item. In v0.1.0, container mode and Linux hosts are **beta**, Windows hosts are **experimental**, and the Helm chart is **experimental** ([ADR-0021](docs/adr/0021-publication-gates-and-v0-1-0-scope.md)). In v0.2.0, the server chart is **beta**, the collector chart is **experimental**, and the levels of hosts and container mode stay as they are; the table is in [Support levels and tested platforms](docs/operations/tested-platforms.md).
+Support levels apply to every item. In v0.1.0, container mode and Linux hosts are **beta**, Windows hosts are **experimental**, and the Helm chart is **experimental** ([ADR-0021](docs/adr/0021-publication-gates-and-v0-1-0-scope.md)). In v0.2.0, the server chart is **beta**, the collector chart is **experimental**, and the levels of hosts and container mode stay as they are. In v0.3.0, the `gitops-pr` executor is **experimental** and all other levels stay as they are; the table is in [Support levels and tested platforms](docs/operations/tested-platforms.md).
 
 ## Released: v0.1.0 (alpha)
 
@@ -19,7 +19,7 @@ The scope of the first release is fixed by [ADR-0021](docs/adr/0021-publication-
 
 ### Agents and tools
 
-- `myriarch-updater` for Linux hosts (systemd), Windows hosts (service) and container mode in a pod. Container mode is beta and needs a collector image that you build yourself until the collector chart of v0.2.0 (see [container mode](docs/design/container-mode.md)).
+- `myriarch-updater` for Linux hosts (systemd), Windows hosts (service) and container mode in a pod. Container mode is beta (see [container mode](docs/design/container-mode.md)).
 - Executors `updater`, `webhook`, `awx` and `manual`.
 - `myrctl validate` and `myrctl render` for CI of the GitOps repository, and `myriarch-sim` as a load simulator.
 
@@ -29,7 +29,7 @@ The scope of the first release is fixed by [ADR-0021](docs/adr/0021-publication-
 - CI and signed multi-architecture images (`linux/amd64` and `linux/arm64`) of the server and the updater, built from the release binaries and running as user 65532 ([ADR-0023](docs/adr/0023-keyless-release-signing.md), [ADR-0024](docs/adr/0024-container-registry-and-image-set.md)).
 - English README and quickstart, the community files, and the English core documentation, including tutorials for a first fleet and rollout and for Docker Compose, a guide for the installation with Helm, and generated references for the command line, the REST API, the server configuration, the environment variables and the metrics.
 
-**Not in v0.1.0:** the signed OCI chart, the kind quickstart and the collector chart (see v0.2.0), a published collector image, a separate image of `myrctl` (the binary is in the release archives and in the server image), the `gitops-pr` executor, and the MCP server.
+**Not in v0.1.0:** the signed OCI chart, the kind quickstart and the collector chart (see v0.2.0), a published collector image, a separate image of `myrctl` (the binary is in the release archives and in the server image), the `gitops-pr` executor (see v0.3.0), and the MCP server.
 
 ## Released: v0.2.0, "Kubernetes-ready"
 
@@ -44,16 +44,18 @@ The scope of the first release is fixed by [ADR-0021](docs/adr/0021-publication-
 
 **v0.2.1** is a patch release: Go 1.27.4 for GO-2026-6859 and links in the packaged chart READMEs that resolve on Artifact Hub. It needs no migration, adds no setting and keeps the support levels of v0.2.0; the upgrade notes are in the [changelog](CHANGELOG.md).
 
+## Released: v0.3.0, "Operations and updates on Kubernetes"
+
+The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md); the upgrade notes are in the [changelog](CHANGELOG.md) and in [Upgrade myriarch](docs/operations/upgrade.md).
+
+- **A tested upgrade path.** The upgrade from the previous minor version is tested automatically, on kind and on a Linux host. Windows is not part of it.
+- **The operations manual:** upgrades, backup and restore, monitoring, air-gapped installation and an artifact mirror. High availability is documented since v0.2.0.
+- **Version updates on Kubernetes** ([ADR-0026](docs/adr/0026-collector-version-updates-on-kubernetes.md)). The experimental `gitops-pr` executor: an update opens a pull or merge request in the deployment repository that bumps the collector image. Completion is still decided by the version the agent reports. Container mode stays an explicit opt-in for air-gapped and edge clusters.
+- The Windows files of v0.3.0 ship without an Authenticode signature, under a reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md), [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)); see Authenticode signing under "Later".
+
 ## Next
 
-The order of the next four versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
-
-### v0.3.0, "Operations and updates on Kubernetes"
-
-- **A tested upgrade path.** The upgrade from the previous minor version to the release candidate is tested automatically, on kind and on a Linux host. Windows is not part of it.
-- **The operations manual:** upgrades, backup and restore, monitoring, air-gapped installation and an artifact mirror. High availability is documented since v0.2.0.
-- **Version updates on Kubernetes** ([ADR-0026](docs/adr/0026-collector-version-updates-on-kubernetes.md)). The `gitops-pr` executor: an update opens a pull or merge request in the deployment repository that bumps the collector image. Completion is still decided by the version the agent reports. Container mode stays an explicit opt-in for air-gapped and edge clusters.
-- The Windows files of v0.3.0 are planned to ship without an Authenticode signature, under a new, reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md), [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)); see Authenticode signing under "Later".
+The order of the next three versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
 
 ### v0.4.0, "Easy to start"
 

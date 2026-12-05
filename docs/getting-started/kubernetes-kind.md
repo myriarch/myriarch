@@ -16,7 +16,7 @@ and roll out a configuration change and a new collector version.
 > [Install the collector with Helm](../operations/install-collector-helm.md) and the
 > [production checklist](../operations/production-checklist.md).
 
-**Available from v0.2.0.** The tutorial installs the published OCI charts `oci://ghcr.io/myriarch/charts/myriarch` and
+The tutorial installs the published OCI charts `oci://ghcr.io/myriarch/charts/myriarch` and
 `oci://ghcr.io/myriarch/charts/myriarch-collector` and the release images. To build both from the
 checkout instead, add `QUICKSTART_SOURCE=commit` to the commands ([below](#start-from-a-checkout)).
 
@@ -56,7 +56,7 @@ production-like policy waits minutes; see [Rollouts](../concepts/rollouts.md#hea
 Take the sources of the release, which carry the script, the demo Git repository and the version of the charts, and start:
 
 ```bash
-TAG=v0.2.1           # the release you start; the newest one is on https://github.com/myriarch/myriarch/releases
+TAG=v0.3.0           # the release you start; the newest one is on https://github.com/myriarch/myriarch/releases
 git clone --depth 1 --branch "${TAG}" https://github.com/myriarch/myriarch.git
 cd myriarch
 KIND_SYSTEM_TOOLS=1 make kind-quickstart

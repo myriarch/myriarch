@@ -33,7 +33,7 @@ download fail. Production requires `https` for `artifacts.sourceBaseUrl`.
 |---|---|---|
 | `artifacts.sourceAuth.tokenFile` | empty | Bearer token (Artifactory access token). Excludes the two keys below. |
 | `artifacts.sourceAuth.username`, `passwordFile` | empty | Basic authentication (Nexus). Set both. |
-| `artifacts.allowedRedirectHosts` | empty | Hosts that a download may be redirected to (exact name or `*.suffix`, https, at most 5 hops). The host of `sourceBaseUrl` and the GitHub asset hosts are allowed without it. List the blob store that your mirror redirects to. |
+| `artifacts.allowedRedirectHosts` | empty | Hosts that a download may be redirected to (exact name or `*.suffix`, https, at most 5 hops). The host of `sourceBaseUrl` is always allowed. While the list is empty, the GitHub asset hosts (`github.com`, `*.githubusercontent.com`) are allowed too; a list replaces them. List the blob store that your mirror redirects to, and add `*.githubusercontent.com` while the server still downloads from GitHub, for example the installer bundles from the default `install.bundleSourceBaseUrl`. |
 | `artifacts.proxyUrl` | empty | Forward proxy for the downloads. |
 | `artifacts.prefetchPlatforms` | empty | Platforms to download as soon as a target version is set, for example `linux/amd64`. The platforms of updater fleets are always added. |
 | `artifacts.maxCacheBytes` | 20 GiB | Size of the cache per replica; the least recently used versions are evicted. |

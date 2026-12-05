@@ -41,7 +41,7 @@ pre-releases.
 | Version | Receives security fixes |
 |---|---|
 | `main` | yes |
-| The latest minor release (`v0.N.x`) | yes, as a new patch release |
+| The latest minor release (`v0.N.x`, currently `v0.3.x`) | yes, as a new patch release |
 | Earlier minor releases | no; upgrade to the latest minor release |
 | Release candidates (`-rc.N`) | no; a published candidate is never patched (fixes go into the next candidate or release) |
 

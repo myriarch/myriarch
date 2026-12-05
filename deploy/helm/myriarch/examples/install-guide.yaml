@@ -23,6 +23,8 @@ config:
   gitops:
     enabled: true
     repoUrl: https://git.example.com/fleet/fleet-config.git
+    # Directory of the repository that holds the objects: config for a repository made from the template.
+    path: config
     auth:
       # Key git-token of the Secret myriarch-secrets: an access token with read access to the repository.
       tokenFile: /etc/myriarchd/secrets/git-token

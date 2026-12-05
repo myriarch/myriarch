@@ -51,8 +51,8 @@ the previous version and again waits for the reported version. Together with
 
 ## GitOps pull request
 
-The `gitops-pr` executor is for collectors on Kubernetes. It does not replace a binary and it never talks to the cluster.
-For each wave it opens a pull request (GitHub) or a merge request (GitLab) in the deployment repository that changes
+The `gitops-pr` executor is experimental, see [Support levels and tested platforms](../operations/tested-platforms.md). It is for collectors on Kubernetes. It does not replace a binary and it never talks to the cluster.
+For each wave it opens at least one pull request (GitHub) or a merge request (GitLab) in the deployment repository that changes
 **only the collector image**, and the GitOps controller of the cluster applies the change after somebody merges it.
 `myriarchd` makes no call to a Kubernetes API, holds no cluster credentials, and the Helm chart grants it no RBAC. The
 decision is recorded in
@@ -103,13 +103,13 @@ rules as for the other executors apply, see [Secrets](#secrets). Give the creden
 
 **Life cycle of the request.** The branch is `myriarch/rollout-<rolloutId>/wave-<n>`. A rollback uses the suffix
 `-rollback`. If the request of that branch was merged or closed and more changes are needed, the next free suffix `-2`,
-`-3` and so on is used. The server makes one commit per wave with all changed files and opens one request for it. The
+`-3` and so on is used. `Start` is called on every tick with the targets that can start then (limited by `maxConcurrent`, maintenance windows and the online state), and each call writes the changed files of its targets in one commit. While the request of the wave is open, a later batch that changes another file adds a commit to it. After the request is merged or closed, such a batch uses the next suffix and opens a new request. A wave whose targets all start in one tick, or share their files, has one commit and one request. The
 request names the rollout, the fleet, the version and the wave and, if `server.publicUrl` is set, links to the rollout. A
 repeated call is idempotent: an existing branch and an open request are reused, and a base branch that already holds the
 version opens no request.
 
 **Rate limits.** If the provider answers a call of `Start` with a rate limit, the targets are not failed. They stay
-`pending`, and `Start` is called again after the wait that the provider asked for (or 60 seconds, doubling up to 10 minutes).
+`pending`, and `Start` is called again after the wait that the provider asked for (`Retry-After`, or until the reset time in `X-RateLimit-Reset` or `RateLimit-Reset`), or else 60 seconds, doubling up to 10 minutes.
 
 **Identity of the targets.** A target is an agent. A pod that is replaced must come back as the same agent, so the collector
 needs an identity that survives it: the StatefulSet mode of the collector chart (the default) keeps it on a PVC, and the
@@ -117,7 +117,7 @@ DaemonSet mode only with `persistence.hostPath`. With a DaemonSet that stores it
 is a new agent, and the target of the old agent can only run into the `applyTimeout`.
 
 **State of the request.** The leader asks the provider for the state of every open request at most every 30 seconds. After
-a rate-limit answer it waits for `Retry-After`, or else 60 seconds doubling up to 10 minutes. The state is shown as
+a rate-limit answer it waits as long as the provider asks, or else 60 seconds doubling up to 10 minutes. The state is shown as
 `changeRequest` in the [live progress](rollouts.md#live-progress-per-target) of the target:
 
 | Request | Target |

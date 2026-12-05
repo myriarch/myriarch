@@ -860,8 +860,8 @@ guidance after each item names what to do.
   second system, so that a leaked token or a compromised CI step cannot sign alone; the release workflow holds no long-lived
   signing secret ([ADR-0034](../adr/0034-authenticode-signing-of-windows-release-artifacts.md)). Release builds accept no PFX
   file any more.
-- **Exceptions for v0.1.0, v0.2.0 and v0.2.1: unsigned Windows files.** `v0.1.0`, `v0.2.0` and `v0.2.1` ship `myriarch-updater.exe`, `myrctl.exe` and the two PowerShell
-  scripts without Authenticode signatures, each under a reviewed exception for exactly that tag; the release notes carry an
+- **Exceptions for v0.1.0, v0.2.0, v0.2.1 and v0.3.0: unsigned Windows files.** `v0.1.0`, `v0.2.0`, `v0.2.1` and `v0.3.0` ship `myriarch-updater.exe`, `myrctl.exe` and the two PowerShell
+  scripts without Authenticode signatures, each under a reviewed exception for exactly that tag (for `v0.3.0` see [ADR-0048](../adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)); the release notes carry an
   "unsigned" banner. Release candidates (`vX.Y.Z-rc.N`) may ship the same files unsigned, with the same "unsigned" banner and
   the same verification advice. Residual risk: Windows itself does not tell an operator who built an unsigned file, so integrity rests on
   the Sigstore signature alone. Verify the Windows files with cosign before you run them, starting with `install-windows.ps1`
@@ -883,7 +883,7 @@ guidance after each item names what to do.
   request cannot end up on the production domain unnoticed. The Vercel firewall runs Bot Protection and the rule for AI bots in
   log mode only, so visitors get no challenge and no cookie; blocking measures are for incidents
   ([Firewall incidents](../../website/README.md#firewall-incidents)).
-- **Experimental components.** Windows hosts and the collector Helm chart are experimental; the levels and the tests are
+- **Experimental components.** Windows hosts, the collector Helm chart and the `gitops-pr` executor are experimental; the levels and the tests are
   in [Support levels and tested platforms](../operations/tested-platforms.md).
 
 For the export-control assessment of the published software see [Export control](export-control.md).

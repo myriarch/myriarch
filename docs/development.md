@@ -747,7 +747,7 @@ of them need a follow-up commit on the same branch:
 | Ecosystem and directory | Group | What else the update has to change |
 |---|---|---|
 | GitHub Actions: `/` and `/.github/actions/setup` | `github-actions` | Nothing: Dependabot rewrites the SHA and the version comment ([Update an action pin](#update-an-action-pin)) |
-| Go: `/`, the product | `go-modules` | `make notices`: `THIRD_PARTY_NOTICES` lists the version of every linked package, and the `licenses` gate fails on a drift. `golang.org/x/crypto/x509roots/fallback` is a nested module without tags that Dependabot cannot resolve (`ignore` in `dependabot.yml`): in the images without a CA bundle it is the whole trust store, and `ci/vulncheck.sh` reports only Go vulnerability database advisories for it, not whether the root set is current. Raise it by hand in the preparing pull request of every release ([Release a candidate](releasing.md#release-a-candidate), step 1): `go list -m -u golang.org/x/crypto/x509roots/fallback` shows the newest version, `go get golang.org/x/crypto/x509roots/fallback@latest`, `go mod tidy` and `make notices` raise it |
+| Go: `/`, the product | `go-modules` | `make notices`: `THIRD_PARTY_NOTICES` lists the version of every linked package, and the `licenses` gate fails on a drift. Run `make docs-gen` too: a module update can change the generated CLI reference. `golang.org/x/crypto/x509roots/fallback` is a nested module without tags that Dependabot cannot resolve (`ignore` in `dependabot.yml`): in the images without a CA bundle it is the whole trust store, and `ci/vulncheck.sh` reports only Go vulnerability database advisories for it, not whether the root set is current. Raise it by hand in the preparing pull request of every release ([Release a candidate](releasing.md#release-a-candidate), step 1): `go list -m -u golang.org/x/crypto/x509roots/fallback` shows the newest version, `go get golang.org/x/crypto/x509roots/fallback@latest`, `go mod tidy` and `make notices` raise it |
 | pnpm: `/web` | `web-ui` | `make notices` for the bundled packages. TypeScript majors are held back (`ignore` in `dependabot.yml`) until openapi-typescript and typescript-eslint support TypeScript 7 |
 | pnpm: `/website` | `website` | `website/data/third_party.yaml` for a shipped package and the Mermaid version in `website/config/_default/params.yaml` (`website/scripts/check-notices.py` checks both) |
 | pip: `/assets/brand/source` | `brand-python` | Compare the output of the brand generator (below) |
@@ -1604,18 +1604,18 @@ the page it will replace:
 
 ```yaml
 ---
-title: "Upgrade myriarch"
+title: "Example page"
 weight: 50
-description: "Upgrade the server, the database schema and the updaters without downtime."
+description: "A page that a later change will write."
 params:
   placeholder:
     tracking: "operations-manual"
-    replaces: "docs/operations/upgrade.md"
-    planned: "v0.3.0"
+    replaces: "docs/operations/example-page.md"
+    planned: "v1.0.0"
 ---
 ```
 
-The body is a single call of the `placeholder` shortcode (`website/layouts/_shortcodes/placeholder.html`), which renders the notice and links to the closest existing pages. A placeholder for `docs/operations/<page>.md` lives at `website/content/docs/operations/<page>.md`. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v0.3.0"` under `placeholder` makes the notice say
+The body is a single call of the `placeholder` shortcode (`website/layouts/_shortcodes/placeholder.html`), which renders the notice and links to the closest existing pages. A placeholder for `docs/operations/<page>.md` lives at `website/content/docs/operations/<page>.md`. The tracking value is never rendered; it is a lowercase topic slug (`operations-manual`) or a GitHub issue reference, which must be quoted (`"#123"`; an unquoted `#` starts a YAML comment). An optional `planned: "v1.0.0"` under `placeholder` makes the notice say
 that the page is planned for that release; without it the notice makes no promise. When the real page is
 added to `docs/`, the placeholder must be deleted in the same change: `website/scripts/check-placeholders.py` fails otherwise,
 so two pages for one URL cannot exist. In production a placeholder carries the robots meta `noindex, follow` and is not listed in the sitemap, so search engines do not index the notice but follow its links. The real page is indexed and listed when it replaces the placeholder (`check-indexing.py` and `check-seo.py` check both).

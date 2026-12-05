@@ -34,7 +34,7 @@ Myriarch closes that gap and keeps operators in control:
 - **Git sets the frame, the UI operates within it.** Blueprints, fleets, rollout policies and the allowed collector
   versions live in a Git repository. The UI chooses within that frame (for example, a target version from the allowed
   range) and never edits the declared state.
-- **Everything is audited.** Every operator action, API call and rollout step is recorded.
+- **Changes are audited.** Every state-changing action of operators and API clients is recorded in the audit log, and so are the creation, pause, rollback and end of every rollout.
 - **Changes roll out in waves.** Canary groups, percentage steps, approvals, health gates, failure thresholds,
   pause, abort, rollback and maintenance windows in the local time zone of each site.
 
@@ -44,21 +44,21 @@ Myriarch closes that gap and keeps operators in control:
 - **Version awareness:** new upstream releases are detected, breaking changes are extracted, outdated collectors are flagged.
 - **Controlled updates:** configuration and version rollouts in waves, with approvals, health gates, pause and rollback.
 - **Blueprints:** layered, parameterized configurations, rendered on the server into one configuration per collector.
-- **Exchangeable executors:** the host agent `myriarch-updater`, a webhook or an AWX call updates the collector binary.
+- **Exchangeable executors:** the host agent `myriarch-updater`, a webhook, an AWX call or (experimental) a pull request in the deployment repository (`gitops-pr`) updates the collector.
 - **GitOps:** `myrctl validate` and `myrctl render` check pull requests in CI.
 - **Operations:** OIDC single sign-on, roles, API tokens, an audit log and several replicas on PostgreSQL.
 
 ## Status
 
-Myriarch is **alpha**. Release candidates (`vX.Y.Z-rc.N`) are published as GitHub pre-releases; all releases are on the
+Myriarch is **alpha**; the current release line is 0.3.x. Release candidates (`vX.Y.Z-rc.N`) are published as GitHub pre-releases; all releases are on the
 [releases page](https://github.com/myriarch/myriarch/releases). Interfaces, configuration and the GitOps format
 (`myriarch.dev/v1alpha1`) can still change. Every release, release candidates included, is signed keyless and carries build
 provenance; [verify it](docs/security/verify-releases.md) before you run it.
 
 The support level of each component (the server and the web UI are alpha; the server chart, Linux hosts and the container mode are beta; Windows
-hosts and the collector chart are experimental) and the tested platforms are in
+hosts, the collector chart and the `gitops-pr` executor are experimental) and the tested platforms are in
 [Support levels and tested platforms](docs/operations/tested-platforms.md).
-If you run v0.1.0, read the [upgrade notes for v0.2.0](docs/operations/upgrade-to-v0-2-0.md) first. Plans are in
+Upgrades are described in [Upgrade myriarch](docs/operations/upgrade.md). Plans are in
 [ROADMAP.md](ROADMAP.md).
 
 ## Quickstart
@@ -181,8 +181,8 @@ Contributions are welcome: bug reports, documentation, tests and code. Start wit
 
 The source code is licensed under the Apache License 2.0 ([LICENSE](LICENSE)). The Markdown documentation and the brand artwork
 are licensed under CC-BY-4.0. GOVERNANCE.md and CONTRIBUTOR_LADDER.md (adapted from an Apache-2.0 template), the GitOps
-template in `gitops-template/` and code snippets inside the documentation are Apache-2.0. The repository follows the [REUSE specification](https://reuse.software/spec-3.3/)
-([REUSE.toml](REUSE.toml)), and the notices of the third-party software in the binaries are in
+template in `gitops-template/`, the agent skill in `plugins/` and code snippets inside the documentation are Apache-2.0;
+third-party test fixtures keep their upstream license (see [REUSE.toml](REUSE.toml)). The repository follows the [REUSE specification](https://reuse.software/spec-3.3/), and the notices of the third-party software in the binaries are in
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
 
 ## Trademarks

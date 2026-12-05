@@ -20,8 +20,7 @@ option fits better.
 
 The server is one binary that needs PostgreSQL. To try it on your machine, follow [Local development](../getting-started/local-dev.md)
 or [Docker Compose](../getting-started/docker-compose.md); both run the server in development mode with well-known logins, which is
-not a production setup. For a real installation use [Install with Helm](../operations/install-helm.md) (the chart is beta from
-v0.2.0) and go through the [production checklist](../operations/production-checklist.md).
+not a production setup. For a real installation use [Install with Helm](../operations/install-helm.md) (the chart is beta) and go through the [production checklist](../operations/production-checklist.md).
 
 ## 2. Start a GitOps repository
 

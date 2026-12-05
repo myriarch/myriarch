@@ -19,21 +19,21 @@ myriarch manages.
 
 There are three ways to install a host:
 
-- **The dialog "Add host"** (*from v0.2.0*, web UI): the web UI renders the one command for each platform. [This is the quick
+- **The dialog "Add host"** (web UI): the web UI renders the one command for each platform. [This is the quick
   way](#the-quick-way-the-dialog-add-host).
-- **One command** (*from v0.2.0*, Linux and Windows): the server renders a command, you paste it into a root shell on the
+- **One command** (Linux and Windows): the server renders a command, you paste it into a root shell on the
   host (an elevated Windows PowerShell on Windows), and the host comes up healthy in the right fleet. The server tells the
   installer which version its fleet targets, and the installer verifies everything it runs. [This is the way to
   start](#one-command-install-a-linux-host-from-the-server), and [this is the Windows version](#one-command-install-a-windows-host-from-the-server).
 - **The manual, verified path**: you collect the inputs, download and verify the installer yourself and run it with explicit
   options. It stays supported, for sites that cannot accept the trust of the first command (see below), for hosts without access
-  to the server and for the installers of v0.1.0. The rest of this page describes it.
+  to the server. The rest of this page describes it.
 
 Enrolling the hosts is step 6 of [Manage many OpenTelemetry Collectors with OpAMP and Git](manage-many-collectors.md), the path from an empty repository to the first rollout.
 
 ## The quick way: the dialog "Add host"
 
-*Available from v0.2.0.* If your server runs a release of myriarch, the web UI gives you one ready command for each platform, and you do
+If your server runs a release of myriarch, the web UI gives you one ready command for each platform, and you do
 not need steps 1 to 5 by hand. Open *Agents*, button *Add host* (or *Settings*, tab *Tokens*, section *Enrollment tokens*, button
 *Add host*, or *Add host with this token* in the dialog that shows a new token), and then:
 
@@ -71,7 +71,7 @@ The dialog explains what it cannot do:
 
 ## One command: install a Linux host from the server
 
-*Available from v0.2.0 (Linux, amd64 and arm64). For Windows see [below](#one-command-install-a-windows-host-from-the-server).* A fresh Linux host gets the collector, the
+*Linux, amd64 and arm64. For Windows see [below](#one-command-install-a-windows-host-from-the-server).* A fresh Linux host gets the collector, the
 supervisor and, when the fleet uses the updater, the `myriarch-updater` with one command. The server knows what the fleet
 targets, so you name neither a version nor an endpoint.
 
@@ -156,7 +156,7 @@ release; the manual path below uses explicit versions.
 
 ## One command: install a Windows host from the server
 
-*Available from v0.2.0 (Windows on amd64; the upstream project publishes the supervisor for amd64 only).* A fresh Windows host gets
+*Windows on amd64; the upstream project publishes the supervisor for amd64 only.* A fresh Windows host gets
 the collector, the supervisor and, when the fleet uses the updater, the `myriarch-updater` with one command, and neither the
 execution policy of the machine nor a missing verifier stops it. The server knows what the fleet targets, so you name neither a
 version nor an endpoint. Everything that applies to the Linux command applies here: the server renders the command, the token never
@@ -253,8 +253,7 @@ use the command; the installer there also takes `-Server` when you run it from a
 The steps below are the manual path. They stay supported for sites that cannot accept the trust on first use of the pinned hash, and
 for hosts that the dialog cannot serve.
 
-The manual path describes the installers of the latest release; what they do differently from the installers of v0.1.0 is
-marked *from v0.2.0* (they check the host before they change anything, see [When the installer stops](#when-the-installer-stops), and on Linux
+The installers check the host before they change anything (see [When the installer stops](#when-the-installer-stops)), and on Linux
 the collector version has a default; on Windows the collector version stays required without the server). Steps 1 to 3 are the same on both systems: [create an enrollment token](#1-create-an-enrollment-token), [download and verify the
 installer](#2-download-and-verify-the-installer) and
 [choose how the host verifies downloads](#3-choose-how-the-host-verifies-downloads). Step 4 [installs on
@@ -268,13 +267,13 @@ result](#6-check-the-result).
 | OpAMP endpoint | `--opamp-endpoint` | `-OpampEndpoint` | `wss://<server>/v1/opamp`, the address under which the host reaches `myriarchd`. *Settings*, tab *System*, shows it as "OpAMP endpoint". A plain `ws://` or `http://` endpoint needs `--insecure` and is for labs only |
 | Enrollment token | `--token-file` | `-TokenFile` | [Step 1](#1-create-an-enrollment-token). `--token` and `-Token` exist too, but an argument shows up in the process list |
 | Site type and ID | `--site-type`, `--site-id` | `-SiteType`, `-SiteId` | You choose them; the selectors of your fleets match on them (below) |
-| **Collector version** | `--collector-version` | `-CollectorVersion` | Without `v`: the version of `otelcol-contrib` to install, for example `0.162.0` (below). **Required** on Windows; `install-linux.sh` of v0.2.0 installs the version its release was tested with when you leave it out, and `latest` asks GitHub for the newest |
-| Installer release | none | none | The myriarch release whose archive you unpack, for example `0.2.1` ([step 2](#2-download-and-verify-the-installer)) |
+| **Collector version** | `--collector-version` | `-CollectorVersion` | Without `v`: the version of `otelcol-contrib` to install, for example `0.162.0` (below). **Required** on Windows; `install-linux.sh` installs the version its release was tested with when you leave it out, and `latest` asks GitHub for the newest |
+| Installer release | none | none | The myriarch release whose archive you unpack, for example `0.3.0` ([step 2](#2-download-and-verify-the-installer)) |
 | Sigstore verifier | `--verifier` (or `--with-updater` with `--updater-sha256`) | `-Verifier` (or `-WithUpdater` with `-UpdaterSha256`) | [Step 3](#3-choose-how-the-host-verifies-downloads) |
 | Updater (optional) | `--with-updater`, `--updater-url` and a hash source | `-WithUpdater`, `-UpdaterUrl` and a hash source | [Step 3](#3-choose-how-the-host-verifies-downloads) and the commands of step 4 or 5 |
 | Sigstore trusted root (optional) | `--trusted-root` | `-TrustedRoot` | Only for a host that cannot reach the Sigstore TUF repository (below): a `trusted_root.json` that you fetched on a connected machine |
 
-**Which collector version?** On the manual path the installer does not ask the server, so you name the version (on Linux, from v0.2.0, leaving it out installs the tested default, which is rarely the target of your fleet). Install the **target version
+**Which collector version?** On the manual path the installer does not ask the server, so you name the version (on Linux, leaving it out installs the tested default, which is rarely the target of your fleet). Install the **target version
 of the fleet** that the host should join: the page *Fleets* shows it (column *Target version*). It comes from
 `spec.collector.version` in the fleet file of your GitOps repository, unless an operator chose another version in the UI
 within the frame that Git sets ([Fleets](../concepts/fleets.md#the-effective-target)). Two cases need another answer:
@@ -321,9 +320,7 @@ optional expiry date. The secret is shown **once**. Labels are *server labels*: 
 with the token, and a host cannot claim them for itself. Use them for decisions that matter, such as `update-via=awx`, and the
 self-reported `site.*` attributes only for coarse selection of fleets.
 
-The dialog that shows the secret of v0.1.0 also shows an install example. It leaves out the collector version and the Sigstore
-verifier, so the installer stops with `option_missing`, and the Windows example starts the script directly, which the default
-execution policy refuses: take the complete commands from this page. From v0.2.0 the dialog has no example. It has the button *Add host
+The dialog that shows the secret has no install example. It has the button *Add host
 with this token*, which opens [the dialog "Add host"](#the-quick-way-the-dialog-add-host) with the new token; the command it renders is the one under
 [One command](#one-command-install-a-linux-host-from-the-server).
 
@@ -363,7 +360,7 @@ On a host that cannot reach the Sigstore TUF repository, add `--trusted-root tru
 `/usr/local/bin/cosign`; a `cosign` in a home directory is not:
 
 ```bash
-VERSION=0.2.1                  # the myriarch release, without the "v"; the newest one is on https://github.com/myriarch/myriarch/releases
+VERSION=0.3.0                  # the myriarch release, without the "v"; the newest one is on https://github.com/myriarch/myriarch/releases
 ARCH=amd64                     # or arm64 (uname -m: x86_64 or aarch64)
 BASE="https://github.com/myriarch/myriarch/releases/download/v${VERSION}"
 SETUP=/root/myriarch-setup
@@ -392,7 +389,7 @@ the first failure too: a `throw` ends the whole block, so a failed check is neve
 that runs a pasted text line by line:
 
 ```powershell
-$Version = '0.2.1'       # the myriarch release, without the "v"; the newest one is on https://github.com/myriarch/myriarch/releases
+$Version = '0.3.0'       # the myriarch release, without the "v"; the newest one is on https://github.com/myriarch/myriarch/releases
 $Arch    = 'amd64'
 $Base    = "https://github.com/myriarch/myriarch/releases/download/v$Version"
 $Zip     = "myriarch-updater_${Version}_windows_${Arch}.zip"
@@ -530,7 +527,7 @@ putting the token into the command history (a prompt reads every line that follo
 Read-Host 'Enrollment token' | Set-Content -Path "$Setup\enrollment-token.txt" -NoNewline
 ```
 
-*From v0.2.0* the installer also has the server mode of [the command of the server](#one-command-install-a-windows-host-from-the-server):
+The installer also has the server mode of [the command of the server](#one-command-install-a-windows-host-from-the-server):
 `-Server https://fleet.example.com` in place of `-OpampEndpoint`, `-CollectorVersion`, `-Verifier`, `-WithUpdater` and the `-Updater*`
 options. The installer then asks the server for the plan (`-Fleet` names the fleet that you expect, `-PlanWait` the seconds to wait
 while the server prepares the artifacts), takes collector and supervisor from the server and verifies them with the
@@ -556,7 +553,7 @@ Remove-Item "$Setup\enrollment-token.txt"
 
 **Why this start.** A Windows client runs scripts under the execution policy `Restricted`, which refuses every script, and
 Windows Server under `RemoteSigned`, which refuses a script that still carries the Mark of the Web. The Windows files of
-v0.1.0, v0.2.0 and v0.2.1 are not Authenticode-signed. Do not change the policy of the machine to get past this:
+v0.1.0, v0.2.0, v0.2.1 and v0.3.0 are not Authenticode-signed. Do not change the policy of the machine to get past this:
 
 - `-ExecutionPolicy RemoteSigned` on the command line sets the policy for this one PowerShell process (scope *Process*), and it
   is gone when the process ends. `RemoteSigned` runs a script that is local and unblocked and still refuses one that carries the
@@ -567,10 +564,10 @@ v0.1.0, v0.2.0 and v0.2.1 are not Authenticode-signed. Do not change the policy 
   which stays after the installation and weakens the host for everyone.
 - A policy set by Group Policy wins over the parameter. `Get-ExecutionPolicy -List` shows it: a value other than `Undefined`
   for `MachinePolicy` or `UserPolicy` decides. If it forbids the script (`Restricted`, or `AllSigned`, which also refuses the
-  unsigned files of v0.1.0, v0.2.0 and v0.2.1), the installer cannot start; ask the owner of the policy for an exception.
+  unsigned files of v0.1.0, v0.2.0, v0.2.1 and v0.3.0), the installer cannot start; ask the owner of the policy for an exception.
 - Under App Control for Business with script enforcement an unsigned script runs in Constrained Language Mode and
   `install-windows.ps1` fails. Allow it by its hash, after you verified the archive. The execution policy does not change
-  this. From v0.2.0 the installer recognizes the mode first and stops with `language_mode_unsupported`
+  this. The installer recognizes the mode first and stops with `language_mode_unsupported`
   ([When the installer stops](#when-the-installer-stops)).
 
 **The options.** The trust model is the same as on Linux: `-VerifySignatures`, `-Verifier`, `-Insecure`,
@@ -616,7 +613,7 @@ to another credential".
 
 | Code or symptom | Cause | What to do |
 |---|---|---|
-| `option_missing` | A required option is absent, and the message names it: the site type, the site ID, the **collector version** on Windows without `-Server` (`-CollectorVersion`; `install-linux.sh` of v0.2.0 has a default), the OpAMP endpoint on Linux without `--server`, the token (`--token-file`, `-TokenFile`) or, with `--with-updater`, `--updater-url`. A missing or malformed endpoint ends with `option_invalid`. | Add the option. The collector version is the input that is forgotten most often, because the install example of the token dialog of v0.1.0 leaves it out; see [What you need](#what-you-need). |
+| `option_missing` | A required option is absent, and the message names it: the site type, the site ID, the **collector version** on Windows without `-Server` (`-CollectorVersion`; `install-linux.sh` has a default), the OpAMP endpoint on Linux without `--server`, the token (`--token-file`, `-TokenFile`) or, with `--with-updater`, `--updater-url`. A missing or malformed endpoint ends with `option_invalid`. | Add the option. The collector version is the input that is forgotten most often. See [What you need](#what-you-need). |
 | `usage_error` (Linux) | An option is unknown or has no value, for example `--verifier ""` when a command substitution such as `$(command -v cosign)` expands to nothing because the host has no `cosign`. | Check the names and the values of the options (`./deploy/scripts/install-linux.sh --help` lists them). On Windows PowerShell rejects an unknown or valueless parameter itself, without a `[code]`. |
 | `updater_hash_source_missing` | `--with-updater` without `--updater-checksums-url` or `--updater-sha256`. | Add one of them ([step 3](#3-choose-how-the-host-verifies-downloads)). |
 | `sigstore_verifier_missing` | The installer found no Sigstore verifier: no `cosign` it may use, no installed updater and no updater verified by `--updater-sha256`. On Linux the `PATH` of root may not contain `cosign`. On Windows a `cosign.exe` in a folder that unprivileged accounts can write is ignored, with a warning. | Choose a verifier as in [step 3](#3-choose-how-the-host-verifies-downloads): pass `--verifier` or `-Verifier` with the full path of a `cosign` that only root (the administrators) can replace, or of the `myriarch-updater` of the verified archive, or add the updater with its SHA-256. |
@@ -626,9 +623,9 @@ to another credential".
 | `template_missing` | The script runs outside the unpacked archive, so the directory `deploy` with the templates is not next to it. | Run the script from `deploy/scripts/` of the unpacked archive, or pass the `deploy` directory of the archive with `--templates-dir` (`-TemplatesDir`). |
 | PowerShell refuses the script (no `[code]`): "running scripts is disabled on this system" or "is not digitally signed" | The execution policy forbids the script (`Restricted`), or the file still carries the Mark of the Web (`RemoteSigned`). | Start the installer as in [step 5](#5-install-on-windows) and run `Unblock-File` after the checks. If Group Policy sets the policy, see the notes of step 5. |
 | `language_mode_unsupported` (Windows, from v0.2.0), or the PowerShell error "Cannot invoke method. Method invocation is supported only on core types in this language mode" with the installer of v0.1.0 | PowerShell runs the script in Constrained Language Mode (or another mode below `FullLanguage`). App Control for Business with script enforcement does this to a script that no rule allows, and the unsigned installer of a release is such a script. It is the first check of the installer, and nothing was changed. The message names the file. | Allow `install-windows.ps1` with a hash rule that you create from the copy you verified in [step 2](#2-download-and-verify-the-installer), one rule per release (the hash that App Control uses for a script is not the SHA-256 in `checksums.txt`), or ask the owner of the policy for an exception. `-ExecutionPolicy RemoteSigned` does not change the mode. See [Language mode and App Control](../../deploy/windows/README.md#language-mode-and-app-control). |
-| `execution_policy_blocked` (Windows command, from v0.2.0) | Group Policy sets the execution policy of the scope `MachinePolicy` or `UserPolicy` to `AllSigned` or `Restricted`. It takes precedence over `-ExecutionPolicy`, so the unsigned installer cannot run. The command stops before it downloads anything and does not work around the policy. | `Get-ExecutionPolicy -List` shows the policy. Ask its owner for an exception for this host, or install the host on another way that the policy allows. |
-| `installer_failed` (Windows command, from v0.2.0) | The installer that the command started ended with a non-zero exit code. Its own message, with its code, is the line above. | Act on that message. |
-| `plan_failed`, `plan_invalid`, `plan_rejected`, `plan_unavailable` (from v0.2.0) | The server mode of the installer (`--server`, `-Server`; [Linux](#one-command-install-a-linux-host-from-the-server), [Windows](#one-command-install-a-windows-host-from-the-server)) did not get a usable plan. | [Installing a host from the server](../operations/troubleshooting.md#installing-a-host-from-the-server) has the cause and the next step of each code. |
+| `execution_policy_blocked` (Windows command) | Group Policy sets the execution policy of the scope `MachinePolicy` or `UserPolicy` to `AllSigned` or `Restricted`. It takes precedence over `-ExecutionPolicy`, so the unsigned installer cannot run. The command stops before it downloads anything and does not work around the policy. | `Get-ExecutionPolicy -List` shows the policy. Ask its owner for an exception for this host, or install the host on another way that the policy allows. |
+| `installer_failed` (Windows command) | The installer that the command started ended with a non-zero exit code. Its own message, with its code, is the line above. | Act on that message. |
+| `plan_failed`, `plan_invalid`, `plan_rejected`, `plan_unavailable` | The server mode of the installer (`--server`, `-Server`; [Linux](#one-command-install-a-linux-host-from-the-server), [Windows](#one-command-install-a-windows-host-from-the-server)) did not get a usable plan. | [Installing a host from the server](../operations/troubleshooting.md#installing-a-host-from-the-server) has the cause and the next step of each code. |
 | `privilege_required` | The installer does not run as root or Administrator. | Use a root shell (`sudo -i`), or an elevated Windows PowerShell. |
 | `unsupported_platform` | The installer supports amd64 and arm64 and nothing else. On Linux `uname -m` reports another CPU (`unsupported architecture: <value>`), or the system is not Linux (`only Linux is supported`). On Windows the processor architecture is neither AMD64 nor ARM64, or the installer would use arm64 (an ARM64 host without `-Arch amd64`, or `-Arch arm64`), and it stops because upstream publishes the supervisor for Windows amd64 only (`on ARM64 install with -Arch amd64`). | On Windows ARM64 add `-Arch amd64` ([What you need](#what-you-need)). The installer of v0.1.0 stopped only at the supervisor step: it had stopped the service and put the ARM64 collector into `C:\Program Files\Myriarch\collector\versions\<version>`, and the next run keeps a collector of the same version that it finds there, so delete that folder first if the host should run the amd64 collector. From v0.2.0 the installer stops as soon as it knows the architecture, before it stops a service, downloads or writes anything, and leaves nothing behind. On Linux there is no build for another CPU; `--arch amd64` or `--arch arm64` only replaces the detection and fits a machine that runs binaries of that architecture. |
 | `tool_missing` | A tool is absent. The message names it. | Install it ([What you need](#what-you-need)). |
@@ -636,15 +633,15 @@ to another credential".
 | `sigstore_verification_failed` or `checksum_mismatch` | The file is not the one that was signed: modified, from another release, or a bundle that does not belong to it. For `sigstore_verification_failed` there is a second cause: the verifier could not fetch the Sigstore trusted root, because the host cannot reach the Sigstore TUF repository (`tuf-repo-cdn.sigstore.dev`), for example behind a proxy or a firewall. The Windows message ends with the output of the verifier; the Linux message carries no detail, because the installer discards that output. | Do not retry with `--insecure`. To tell the causes apart, run `./myriarch-updater fetch-trusted-root --out trusted_root.json` (Windows: `.\myriarch-updater.exe`) in the unpacked archive: if it fails, the host cannot reach the repository, and if it succeeds, pass that file with `--trusted-root` (`-TrustedRoot`) to verify without the repository. Otherwise download the file again from the release and check the version; a mirror must carry `checksums.txt` and the bundles unchanged. |
 | `conflicting_install` (from v0.2.0) | An installation of the upstream project is present. The installer stops before it creates a work directory, downloads a file, stops a service or writes anything, and it removes nothing; the message names what it found and the next step. On Windows that is a service `opampsupervisor` (supervisor MSI) or `otelcol-contrib` (contrib MSI), in any state. On Linux it is the unit `otelcol-contrib.service` or `opampsupervisor.service` of a deb or rpm package, active or enabled; a package whose units neither run nor are enabled does not stop the installer. Each of them is a second collector next to the one that myriarch manages. | Remove the package, then run the installer again. Linux: `systemctl disable --now <the units of the message>`, then find the package with `dpkg -S` or `rpm -qf` on the path that `systemctl cat <unit>` prints, and remove it with your package manager. Windows: uninstall the MSI (*Settings*, *Apps*, or `msiexec /x` with the MSI file); a service that you created yourself under one of the names goes with `sc.exe delete <name>`. |
 | `supervisor_missing` (from v0.2.0) | When the installation step of the supervisor is over, the file is not where the service expects it. Linux: `/opt/myriarch/supervisor/opampsupervisor` does not exist, is no regular file (a directory, for example) or is not executable. Windows: `C:\Program Files\Myriarch\supervisor\opampsupervisor.exe` does not exist, is not the file whose SHA-256 the installer verified, or is no regular file (a directory or a link). On Windows the code also replaces `service_not_running` when the service did not start because the file of its binPath is gone. The message names the path. A file that is gone, changed or not executable is usually the work of a security tool that removed, quarantined or changed the unsigned binary after the copy; on Linux a file system mounted with `noexec` gives the same result. A directory or a link at the path (the message says "is not a regular file") was put there by someone or something else, and the installer replaces a file and removes neither. | **A file that is gone, changed or not executable.** Windows: look at the protection history (quarantine) of the antivirus or endpoint protection for `opampsupervisor.exe` (Microsoft Defender: *Windows Security*, *Protection history*, or `Get-MpThreatDetection`), allow the folder `C:\Program Files\Myriarch\supervisor`, and run the installer again; it downloads and verifies the file again. Linux: look for a cleanup or security tool that removed or changed the file, check the mount with `findmnt -T /opt/myriarch/supervisor` for `noexec`, then run the installer again. **A directory or a link.** A new run stops at the same item, on Windows before it downloads anything: look at what it is, remove it yourself, then run the installer again. |
-| `Get-Service` lists `opampsupervisor` or `otelcol-contrib`, and `otelcol-supervisor` is missing, or `C:\Program Files\Myriarch\supervisor\opampsupervisor.exe` does not exist | A collector or supervisor was installed from an MSI of the upstream project. The supervisor MSI installs a service `opampsupervisor` with manual start in its own folder, and the contrib MSI installs `otelcol-contrib`, which starts at once. myriarch manages neither: the installer creates the service `otelcol-supervisor` with the supervisor in `C:\Program Files\Myriarch\supervisor\`. The installer of v0.1.0 does not look for the upstream services and does not remove them; from v0.2.0 it stops with `conflicting_install` (above). | If `otelcol-supervisor` is missing, the installer stopped earlier: read its last `ERROR [<code>]` line and use this table. Remove the upstream MSI (*Settings*, *Apps*, or `msiexec /x`), then run the installer again. |
-| `systemctl status otelcol-contrib` shows a running service (Linux) | The contrib deb or rpm package of the upstream project started a collector of its own, next to the one that myriarch manages. The installer of v0.1.0 does not notice it; from v0.2.0 an active or enabled unit stops the installer with `conflicting_install` (above). | Remove the package with your package manager. |
+| `Get-Service` lists `opampsupervisor` or `otelcol-contrib`, and `otelcol-supervisor` is missing, or `C:\Program Files\Myriarch\supervisor\opampsupervisor.exe` does not exist | A collector or supervisor was installed from an MSI of the upstream project. The supervisor MSI installs a service `opampsupervisor` with manual start in its own folder, and the contrib MSI installs `otelcol-contrib`, which starts at once. myriarch manages neither: the installer creates the service `otelcol-supervisor` with the supervisor in `C:\Program Files\Myriarch\supervisor\`. The installer stops with `conflicting_install` (above). | If `otelcol-supervisor` is missing, the installer stopped earlier: read its last `ERROR [<code>]` line and use this table. Remove the upstream MSI (*Settings*, *Apps*, or `msiexec /x`), then run the installer again. |
+| `systemctl status otelcol-contrib` shows a running service (Linux) | The contrib deb or rpm package of the upstream project started a collector of its own, next to the one that myriarch manages. An active or enabled unit stops the installer with `conflicting_install` (above). | Remove the package with your package manager. |
 | `service_not_running` | The supervisor service stopped after the start. A warning on Linux, an error on Windows. From v0.2.0 the Windows installer first checks the file of the service's binPath and reports `supervisor_missing` when it is gone (above). | Read the log: `journalctl -u otelcol-supervisor -n 50`, or the Event Viewer (Windows Logs, Application) and `C:\ProgramData\Myriarch\supervisor\agent.log`. |
 
 ## What the installers verify
 
 The details behind the options of the steps above:
 
-- **Before they change anything** (from v0.2.0) the installers look at the host and stop with a code if it is not fit for the
+- **Before they change anything** the installers look at the host and stop with a code if it is not fit for the
   installation: `language_mode_unsupported` (Windows, PowerShell below `FullLanguage`), `unsupported_platform` (Windows on
   ARM64 without `-Arch amd64`) and `conflicting_install` (a package of the upstream project). When the installation step of
   the supervisor is over, they check that the file is there (`supervisor_missing`). None of these removes anything; the
