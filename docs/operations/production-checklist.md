@@ -50,8 +50,8 @@ Compose and Helm: the default is deny. You write the `roleMapping` when you enab
 
 Why: a secret in the configuration file, an environment variable or a world-readable file ends up in backups, process listings and
 logs. The server reads secrets from the `*File` settings and warns about files that others can read.
-Check: `find /etc/myriarch/secrets -type f ! -perm 0400` prints nothing, and `myriarchd config validate --config myriarchd.yaml`
-shows no warning about secret files.
+Check: `find secrets -type f ! -perm 0400` in the directory of the Compose files prints nothing, and `myriarchd config validate
+--config myriarchd.yaml` shows no warning about secret files.
 Compose: yes, mode `0400`. Helm: Kubernetes Secrets mounted with mode `0440`, readable by the pod group only.
 
 ### 6. Expose only the ports that are needed
@@ -59,8 +59,8 @@ Compose: yes, mode `0400`. Helm: Kubernetes Secrets mounted with mode `0440`, re
 Why: `/metrics` has no authentication, and the plain HTTP port must be reachable only from the proxy that terminates TLS.
 Check: from a host outside the trusted network, `curl -m 5 http://myriarch.example.com:9090/metrics` and a connection to the
 database port fail.
-Compose: the database and the metrics port are not published. Helm: the NetworkPolicy admits the Gateway and your Prometheus only
-(`networkPolicy.metrics.from`).
+Compose: the database and the metrics port are not published. Helm: the NetworkPolicy of the production profile admits the namespace
+of the Gateway on the plain port only, and nobody on the metrics port until you set `networkPolicy.metrics.from` to your Prometheus.
 
 ### 7. Set `server.trustedProxies`
 
