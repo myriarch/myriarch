@@ -357,7 +357,7 @@ decision, an override or a row here:
 | GHSA-238p-pmpm-9mq7 | katex 0.16.47 under `markdownlint-cli2 > markdownlint > micromark-extension-math` | There is no override; see below |
 
 KaTeX has no override. The copy that the site serves is bundled into the Mermaid files that the site ships (`mermaid.esm.min.mjs` and
-`chunks/mermaid.esm.min/**`), not taken from `node_modules`: Mermaid 12.2.0 bundles KaTeX 0.18.11, which has the fix (0.18.2), while
+`chunks/mermaid.esm.min/**`), not taken from `node_modules`: Mermaid 12.3.0 bundles KaTeX 0.18.11, which has the fix (0.18.2), while
 Mermaid 11.17.2 and 12.1.0 bundled 0.16.47. After a Mermaid update, read the bundled version in `chunks/mermaid.esm.min/katex-*.mjs`.
 The finding that remains is the copy under markdownlint, which accepts only a KaTeX range below 0.18 (micromark-extension-math 3.1.0
 has no newer release). markdownlint loads it but parses Markdown without rendering math, and nothing of it is shipped; an override
