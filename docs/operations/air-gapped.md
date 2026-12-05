@@ -40,8 +40,9 @@ download fail. Production requires `https` for `artifacts.sourceBaseUrl`.
 | `artifacts.agentBaseUrls` | empty | Base URLs from which updaters download the packages, matched by the OpAMP endpoint of each updater. Without a match they download from `server.publicUrl`. |
 
 The credentials of `sourceAuth` go only to the origin (scheme, host and port) of `sourceBaseUrl`, never to a redirect
-target on another host, so a blob store behind the mirror must allow anonymous reads. Hosts and collectors never talk to the
-mirror: they get the verified files from `myriarchd`
+target on another host, so a blob store behind the mirror must allow anonymous reads. Updaters and hosts installed from the
+server (`--server`) never talk to the mirror: they get the verified files from `myriarchd`. A host installed on the manual path
+downloads from the mirror itself (`--release-base-url`) and does not get these credentials
 ([Architecture](../architecture.md#artifact-cache-and-mirror-layout), [Updater protocol](../design/updater-protocol.md)).
 The [mirror toolkit](../../contrib/enterprise-mirror/README.md) has scripts that publish and verify a mirror.
 
@@ -94,11 +95,12 @@ The release tracker polls the GitHub API for new collector releases and their ch
 versions exist. For GitHub Enterprise set `releases.githubApiUrl: https://ghe.example.com/api/v3` and
 `releases.rawBaseUrl: https://ghe.example.com/raw`; production requires `https` for both.
 
-The tracker has no offline mode. `releases.enabled: false` stops the polling, and then no new release becomes known: a
-version that the server never saw is `unknown_version` for the version choice in the UI and for the install plan, and the
-server warns when `install.enabled` is on at the same time ([Version selection](../design/version-selection.md)). A server
-without access to the GitHub API therefore needs an API and a raw host of its own that answer like GitHub, or it keeps
-working with the releases it already knows. `releases.fixtureDir` reads recorded files and is meant for tests, not for
+The tracker has no offline mode. Without it (`releases.enabled: false`, or no access to the GitHub API) no new release becomes
+known. Version rollouts do not need it: the target version that Git sets for a fleet, and in the UI a version that
+`spec.update.selection.versions` lists, are fetched from the mirror. The install plan for hosts installed from the server names
+only tracked releases (`unknown_version` otherwise), and the server warns when `install.enabled` is on while `releases.enabled`
+is off ([Version selection](../design/version-selection.md)). For new releases there, the server needs an API and a raw host of
+its own that answer like GitHub. `releases.fixtureDir` reads recorded files and is meant for tests, not for
 production.
 
 ## Outbound connections

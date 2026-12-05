@@ -83,7 +83,8 @@ the same rules for the release `myriarch` in the namespace `myriarch` with two r
 
 The server logs with `log/slog` to standard error. The format is JSON by default (`telemetry.logFormat`: `json` or `text`)
 and the level is `info` (`telemetry.logLevel`: `debug`, `info`, `warn` or `error`). Each line has `time`, `level` and `msg`
-(English) plus attributes. Every line carries `replica`. The access log line `http request` has `method`, `path`, `route`,
+(English) plus attributes. Lines of the server components carry `replica`. The API error lines `request failed`, `service unavailable` and
+`internal error` do not; find them by `request_id`. The access log line `http request` has `method`, `path`, `route`,
 `status`, `bytes`, `duration_ms`, `remote`, `request_id` and, for an authenticated caller, `principal`; the `request_id` is
 also the response header `X-Request-Id`. Lines about agents carry `agent_id` and lines about rollouts `rollout_id`.
 `/healthz` and `/readyz` are logged at `debug`, or at `warn` when they answer with 5xx.

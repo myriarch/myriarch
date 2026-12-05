@@ -26,10 +26,13 @@ Treat a database backup like a credential store:
   with 32 random bytes on first use. With `auth.downloadTokenSecretFile` set, the key is in that file and not in the database.
 - Tokens are stored as hashes: `api_tokens` and `enrollment_tokens` hold the SHA-256 of the token, and `sessions` the SHA-256 of the
   session cookie. A hash cannot be used to sign in or to enroll, but `sessions` also holds the CSRF token of each session.
+- `effective_configs` holds the effective configurations unredacted, as the collectors reported them (the API redacts them only
+  when it shows them). They can contain credentials that a collector expanded from its environment.
 - `users` and `audit_events` hold names and e-mail addresses of your operators.
 
 Store backups encrypted, limit who can read them, and keep them no longer than your policy for the audit log allows. If a backup is
-lost, rotate the download token secret and revoke tokens as you would after any exposure of the database.
+lost, rotate the download token secret and the credentials that your collector configurations expand, and revoke tokens as you
+would after any exposure of the database.
 
 ## Back up
 
@@ -60,12 +63,19 @@ Do not restore into a database that a server has written to since: the schema an
 The restored state is the state of the time of the backup. Hosts and collectors went on after that time, and the server learns
 what they did from their reports.
 
-- **Agents** reconnect by themselves and report their state again. They need no action.
+- **Agents** reconnect by themselves and report their state again if the enrollment token they use is in the backup or declared in
+  `opamp.enrollmentTokens`. Agents whose token was created after the backup are refused (401) until you install them again with a
+  new token.
+- **Tokens and users** are those of the backup. Revoke again the enrollment and API tokens revoked since the backup, disable again
+  the users disabled since, and replace a bootstrap sign-in token used since (delete its Secret and run `helm upgrade`). API tokens
+  created since are gone.
 - **Rollouts.** The rollout engine keeps its state in the database and nothing but caches between ticks, so it continues from the
   rows that it finds. Rollouts that are running, paused, waiting for approval or rolling back are processed again; finished ones
   are not (`internal/rollout/rollout.go`, `tick.go`). A rollout that was running at the time of the backup therefore continues from
   what the backup says, which can be behind what the hosts did. Open the page *Rollouts* and compare each active rollout with the
-  versions that its hosts report. Pause or abort one that does not match, and let the planner create a new one.
+  versions that its hosts report. Pause one that does not match and decide: resume it, or abort it. After an abort the planner does
+  not offer the same goal again to the agents whose targets were cancelled; only a new target in Git or a new choice in the UI
+  starts the next rollout ([Rollouts](../concepts/rollouts.md#when-do-rollouts-arise)).
 - **Package offers** (`package_offers`) come back as they were at the time of the backup. The server writes them when a version
   rollout dispatches to the updaters (`internal/executor/updaterexec`). Check them together with the rollouts: an offer that
   belongs to a rollout that is no longer wanted is a reason to abort that rollout.
