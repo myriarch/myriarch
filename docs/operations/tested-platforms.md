@@ -49,8 +49,7 @@ explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1 and v0.3.0 are not Authe
 
 ### Kubernetes
 
-The kind test installs both charts from the packaged archives on a kind cluster, checks the installation and runs the upgrade
-from the chart of the tag v0.1.0. It runs on two Kubernetes versions, whose node images are pinned in
+The kind test installs both charts on a kind cluster, checks the installation and installs the production profile of the server chart (`deploy/helm/myriarch/examples/production.yaml`) under the Pod Security level `restricted`. The job `charts` no longer upgrades from v0.1.0; the upgrade is tested by the job `upgrade`. The test runs on two Kubernetes versions, whose node images are pinned in
 [`hack/kind/versions.env`](../../hack/kind/versions.env):
 
 | Kubernetes | Node image pin | Test |

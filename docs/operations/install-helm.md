@@ -6,9 +6,9 @@ description: "Install the Myriarch server on Kubernetes with the Helm chart: ima
 
 This guide installs `myriarchd` on Kubernetes with the Helm chart `deploy/helm/myriarch`: two replicas, an external
 PostgreSQL database, a GitOps repository over HTTPS and access for agents through a Gateway API `HTTPRoute`. It builds up
-the values file step by step; the complete file is
-[`deploy/helm/myriarch/examples/install-guide.yaml`](../../deploy/helm/myriarch/examples/install-guide.yaml), and CI
-renders it with every change of the chart.
+the values file step by step; the complete production profile is
+[`deploy/helm/myriarch/examples/production.yaml`](../../deploy/helm/myriarch/examples/production.yaml). CI renders it with
+every change of the chart and installs it on kind.
 
 > **Support level.** The server chart is beta from v0.2.0; it was experimental in v0.1.0 ([ADR-0021](../adr/0021-publication-gates-and-v0-1-0-scope.md),
 > [Support levels and tested platforms](tested-platforms.md)). v0.1.0 installs the chart from a checkout of the repository at a release tag; from v0.2.0 the chart is also a signed OCI
@@ -254,11 +254,16 @@ three settings, because the server must trust the forwarded headers of the proxy
 Rendering fails with a message that names the value if one of them is missing. Two exceptions exist: `httpRoute` and
 `ingress` accept an empty `trustedProxies` only with `allowWithoutTrustedProxies: true` (the client address is then not
 evaluated), and the OpenShift Route adds the namespace of the router to the NetworkPolicy by itself. The agents then connect to
-`wss://fleet.example.com/v1/opamp`. The complete values file of this guide, with the sections from above, the route and
-a declared enrollment token (next section):
+`wss://fleet.example.com/v1/opamp`. The production profile of this guide, with the sections from above, the route, the
+push webhook ([below](#push-webhook)), a password for the bootstrap admin and a declared enrollment token (next section):
 
 ```yaml
-# deploy/helm/myriarch/examples/install-guide.yaml
+# deploy/helm/myriarch/examples/production.yaml
+replicaCount: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
 config:
   server:
     publicUrl: https://fleet.example.com
@@ -271,6 +276,12 @@ config:
     path: config
     auth:
       tokenFile: /etc/myriarchd/secrets/git-token
+    webhookSecretFile: /etc/myriarchd/secrets/gitops-webhook-secret
+
+bootstrapAdmin:
+  existingSecret: myriarch-bootstrap-admin
+  tokenKey: ""
+  passwordHashKey: password-hash
 
 httpRoute:
   enabled: true
@@ -295,14 +306,35 @@ enrollmentTokens:
       environment: production
 ```
 
-(The file in the repository carries comments. `fleet.example.com`, `git.example.com` and `192.0.2.0/24` are documentation
-placeholders.) The file's `tlsTerminatedAtGateway: true` confirms that the Gateway listener terminates TLS; the chart cannot
+(The file in the repository carries comments, including a commented block for single sign-on. `fleet.example.com`,
+`git.example.com` and `192.0.2.0/24` are documentation placeholders.) The profile expects the Secret `myriarch-bootstrap-admin`
+with the key `password-hash` (the bcrypt hash of the password, made with `myriarchd auth hash-password`) next to
+`myriarch-secrets`, which also holds `git-token` and `gitops-webhook-secret`; skip the lines for the webhook and the
+bootstrap password if you do not use them. The file's `tlsTerminatedAtGateway: true` confirms that the Gateway listener terminates TLS; the chart cannot
 check it. Find the pod addresses of your Gateway with `kubectl get pods -o wide` in its namespace and replace
 `192.0.2.0/24`. Check the file before you apply it (next sections), then:
 
 ```bash
 helm upgrade myriarch ./myriarch/deploy/helm/myriarch -n myriarch -f myriarch-values.yaml
 ```
+
+## Push webhook
+
+The server polls the repository every minute. A push webhook makes it fetch at once. Create a random secret, add it to
+`myriarch-secrets` under the key `gitops-webhook-secret` (the same way as the token above) and set
+`config.gitops.webhookSecretFile: /etc/myriarchd/secrets/gitops-webhook-secret`, as in the profile. Then add a webhook to the
+repository:
+
+- **URL:** `server.publicUrl` plus `/api/v1/gitops/webhook`, for example `https://fleet.example.com/api/v1/gitops/webhook`.
+- **Secret:** the value of `gitops-webhook-secret`.
+- **Events:** push events. The server accepts push events of the configured repository and branch, with the body as JSON or in
+  GitHub's default form encoding. Other deliveries are ignored or refused, and audited.
+- **GitLab CI:** the template of the GitOps repository has the job `notify-myriarchd`, which calls the URL after a push, see
+  [`gitops-template/README.md`](../../gitops-template/README.md).
+
+GitHub and GitLab access tokens expire. A new token needs no restart: the server reads the token file on every fetch. Update
+the key `git-token` of the Secret (the patch command above); the kubelet syncs the mounted file within about a minute, and the
+next fetch uses it.
 
 ## Enrollment tokens and collectors
 

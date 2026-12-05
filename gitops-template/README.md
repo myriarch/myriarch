@@ -11,7 +11,7 @@ the fleets, selectors, gateway endpoints and site IDs with your own; keep the st
 ## Layout
 
 ```text
-.gitlab-ci.yml                 pipeline: validate -> render -> notify-myriarchd (GitLab variant; GitHub follows later)
+.gitlab-ci.yml                 pipeline: validate -> render -> notify-myriarchd (GitLab variant; GitHub: native webhook)
 ci/components-otelcol-contrib-0.162.0.json   component list (check "unknown_component")
 config/                        <- gitops.path of the myriarchd configuration
   blueprints/                  base, linux-host, windows-host, k8s-gateway
@@ -80,7 +80,8 @@ myriarchd picks up changes in three ways; the first hit wins and duplicate trigg
 1. **CI job `notify-myriarchd`** (default in this starter): after every successful run on `main` the pipeline calls
    `POST $MYRIARCH_URL/api/v1/gitops/webhook` with the header `X-Gitlab-Token`. **HTTP 202** is expected. Advantage:
    validation has run before, and the Git server needs no webhook setting.
-2. **Native webhook** of your Git server (alternative): URL `https://fleet.example.com/api/v1/gitops/webhook`,
+2. **Native webhook** of your Git server (alternative, and the way for GitHub; the webhook section of
+   `docs/operations/install-helm.md` describes the setting): URL `https://fleet.example.com/api/v1/gitops/webhook`,
    secret token = content of `gitops-webhook-secret`, trigger "push events" for the branch `main`, TLS verification on.
    The Git server must reach myriarchd and trust its certificate. Then remove the job `notify-myriarchd` from
    `.gitlab-ci.yml`, otherwise there are two triggers (harmless, but unnecessary).

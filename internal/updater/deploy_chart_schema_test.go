@@ -533,14 +533,15 @@ func TestChartSchemaAcceptsTheShippedValues(t *testing.T) {
 	require.NotEmpty(t, ingressExamples)
 
 	cases := map[string][]map[string]any{
-		"the defaults":             {},
-		"quickstart with Dex":      {overlay(examples + "quickstart-dex.yaml")},
-		"install guide":            {overlay(examples + "install-guide.yaml")},
-		"openshift example":        {overlay(examples + "openshift.yaml")},
-		"production example":       {overlay(prod)},
-		"production and openshift": {overlay(prod), overlay(examples + "openshift.yaml")},
-		"kind probe":               {overlay("hack/kind/values/probe.yaml")},
-		"kind probe with Dex":      {overlay(examples + "quickstart-dex.yaml"), overlay("hack/kind/values/dex-overlay.yaml")},
+		"the defaults":               {},
+		"quickstart with Dex":        {overlay(examples + "quickstart-dex.yaml")},
+		"production profile":         {overlay(examples + "production.yaml")},
+		"production profile on kind": {overlay(examples + "production.yaml"), overlay("hack/kind/values/production-ci.yaml")},
+		"openshift example":          {overlay(examples + "openshift.yaml")},
+		"production example":         {overlay(prod)},
+		"production and openshift":   {overlay(prod), overlay(examples + "openshift.yaml")},
+		"kind probe":                 {overlay("hack/kind/values/probe.yaml")},
+		"kind probe with Dex":        {overlay(examples + "quickstart-dex.yaml"), overlay("hack/kind/values/dex-overlay.yaml")},
 	}
 	for _, f := range ingressExamples {
 		name := filepath.Base(f)

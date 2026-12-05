@@ -1,0 +1,19 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Overlay of the chart installation test (ci/kind-chart-test.sh, stage 7) on deploy/helm/myriarch/examples/production.yaml. It
+# changes only what differs in the kind cluster: there is no Gateway, the pods of the cluster (hack/kind/cluster.yaml, podSubnet)
+# are the clients and the trusted proxies, and GitOps is off because the Git server of the probe speaks SSH only. The pins of the
+# image and the Secrets are set by the script.
+config:
+  server:
+    trustedProxies: ["10.244.0.0/16"]
+  gitops:
+    enabled: false
+httpRoute:
+  enabled: false
+networkPolicy:
+  ingress:
+    from:
+      - ipBlock:
+          cidr: 10.244.0.0/16

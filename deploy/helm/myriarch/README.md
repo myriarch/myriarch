@@ -673,9 +673,10 @@ the metrics: [Metrics](../../../docs/reference/metrics.md).
 
 A complete, neutral example (HA values with OIDC, gateway collector overlay, secrets script and an offline verification
 script) lives in `deploy/examples/production/`; see its README. The overlays in `deploy/helm/myriarch/examples/`
-(`ingress-*.yaml`, `openshift.yaml`, `quickstart-dex.yaml`, `dex/dex.yaml`, `install-guide.yaml`) are not part of the packaged
-chart. `install-guide.yaml` is the values file of the guide [Install with Helm](../../../docs/operations/install-helm.md): minimal
-installation, GitOps over HTTPS, an `HTTPRoute` and one declared enrollment token.
+(`ingress-*.yaml`, `openshift.yaml`, `quickstart-dex.yaml`, `dex/dex.yaml`, `production.yaml`) are not part of the packaged
+chart. `production.yaml` is the production profile and the values file of the guide [Install with Helm](../../../docs/operations/install-helm.md): two
+replicas, a PodDisruptionBudget, a NetworkPolicy, an `HTTPRoute`, GitOps over HTTPS with the push webhook, a bootstrap admin with a
+password hash and one declared enrollment token. CI installs it on kind.
 
 ## Verification
 
