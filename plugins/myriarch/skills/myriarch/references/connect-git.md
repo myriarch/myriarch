@@ -23,8 +23,8 @@ Changing the server configuration and restarting, *Sync now*.
 2. **A private Git server.** Put its CA in `gitops.auth.caFile` or `outbound.caFile`, and its address in
    `outbound.allowedCidrs`.
 3. **The trigger.** The server polls every `gitops.pollInterval` (60 seconds by default). The push webhook is
-   `POST /api/v1/gitops/webhook` with the secret of `gitops.webhookSecretFile` (chart key `gitops-webhook-secret`). From
-   v0.4.0 only a push to the configured repository and branch syncs; other events are answered as ignored. *Sync now* or
+   `POST /api/v1/gitops/webhook` with the secret of `gitops.webhookSecretFile` (chart key `gitops-webhook-secret`). Only a push
+   to the configured repository and branch syncs; other events are answered as ignored (Available from v0.4.0). *Sync now* or
    `POST /api/v1/gitops/actions/sync` syncs at once; it answers 412 while GitOps is off (Available from v0.4.0).
 
 **The dialog (Available from v0.4.0).** *GitOps* has the button *Connect repository* (the Overview card *Get started*, step
@@ -42,7 +42,7 @@ the commands that store the token. It sends nothing to the server and has no tok
 
 A failed fetch keeps the previous state and records `sync_failed` with a `reason` (Available from v0.4.0): `auth_failed`,
 `access_denied`, `outbound_denied`, `unknown_ca`, `timeout`, `branch_not_found` or `repo_too_large`. A wrong `path` is
-`path_not_found`.
+`path_not_found` (Available from v0.4.0).
 
 ## Pages
 

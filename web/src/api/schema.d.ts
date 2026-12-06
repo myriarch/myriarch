@@ -295,7 +295,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Effective config reported by the agent (expanded, includes defaults, secrets redacted by the collector; 404 for an OpAMP Bridge, whose effective config the server does not keep) */
+        /** Effective config reported by the agent (expanded, includes defaults, credentials redacted by the server for every role; 404 for an OpAMP Bridge, whose effective config the server does not keep) */
         get: operations["getAgentEffectiveConfig"];
         put?: never;
         post?: never;

@@ -13,7 +13,7 @@ rollout actions; write access to the GitOps repository for the frame and the cle
 3. `GET /api/v1/fleets/<fleet>/version-options`: `allowed`, `notAllowedCode` (`selection_disabled`, `no_executor`,
    `blocking_rollout`), `target.version`, `versionPolicy`, `options[]` (`selectable`, `reasonCode`, `agentsToUpdate`,
    `breakingCount`) and `platforms[]` (`os`, `arch`, `agents`).
-4. A version rollout of the fleet in `failed` or `rolling_back` blocks the choice (412) and all planning. Resolve it with
+4. A version rollout of the fleet in `failed` or `rolling_back` blocks the choice (412) and new version rollouts of the fleet. Resolve it with
    [operate-rollouts.md](operate-rollouts.md) first.
 
 ## Ask before
@@ -42,7 +42,7 @@ be a downgrade), deleting an artifact.
    set `spec.collector.version: 0.163.0` in Git instead (inside the frame); the merge starts the version rollout and deletes
    an active UI choice.
 3. **The executor is ready** (checks only). `updater`: every collector of the fleet has `hasUpdater: true` in
-   `GET /api/v1/agents?fleet=<fleet>&kind=collector`, and `updater.online: true` (not `ambiguous`) in
+   `GET /api/v1/agents?fleet=<fleet>&kind=collector`, and `agent.updater.online: true` (and `agent.updater.ambiguous` not true) in
    `GET /api/v1/agents/<id>`. Otherwise its target fails with "no myriarch-updater linked to this collector" or
    "myriarch-updater offline". On a host, `myriarch-updater status -c /etc/myriarch/updater.yaml` prints the installed
    versions and the supervisor link. `webhook` and `awx`: allowed hosts and secrets,
