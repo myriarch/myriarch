@@ -180,6 +180,10 @@ func ParseDetailedLimited(fsys fs.FS, root, commit string, lim Limits) *ParsedRe
 		}
 		return nil
 	})
+	if errors.Is(err, fs.ErrNotExist) {
+		pr.Issues = append(pr.Issues, domain.Issue{Severity: domain.SeverityError, Code: "path_not_found", Message: fmt.Sprintf("the GitOps path %q does not exist in this revision; check gitops.path", root)})
+		return pr
+	}
 	if err != nil {
 		pr.Issues = append(pr.Issues, domain.Issue{Severity: domain.SeverityError, Code: "yaml_syntax", Message: fmt.Sprintf("cannot read repository directory %q: %v", root, err)})
 		return pr

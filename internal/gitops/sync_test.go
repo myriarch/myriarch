@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -445,13 +446,22 @@ func TestStatusNeverContainsCredentials(t *testing.T) {
 
 func webhookRequest(t *testing.T, s *Syncer, mutate func(r *http.Request, body []byte)) *httptest.ResponseRecorder {
 	t.Helper()
-	body := []byte(`{"ref":"refs/heads/main"}`)
+	body := []byte(pushJSON("refs/heads/main", "https://git.example.com/ops/fleet-config"))
 	r := httptest.NewRequest(http.MethodPost, "/api/v1/gitops/webhook", bytes.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("X-Gitlab-Event", "Push Hook")
 	mutate(r, body)
 	w := httptest.NewRecorder()
 	route := s.WebhookHandler()
 	route.Handler(w, r)
 	return w
+}
+
+// pushJSON is a push event as GitLab sends it (project) and as GitHub sends it (repository).
+const hookRepoURL = "https://git.example.com/ops/fleet-config.git"
+
+func pushJSON(ref, repo string) string {
+	return fmt.Sprintf(`{"ref":%q,"project":{"web_url":%q},"repository":{"html_url":%q}}`, ref, repo, repo)
 }
 
 func TestWebhookRoute(t *testing.T) {
@@ -466,6 +476,7 @@ func TestWebhookRoute(t *testing.T) {
 
 func TestWebhookAuthentication(t *testing.T) {
 	f := newFixture(t)
+	f.cfg.RepoURL = hookRepoURL
 	s := f.build(t)
 	events, cancel := f.bus.Subscribe(eventbus.GitOpsSyncRequested)
 	defer cancel()
@@ -502,7 +513,10 @@ func TestWebhookAuthentication(t *testing.T) {
 	assert.Equal(t, "gitlab", pl.RequestedBy)
 
 	// GitHub
-	w = webhookRequest(t, s, func(r *http.Request, b []byte) { r.Header.Set("X-Hub-Signature-256", sign("s3cret", b)) })
+	w = webhookRequest(t, s, func(r *http.Request, b []byte) {
+		r.Header.Set("X-Hub-Signature-256", sign("s3cret", b))
+		r.Header.Set("X-GitHub-Event", "push")
+	})
 	assert.Equal(t, http.StatusAccepted, w.Code)
 	ev = <-events
 	require.NoError(t, ev.Decode(&pl))
@@ -517,9 +531,11 @@ func TestWebhookAuthentication(t *testing.T) {
 	assert.Equal(t, 0, pending())
 
 	// push to another branch: accepted but ignored
-	body := []byte(`{"ref":"refs/heads/feature"}`)
+	body := []byte(pushJSON("refs/heads/feature", "https://git.example.com/ops/fleet-config"))
 	r := httptest.NewRequest(http.MethodPost, "/gitops/webhook", bytes.NewReader(body))
 	r.Header.Set("X-Gitlab-Token", "s3cret")
+	r.Header.Set("X-Gitlab-Event", "Push Hook")
+	r.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
 	s.WebhookHandler().Handler(w, r)
 	assert.Equal(t, http.StatusAccepted, w.Code)
@@ -539,6 +555,7 @@ func TestWebhookWithoutSecretIs404(t *testing.T) {
 
 func TestWebhookSecretFile(t *testing.T) {
 	f := newFixture(t)
+	f.cfg.RepoURL = hookRepoURL
 	f.cfg.WebhookSecret = ""
 	p := filepath.Join(t.TempDir(), "secret")
 	require.NoError(t, os.WriteFile(p, []byte("filesecret\n"), 0o600))

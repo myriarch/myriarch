@@ -230,6 +230,7 @@ func (h *handler) getSystemInfo(w http.ResponseWriter, r *http.Request) {
 			ArtifactSource: stripCredentials(cfg.Artifacts.SourceBaseURL), SignatureVerification: cfg.Artifacts.Verify.RequireSignature,
 			DefaultTimezone: cfg.Rollouts.DefaultTimezone, OfflineAfter: cfg.OpAMP.OfflineAfter.String(),
 			RetentionAgentEvents: cfg.Retention.AgentEvents.String(), RetentionAudit: cfg.Retention.Audit.String(),
+			GitOpsWebhookSecret: cfg.GitOps.WebhookSecret != "" || cfg.GitOps.WebhookSecretFile != "",
 		},
 	}
 	if replicas, err := h.d.Store.Replicas().List(ctx); err == nil {

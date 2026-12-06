@@ -1352,11 +1352,13 @@ paths:
       operationId: triggerGitOpsSync
       tags: [gitops]
       summary: Request an immediate sync (performed by the leader replica)
+      description: Answers 412 (precondition_failed) while gitops.enabled is false.
       x-permission: gitops:sync
       parameters:
         - $ref: '#/components/parameters/CSRFToken'
       responses:
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '202':
           description: Sync requested
           content:
@@ -1367,21 +1369,30 @@ paths:
       operationId: gitopsWebhook
       tags: [gitops]
       summary: Push webhook from GitLab (X-Gitlab-Token) or GitHub (X-Hub-Signature-256)
-      description: Authenticated with the shared secret gitops.webhookSecret (not a session/API token).
+      description: |
+        Authenticated with the shared secret gitops.webhookSecret (not a session/API token).
+        Only a push event of the configured repository and branch requests a sync. The body is JSON
+        or, as GitHub sends it by default, application/x-www-form-urlencoded with the JSON in the
+        field payload. Other events, repositories and branches are acknowledged without a sync and
+        audited; other content types are refused with 415.
       security: []
       x-permission: custom
       requestBody:
         content:
           application/json:
             schema: { type: object, additionalProperties: true }
+          application/x-www-form-urlencoded:
+            schema: { type: object, additionalProperties: true }
       responses:
         '202':
-          description: Sync requested
+          description: Sync requested, or the delivery was acknowledged without one (ping, duplicate, other event, repository or branch)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ActionAccepted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '415': { $ref: '#/components/responses/BadRequest' }
 
   # ================================================================ artifacts
   /artifacts:
@@ -1961,6 +1972,10 @@ components:
         line: { type: integer }
         path: { type: string, example: 'service::pipelines::logs' }
         object: { type: string, example: Fleet/edge-nl }
+        reason:
+          type: string
+          description: Class of a failed GitOps fetch (code sync_failed); absent when the error is not classified. The next step for every value is in the troubleshooting guide.
+          enum: [auth_failed, access_denied, outbound_denied, unknown_ca, timeout, branch_not_found, repo_too_large]
     IssueSeverity:
       type: string
       enum: [error, warning]
@@ -2487,11 +2502,12 @@ components:
     SettingsSummary:
       type: object
       required: [gitopsSource, gitopsBranch, gitopsPollInterval, releasesRepo, releasesPollInterval, trackedDistributions,
-                 artifactSource, signatureVerification, defaultTimezone, offlineAfter, retentionAgentEvents, retentionAudit]
+                 artifactSource, signatureVerification, defaultTimezone, offlineAfter, retentionAgentEvents, retentionAudit, gitopsWebhookSecret]
       properties:
         gitopsSource: { type: string }
         gitopsBranch: { type: string }
         gitopsPollInterval: { $ref: '#/components/schemas/Duration' }
+        gitopsWebhookSecret: { type: boolean, description: 'gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned)' }
         releasesRepo: { type: string }
         releasesPollInterval: { $ref: '#/components/schemas/Duration' }
         trackedDistributions: { type: array, items: { type: string } }

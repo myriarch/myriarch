@@ -1087,7 +1087,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request an immediate sync (performed by the leader replica) */
+        /**
+         * Request an immediate sync (performed by the leader replica)
+         * @description Answers 412 (precondition_failed) while gitops.enabled is false.
+         */
         post: operations["triggerGitOpsSync"];
         delete?: never;
         options?: never;
@@ -1107,6 +1110,10 @@ export interface paths {
         /**
          * Push webhook from GitLab (X-Gitlab-Token) or GitHub (X-Hub-Signature-256)
          * @description Authenticated with the shared secret gitops.webhookSecret (not a session/API token).
+         *     Only a push event of the configured repository and branch requests a sync. The body is JSON
+         *     or, as GitHub sends it by default, application/x-www-form-urlencoded with the JSON in the
+         *     field payload. Other events, repositories and branches are acknowledged without a sync and
+         *     audited; other content types are refused with 415.
          */
         post: operations["gitopsWebhook"];
         delete?: never;
@@ -1399,6 +1406,11 @@ export interface components {
             path?: string;
             /** @example Fleet/edge-nl */
             object?: string;
+            /**
+             * @description Class of a failed GitOps fetch (code sync_failed); absent when the error is not classified. The next step for every value is in the troubleshooting guide.
+             * @enum {string}
+             */
+            reason?: "auth_failed" | "access_denied" | "outbound_denied" | "unknown_ca" | "timeout" | "branch_not_found" | "repo_too_large";
         };
         /** @enum {string} */
         IssueSeverity: "error" | "warning";
@@ -1853,6 +1865,8 @@ export interface components {
             gitopsSource: string;
             gitopsBranch: string;
             gitopsPollInterval: components["schemas"]["Duration"];
+            /** @description gitops.webhookSecret or gitops.webhookSecretFile is set (the value is never returned) */
+            gitopsWebhookSecret: boolean;
             releasesRepo: string;
             releasesPollInterval: components["schemas"]["Duration"];
             trackedDistributions: string[];
@@ -4738,6 +4752,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            412: components["responses"]["PreconditionFailed"];
         };
     };
     gitopsWebhook: {
@@ -4752,10 +4767,13 @@ export interface operations {
                 "application/json": {
                     [key: string]: unknown;
                 };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
             };
         };
         responses: {
-            /** @description Sync requested */
+            /** @description Sync requested, or the delivery was acknowledged without one (ping, duplicate, other event, repository or branch) */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -4764,7 +4782,9 @@ export interface operations {
                     "application/json": components["schemas"]["ActionAccepted"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            415: components["responses"]["BadRequest"];
         };
     };
     listArtifacts: {

@@ -6,10 +6,14 @@ package gitops
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,6 +23,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/time/rate"
 
 	"github.com/myriarch/myriarch/internal/domain"
 	"github.com/myriarch/myriarch/internal/eventbus"
@@ -155,6 +160,7 @@ func TestSyncAppliesConfiguredLimits(t *testing.T) {
 // IN-1: delivery ids are processed once, the endpoint is rate limited and every call is audited.
 func TestWebhookReplayRateLimitAndAudit(t *testing.T) {
 	f := newFixture(t)
+	f.cfg.RepoURL = hookRepoURL
 	s := f.build(t)
 	events, cancel := f.bus.Subscribe(eventbus.GitOpsSyncRequested)
 	defer cancel()
@@ -214,5 +220,141 @@ func TestWebhookReplayRateLimitAndAudit(t *testing.T) {
 	last := send("flood-last")
 	if last.Code == http.StatusTooManyRequests {
 		assert.NotEmpty(t, last.Header().Get("Retry-After"))
+	}
+}
+
+// Only push events of the configured repository and branch request a sync; everything else is
+// acknowledged or refused and audited.
+func TestWebhookAcceptsOnlyPushesOfTheConfiguredRepositoryAndBranch(t *testing.T) {
+	f := newFixture(t)
+	f.cfg.RepoURL = "https://git.example.com/ops/fleet-config.git"
+	f.cfg.WebhookSecret = "s3cret"
+	s := f.build(t)
+	s.hookLimiter = rate.NewLimiter(rate.Inf, 1) // the rate limit has its own test
+	events, cancel := f.bus.Subscribe(eventbus.GitOpsSyncRequested)
+	defer cancel()
+
+	sign := func(body string) string {
+		m := hmac.New(sha256.New, []byte("s3cret"))
+		m.Write([]byte(body))
+		return "sha256=" + hex.EncodeToString(m.Sum(nil))
+	}
+	github := func(event, contentType, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/gitops/webhook", strings.NewReader(body))
+		r.Header.Set("X-Hub-Signature-256", sign(body))
+		r.Header.Set("X-GitHub-Event", event)
+		if contentType != "" {
+			r.Header.Set("Content-Type", contentType)
+		}
+		w := httptest.NewRecorder()
+		s.WebhookHandler().Handler(w, r)
+		return w
+	}
+	gitlab := func(event, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/gitops/webhook", strings.NewReader(body))
+		r.Header.Set("X-Gitlab-Token", "s3cret")
+		r.Header.Set("X-Gitlab-Event", event)
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		s.WebhookHandler().Handler(w, r)
+		return w
+	}
+	push := func(ref, repo string) string {
+		return fmt.Sprintf(`{"ref":%q,"repository":{"clone_url":%q,"html_url":"https://git.example.com/other/thing"}}`, ref, repo)
+	}
+	synced := func() int {
+		n := len(events)
+		for i := 0; i < n; i++ {
+			<-events
+		}
+		return n
+	}
+	const ok = "https://git.example.com/ops/fleet-config.git"
+
+	// accepted: JSON and the default form encoding of GitHub (the JSON is in the field payload)
+	body := push("refs/heads/main", ok)
+	assert.Equal(t, http.StatusAccepted, github("push", "application/json", body).Code)
+	assert.Equal(t, 1, synced())
+	form := "payload=" + url.QueryEscape(body)
+	assert.Equal(t, http.StatusAccepted, github("push", "application/x-www-form-urlencoded", form).Code)
+	assert.Equal(t, 1, synced(), "a form-encoded GitHub push requests a sync")
+	assert.Equal(t, http.StatusAccepted, github("push", "application/json; charset=utf-8", push("refs/heads/main", "git@git.example.com:ops/fleet-config.git")).Code)
+	assert.Equal(t, 1, synced(), "the ssh URL of the same repository matches")
+	assert.Equal(t, http.StatusAccepted, gitlab("Push Hook", `{"ref":"refs/heads/main","project":{"web_url":"https://git.example.com/ops/fleet-config"}}`).Code)
+	assert.Equal(t, 1, synced())
+
+	// ignored with 202 and no sync
+	ignored := map[string]*httptest.ResponseRecorder{
+		"event":                github("issues", "application/json", body),
+		"gitlab tag push hook": gitlab("Tag Push Hook", body),
+		"repository":           github("push", "application/json", push("refs/heads/main", "https://git.example.com/ops/other.git")),
+		"branch":               github("push", "application/json", push("refs/heads/feature", ok)),
+		"tag ref":              github("push", "application/json", push("refs/tags/main", ok)),
+		"no repository":        github("push", "application/json", `{"ref":"refs/heads/main"}`),
+	}
+	for note, w := range ignored {
+		assert.Equal(t, http.StatusAccepted, w.Code, note)
+		assert.Contains(t, w.Body.String(), "ignored", note)
+	}
+	assert.Equal(t, 0, synced())
+
+	// a ping is acknowledged and audited, without a sync
+	w := github("ping", "application/json", `{"zen":"keep it logically awesome"}`)
+	assert.Equal(t, http.StatusAccepted, w.Code)
+	assert.Equal(t, 0, synced())
+
+	// refused: another content type, a body that is no JSON, a form without payload
+	for name, w := range map[string]*httptest.ResponseRecorder{
+		"text":       github("push", "text/plain", body),
+		"no type":    github("push", "", body),
+		"xml":        github("push", "application/xml", "<push/>"),
+		"not JSON":   github("push", "application/json", "{"),
+		"empty form": github("push", "application/x-www-form-urlencoded", "other=1"),
+	} {
+		assert.GreaterOrEqual(t, w.Code, 400, name)
+		assert.Less(t, w.Code, 500, name)
+	}
+	assert.Equal(t, http.StatusUnsupportedMediaType, github("push", "text/plain", body).Code)
+	assert.Equal(t, http.StatusBadRequest, github("push", "application/json", "{").Code)
+	assert.Equal(t, 0, synced())
+
+	// the secret is checked first: a wrong one answers 401 whatever the content type
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/gitops/webhook", strings.NewReader(body))
+	r.Header.Set("X-Gitlab-Token", "wrong")
+	r.Header.Set("Content-Type", "text/plain")
+	w = httptest.NewRecorder()
+	s.WebhookHandler().Handler(w, r)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+
+	var got []string
+	for _, e := range f.st.AuditEvents() {
+		if e.Action == "gitops.webhook" {
+			got = append(got, fmt.Sprint(e.Details["outcome"], "/", e.Details["note"]))
+		}
+	}
+	count := map[string]int{}
+	for _, g := range got {
+		count[g]++
+	}
+	assert.Equal(t, 4, count["accepted/<nil>"])
+	assert.Equal(t, 2, count["ignored/event"])
+	assert.Equal(t, 2, count["ignored/repository"])
+	assert.Equal(t, 2, count["ignored/branch"])
+	assert.Equal(t, 1, count["ping/<nil>"], "a ping is audited")
+	assert.Equal(t, 8, count["rejected/<nil>"], "refused deliveries and the wrong secret are audited")
+}
+
+func TestRepoKey(t *testing.T) {
+	for raw, want := range map[string]string{
+		"https://git.example.com/ops/fleet-config.git":     "git.example.com/ops/fleet-config",
+		"https://user:tok@Git.Example.com:8443/Ops/Fleet/": "git.example.com/ops/fleet",
+		"ssh://git@git.example.com:2222/ops/fleet-config":  "git.example.com/ops/fleet-config",
+		"git@git.example.com:ops/fleet-config.git":         "git.example.com/ops/fleet-config",
+		"dir:/srv/fleet":           "",
+		"file:///srv/fleet.git":    "",
+		"":                         "",
+		"https://git.example.com/": "",
+	} {
+		assert.Equal(t, want, repoKey(raw), raw)
 	}
 }

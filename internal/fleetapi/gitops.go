@@ -107,6 +107,12 @@ func (s *service) gitopsTrigger(w http.ResponseWriter, r *http.Request) {
 		api.WriteError(w, r, fmt.Errorf("%w: GitOps syncer is not available", domain.ErrUnavailable))
 		return
 	}
+	if !s.d.Syncer.Enabled() {
+		err := fmt.Errorf("%w: GitOps is not enabled; set gitops.enabled and gitops.repoUrl", domain.ErrPrecondition)
+		s.recordAudit(r, "gitops.sync", "gitops", "", nil, err)
+		api.WriteError(w, r, err)
+		return
+	}
 	by := "system"
 	if p := principalOf(r); p != nil {
 		by = p.String()

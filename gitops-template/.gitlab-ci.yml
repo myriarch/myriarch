@@ -91,6 +91,8 @@ notify-myriarchd:
       # optional custom CA (file variable); "set --" keeps paths with special characters together
       set --
       if [ -n "${MYRIARCH_CA_FILE:-}" ]; then set -- --cacert "$MYRIARCH_CA_FILE"; fi
+      # The body names the branch and the project, like a push event of GitLab: myriarchd syncs only for a push to
+      # gitops.branch of the repository in gitops.repoUrl.
       # X-Gitlab-Event-UUID: myriarchd processes every ID only once (repeats are acknowledged without a sync).
       # With the job ID, "retry job" also triggers a new sync.
       rc=0
@@ -99,9 +101,10 @@ notify-myriarchd:
         -o webhook-response.json -w '%{http_code}' \
         -X POST "$MYRIARCH_URL/api/v1/gitops/webhook" \
         -H "X-Gitlab-Token: $MYRIARCH_GITOPS_WEBHOOK_SECRET" \
+        -H "X-Gitlab-Event: Push Hook" \
         -H "Content-Type: application/json" \
         -H "X-Gitlab-Event-UUID: pipeline-$CI_PIPELINE_ID-job-$CI_JOB_ID" \
-        --data "{\"ref\":\"refs/heads/$CI_COMMIT_BRANCH\"}") || rc=$?
+        --data "{\"ref\":\"refs/heads/$CI_COMMIT_BRANCH\",\"project\":{\"web_url\":\"$CI_PROJECT_URL\"}}") || rc=$?
       echo "HTTP $code"; cat webhook-response.json 2>/dev/null; echo
       if [ "$rc" -ne 0 ] || [ "$code" != "202" ]; then
         echo "ERROR: myriarchd did not accept the sync with 202 (curl rc=$rc). 401 = wrong secret, 404 = webhook not configured in myriarchd." >&2

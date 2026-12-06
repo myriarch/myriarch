@@ -105,6 +105,11 @@ type Issue struct {
 	Path string `json:"path,omitempty" yaml:"path,omitempty"`
 	// Object is "<Kind>/<name>" of the GitOps object if applicable.
 	Object string `json:"object,omitempty" yaml:"object,omitempty"`
+	// Reason classifies a failed GitOps fetch (code "sync_failed") so that the
+	// next step is known: auth_failed, access_denied, outbound_denied,
+	// unknown_ca, timeout, branch_not_found or repo_too_large. Empty when the
+	// error is not classified.
+	Reason string `json:"reason,omitempty" yaml:"reason,omitempty"`
 }
 
 // IssueSeverity is the severity of an Issue.

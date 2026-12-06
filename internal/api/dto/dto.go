@@ -215,6 +215,9 @@ type SettingsSummary struct {
 	OfflineAfter          string   `json:"offlineAfter"`
 	RetentionAgentEvents  string   `json:"retentionAgentEvents"`
 	RetentionAudit        string   `json:"retentionAudit"`
+	// GitOpsWebhookSecret: gitops.webhookSecret or gitops.webhookSecretFile is
+	// set. The value never leaves the server.
+	GitOpsWebhookSecret bool `json:"gitopsWebhookSecret"`
 }
 
 // ================================================================== auth ===

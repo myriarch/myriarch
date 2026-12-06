@@ -258,6 +258,9 @@ func (s *Syncer) recordError(ctx context.Context, prev *domain.GitOpsSyncStatus,
 	now := s.now()
 	s.consecutiveErrors++
 	issue := domain.Issue{Severity: domain.SeverityError, Code: "sync_failed", Message: truncateText(err.Error(), 500)}
+	if commit == nil { // a fetch error; the apply of a fetched revision has no reason
+		issue.Reason = classifyFetchError(err)
+	}
 
 	st := *prev
 	st.Source, st.Branch, st.Path = s.src.describe(), s.cfg.Branch, s.cfg.Path
