@@ -30,8 +30,8 @@
 # configuration rollout and a version rollout of the gateway. It writes the measured durations into the summary of the run; the page
 # names them. It starts under the same conditions as the other jobs and uploads the same allow-list of files after a failure.
 #
-# The fourth job, upgrade, runs hack/kind/upgrade.sh: it installs the previous minor release (the chart and the server image of
-# hack/kind/versions.env, by digest, with the signatures verified), creates fleets, agents and audit entries, upgrades to the chart and
+# The fourth job, upgrade, runs hack/kind/upgrade.sh: it installs the release pinned in
+# hack/kind/versions.env (the chart and the server image, by digest, with the signatures verified), creates fleets, agents and audit entries, upgrades to the chart and
 # the image of the commit and checks that the data is unchanged. It runs on one Kubernetes version (the newest pin), starts under the
 # same conditions as the other jobs and uploads an allow-list of files after a failure.
 #

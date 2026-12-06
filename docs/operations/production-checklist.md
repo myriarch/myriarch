@@ -8,14 +8,17 @@ description: "Thirteen actions that harden a production installation of myriarch
 configuration at startup and refuses unsafe values. This page starts with thirteen actions for a production installation. Below
 them are the tables of what is refused, the settings to decide, and how to check a configuration before you roll it out. The
 reasoning behind the controls is in the [security model](../security/model.md); how people sign in is in
-[Authentication](authentication.md). A complete, validated example is
-[deploy/examples/production/myriarchd.yaml](../../deploy/examples/production/myriarchd.yaml).
+[Authentication](authentication.md). The production profiles are
+[deploy/compose/production/myriarchd.yaml](../../deploy/compose/production/myriarchd.yaml) and
+[deploy/helm/myriarch/examples/production.yaml](../../deploy/helm/myriarch/examples/production.yaml).
 
 ## Actions
 
 Each action says why, how to check it, and whether the production profiles of the Compose files and the Helm chart already do it.
 "Compose" is the production Compose setup for one host, "Helm" the production values file of the server chart. In the examples,
-`myriarchd.yaml` is your configuration file; with the chart, run the checks against the rendered configuration.
+`myriarchd.yaml` is your configuration file; with the chart, run the checks against the rendered configuration. With Compose no `myriarchd` is installed on the host and the file
+names container paths: run `docker compose exec myriarchd /usr/local/bin/myriarchd config validate --config /etc/myriarchd/myriarchd.yaml`
+(and the same form for `config print`).
 
 ### 1. Serve everything over TLS
 
@@ -66,8 +69,8 @@ of the Gateway on the plain port only, and nobody on the metrics port until you 
 Why: without it every client looks like the proxy, so per-address rate limits, the brute-force protection and the source addresses
 in the audit log count the proxy for everybody.
 Check: `myriarchd config validate --config myriarchd.yaml` has no warning about empty `server.trustedProxies`.
-Compose: not needed, because `myriarchd` serves TLS itself with no proxy in front. Helm: yes, the chart requires it while an
-ingress or route is enabled; set the addresses of your Gateway.
+Compose: not needed, because `myriarchd` serves TLS itself with no proxy in front; the warning about an empty `server.trustedProxies`
+is expected there. Helm: yes, the chart requires it while an ingress or route is enabled; set the addresses of your Gateway.
 
 ### 8. Allow only the outbound destinations that you need
 
@@ -99,7 +102,8 @@ Why: `sslmode=require` encrypts but does not check who answers. Use `verify-full
 the same host.
 Check: `psql "$DATABASE_URL" -Atc 'select ssl from pg_stat_ssl where pid = pg_backend_pid()'` prints `t`, and `myriarchd config
 validate` has no warning about a remote database without certificate verification.
-Compose: the database is reachable only from the Compose network of the host. Helm: you provide the database; put `sslmode` in the
+Compose: the database is reachable only from the Compose network of the host (`sslmode=disable`); the warning about a remote database
+without certificate verification is expected there. Helm: you provide the database; put `sslmode` in the
 DSN of the Secret.
 
 ### 12. Back up the database and test the restore
@@ -211,8 +215,10 @@ Exit codes: `0` valid (warnings are allowed), `1` invalid (YAML syntax, an unkno
 `--config`, a file that cannot be read, an unknown option). An example:
 
 ```text
-$ myriarchd config validate --config deploy/examples/production/myriarchd.yaml --skip-files
-OK: deploy/examples/production/myriarchd.yaml is valid
+$ myriarchd config validate --config deploy/compose/production/myriarchd.yaml --skip-files
+OK: deploy/compose/production/myriarchd.yaml is valid
+WARNING: auth.bootstrapAdmin is the only login path: configure single sign-on (auth.oidc) and disable the bootstrap admin after the initial setup
+WARNING: server.trustedProxies is empty: behind an ingress all agents and users share the address of the proxy (per-IP rate limits, audit source addresses)
 $ myriarchd config validate --config broken.yaml --skip-files
 ERROR: auth: no login path is configured for serve mode: enable auth.oidc (single sign-on) or auth.bootstrapAdmin with passwordHashFile or tokenFile (break-glass administrator); the dev login exists only in "myriarchd dev"
 ```

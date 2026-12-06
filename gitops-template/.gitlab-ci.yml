@@ -106,6 +106,10 @@ notify-myriarchd:
         -H "X-Gitlab-Event-UUID: pipeline-$CI_PIPELINE_ID-job-$CI_JOB_ID" \
         --data "{\"ref\":\"refs/heads/$CI_COMMIT_BRANCH\",\"project\":{\"web_url\":\"$CI_PROJECT_URL\"}}") || rc=$?
       echo "HTTP $code"; cat webhook-response.json 2>/dev/null; echo
+      if [ "$rc" -eq 0 ] && grep -q '"ignored:' webhook-response.json 2>/dev/null; then
+        echo "ERROR: myriarchd ignored the push. The host and path of gitops.repoUrl and the branch gitops.branch must equal CI_PROJECT_URL and the branch of this pipeline." >&2
+        exit 1
+      fi
       if [ "$rc" -ne 0 ] || [ "$code" != "202" ]; then
         echo "ERROR: myriarchd did not accept the sync with 202 (curl rc=$rc). 401 = wrong secret, 404 = webhook not configured in myriarchd." >&2
         exit 1

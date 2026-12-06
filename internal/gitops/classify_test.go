@@ -207,8 +207,9 @@ func TestFetchErrorNeverContainsToken(t *testing.T) {
 	ctx := context.Background()
 	require.Error(t, s.SyncNow(ctx, "poll"))
 	s.syncSafe(ctx, "poll", "")
-	// an event of the audit trail of the sync request, as the API writes it
-	s.auditWebhook(httptest.NewRequest(http.MethodPost, "/api/v1/gitops/webhook", nil), "gitlab", "accepted", "", errors.New("sync failed"))
+	for i := 0; i < 4; i++ { // the fifth consecutive failure sends the notification
+		s.syncSafe(ctx, "poll", "")
+	}
 
 	st, err := f.st.GitOps().GetStatus(ctx)
 	require.NoError(t, err)
@@ -220,4 +221,7 @@ func TestFetchErrorNeverContainsToken(t *testing.T) {
 	assert.NotContains(t, all, secret)
 	assert.NotContains(t, logs.String(), "tok-123")
 	assert.Contains(t, logs.String(), "gitops sync failed", "the log has the failure, without the token")
+	sent := f.notifier.all()
+	require.NotEmpty(t, sent, "the fifth consecutive failure sends a notification")
+	assert.NotContains(t, fmt.Sprintf("%+v", sent), secret)
 }

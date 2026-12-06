@@ -2,8 +2,8 @@
 # Copyright The Myriarch Authors
 # SPDX-License-Identifier: Apache-2.0
 
-# Upgrade test on kind: installs the published server chart and image of the previous minor release (pinned by digest in
-# hack/kind/versions.env, signatures verified with cosign), creates fleets, assignments and audit entries, upgrades to the chart
+# Upgrade test on kind: installs the published server chart and image of the release pinned in
+# hack/kind/versions.env (by digest, signatures verified with cosign), creates fleets, assignments and audit entries, upgrades to the chart
 # and the images of this commit and proves that fleets, assignments and the audit log are unchanged and that the same agents are
 # connected again. Needs Docker, kind, kubectl, helm, cosign (make tools), crane, jq and network access to ghcr.io and Sigstore.
 #

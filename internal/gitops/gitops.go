@@ -421,7 +421,6 @@ type pushPayload struct {
 		SSHURL     string `json:"ssh_url"`
 		GitHTTPURL string `json:"git_http_url"`
 		GitSSHURL  string `json:"git_ssh_url"`
-		Homepage   string `json:"homepage"`
 	} `json:"repository"`
 	Project struct {
 		WebURL     string `json:"web_url"`
@@ -461,7 +460,7 @@ func (s *Syncer) matchesRepository(p *pushPayload) bool {
 		return false
 	}
 	for _, u := range []string{p.Repository.CloneURL, p.Repository.HTMLURL, p.Repository.SSHURL, p.Repository.GitHTTPURL,
-		p.Repository.GitSSHURL, p.Repository.Homepage, p.Project.WebURL, p.Project.GitHTTPURL, p.Project.GitSSHURL} {
+		p.Repository.GitSSHURL, p.Project.WebURL, p.Project.GitHTTPURL, p.Project.GitSSHURL} {
 		if u != "" && repoKey(u) == want {
 			return true
 		}
