@@ -740,4 +740,25 @@ for v in MYRIARCH_VERSION MYRIARCH_HOST MYRIARCH_ADMIN_PASSWORD GITOPS_URL GITOP
   grep -q "${v}=" "${FHSCRIPT}" && grep -q "\`${v}\`" "${FHPAGE}" && ok "${v} is set by first-host.sh and documented on the page" || fail "${v} is not in both first-host.sh and the page"
 done
 
+
+# ---- registered secret files, and the functions that the scenarios call ---------------------------------------------------------------
+mkdir -p "${UP}"; printf 'pw-%s\n' "0123456789abcdef" > "${HOST_E2E_DIR}/extra-secret"; cp "${HOST_E2E_DIR}/extra-secret" "${UP}/copy.txt"
+assert_extra() { bash -c ". '${LIB}'; HE_DIR='${HOST_E2E_DIR}/manual'; HE_SECRET_FILES='${HOST_E2E_DIR}/extra-secret'; he_assert_no_secrets '${UP}'"; }
+expect_fail "a copy of a registered secret file in the upload directory is found" "secret was found in the upload directory" assert_extra
+[ ! -e "${UP}" ] && ok "... and the upload directory is gone" || fail "the upload directory is still there after a registered secret"
+mkdir -p "${UP}"; printf 'clean\n' > "${UP}/clean.txt"
+expect_ok "a registered secret file that is not in the directory passes" assert_extra
+# every he_ and fh_ function that first-host.sh or linux.sh calls is defined in lib.sh or in the script itself
+t_functions_defined() {
+  local script called name rc=0
+  for script in "${FHSCRIPT}" "$(dirname "${LIB}")/linux.sh"; do
+    called="$(grep -o '\b\(he\|fh\)_[a-z_0-9]*' "${script}" | sort -u)"
+    for name in ${called}; do
+      grep -qE "^${name}\(\)|^function ${name}\b" "${LIB}" "${script}" || { echo "${script##*/}: ${name} is not defined in lib.sh or in the script"; rc=1; }
+    done
+  done
+  return "${rc}"
+}
+expect_ok "every he_ and fh_ function that first-host.sh and linux.sh call is defined" t_functions_defined
+
 finish_tests "host-e2e-test"

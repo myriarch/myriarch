@@ -495,6 +495,7 @@ he_agent_id() { # attribute-key attribute-value [kind]
 he_updater_id() { # collector-agent-id
   he_api GET "/agents/$1" | jq -r '.agent.updater.agentId // empty'
 }
+he_updater_linked() { [ -n "$(he_updater_id "$1")" ]; } # collector-agent-id: a predicate for he_wait_for
 he_agent_is() { # agent-id jq-filter wanted: a predicate for he_wait_for
   [ "$(he_api GET "/agents/$1" | jq -r "$2")" = "$3" ]
 }
@@ -872,9 +873,11 @@ he_assert_no_secrets() { # dir
   local dir="$1" f tmp hits=""
   [ -d "${dir}" ] || return 0
   tmp="$(mktemp "${TMPDIR:-/tmp}/he-secrets.XXXXXX")"
-  for f in "${HE_DIR}/enrollment-token" "${HE_TLS}/ca.key" "${HE_TLS}/server.key"; do
-    [ -s "${f}" ] || continue
-    grep -v '^$' "${f}" > "${tmp}"
+  # HE_SECRET_FILES: more files of a scenario that hold a secret (space-separated paths). A file that the runner user cannot read
+  # (the Compose secrets belong to user 65532, mode 0400) is read through he_sudo.
+  for f in "${HE_DIR}/enrollment-token" "${HE_TLS}/ca.key" "${HE_TLS}/server.key" ${HE_SECRET_FILES:-}; do
+    if [ -r "${f}" ]; then cat "${f}"; elif [ -e "${f}" ]; then he_sudo cat "${f}"; fi 2>/dev/null | grep -v '^$' > "${tmp}" || true
+    [ -s "${tmp}" ] || continue
     if grep -rlF -f "${tmp}" "${dir}" >/dev/null 2>&1; then hits="${hits} content-of-$(basename "${f}")"; fi
   done
   rm -f "${tmp}"

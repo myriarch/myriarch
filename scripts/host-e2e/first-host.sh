@@ -99,7 +99,7 @@ fh_on_exit() { # exit-status
 }
 
 scenario_first_host() {
-  local base token_file cmd_file col upd target elapsed minutes password_file b
+  local base token_file cmd_file col target elapsed minutes password_file b
 
   FH_DIR="${HE_DIR}/myriarch"
   token_file="${HE_DIR}/enrollment-token"
@@ -138,6 +138,9 @@ scenario_first_host() {
 
   he_section "1. the files, the certificate, the secrets, start and sign-in"
   for b in files hostname certificate secrets start; do fh_block "${b}" || return 1; done
+  # the content check of the artifacts also looks for these (read through sudo: they belong to user 65532, mode 0400)
+  HE_SECRET_FILES="${password_file} ${FH_DIR}/secrets/postgres-password ${FH_DIR}/secrets/database-dsn ${FH_DIR}/secrets/admin-password-hash ${FH_DIR}/secrets/tls.key"
+  export HE_SECRET_FILES
   he_check_contains "server.publicUrl names the host" "https://${FH_HOST}" "$(grep '^  publicUrl:' "${FH_DIR}/myriarchd.yaml")"
   he_sudo cat "${FH_DIR}/secrets/tls-ca.crt" > "${HE_TLS}/ca.pem" || { he_fail "the CA of the server can be read"; return 1; }
   he_wait_for 60 he_curl -f -o /dev/null "${HE_BASE}/readyz"
@@ -184,9 +187,12 @@ scenario_first_host() {
   target="$(he_api GET "/fleets/${FH_FLEET}" | jq -r '.status.versionTarget.version')"
   he_check_eq "the host is in its fleet: fleet / version / configuration / health" "${FH_FLEET}/${target}/in_sync/true" \
     "$(he_api GET "/agents/${col}" | jq -r '"\(.agent.assignment.fleetName // "?")/\(.agent.version)/\(.configSync)/\(.agent.health.healthy)"')"
-  he_wait_for 120 he_updater_linked "${col}"
-  upd="$(he_updater_id "${col}")"
-  if [ -n "${upd}" ]; then he_pass "myriarch-updater linked to the collector"; else he_fail "myriarch-updater linked to the collector"; fi
+  if he_wait_for 120 he_updater_linked "${col}"; then
+    he_pass "myriarch-updater linked to the collector"
+  else
+    he_fail "myriarch-updater linked to the collector" "not linked after 120 s"
+    return 1
+  fi
 
   elapsed=$((SECONDS - FH_STARTED))
   minutes="$((elapsed / 60)) min $((elapsed % 60)) s"

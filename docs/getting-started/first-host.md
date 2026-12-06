@@ -92,7 +92,7 @@ connected yet. The bootstrap admin is the way in until you set up [single sign-o
 ## Put the template into your repository
 
 The directory `gitops-template` of this repository is the starting point: three fleets (`linux-hosts`, `windows-hosts` and
-`k8s-gateway`), blueprints and rollout policies. It is a subdirectory, so GitHub's "Use this template" cannot copy it. Clone your empty
+`k8s-gateway`), one optional fleet `linux-hosts-awx` (for hosts with the label `update-via=awx`), blueprints and rollout policies. It is a subdirectory, so GitHub's "Use this template" cannot copy it. Clone your empty
 repository, and from its root take the template from the release tag:
 
 <!-- first-host: template -->
@@ -135,7 +135,9 @@ gitops:
 EOF
 ```
 
-A repository that needs the token also gets its `auth` lines. A public repository needs none:
+A repository that needs the token also gets its `auth` lines. A public repository needs none. `username` is the user name of the
+GitLab deploy token (`gitlab+deploy-token-N`, unless you chose another name when you created it); a GitHub fine-grained token accepts
+any name:
 
 ```bash
 cat >> myriarchd.yaml <<'EOF'
@@ -145,7 +147,7 @@ cat >> myriarchd.yaml <<'EOF'
 EOF
 ```
 
-Start the server with the new file. The page *GitOps* shows the state of the connection, and *Fleets* lists the three fleets:
+Start the server with the new file. The page *GitOps* shows the state of the connection, and *Fleets* lists the fleets of the template:
 
 <!-- first-host: restart -->
 ```bash
