@@ -6,6 +6,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/operations/upgrade.md); there is no migration and no new setting.
+
+### Upgrade notes
+
+- **From v0.3.0 only the version changes on the server.** There is no database migration (the schema and its compatibility level are those of v0.3.0, so a rolling update and `helm rollback` to v0.3.0 work), no new or changed setting and no new chart value. The pods of the collector chart restart once. Upgrades are tested from v0.3.0; from v0.1.0 or v0.2.x, upgrade to v0.3.0 first.
+- **Copied install commands name the version of the server.** A mirror needs `checksums.txt`, its Sigstore bundle and the updater archives under `<base>/v0.4.0/` before the update; a command copied before the update fails with HTTP 404.
+- **The GitOps webhook syncs only for a push event of the configured repository and branch.** A delivery needs the event header (`X-GitHub-Event: push` or `X-Gitlab-Event: Push Hook`), a repository URL with the host and path of `gitops.repoUrl` and the ref `refs/heads/<gitops.branch>`; any other delivery gets 202 `ignored: ...` without a sync. A push whose body is neither JSON nor GitHub's form encoding gets 415, unreadable JSON gets 400. The job `notify-myriarchd` of the v0.3.0 GitOps template sends no event header and no project URL, so it still passes but no longer triggers a sync: copy the job from `gitops-template/.gitlab-ci.yml` ([Push webhook](docs/operations/install-helm.md#push-webhook)).
+- **`POST /api/v1/gitops/actions/sync` answers 412** while `gitops.enabled` is `false`, and a missing `gitops.path` is reported as `path_not_found` instead of `yaml_syntax`.
+- **`deploy/examples/production/` is removed.** Use `deploy/helm/myriarch/examples/production.yaml` (Helm) or `deploy/compose/production/` (Compose); the alert rules come from the chart ([Monitoring](docs/operations/monitoring.md)); the gateway overlay moved to `contrib/legacy-kubernetes-collector/production-overlay/`.
+- **`deploy/compose/docker-compose.yaml` is removed.** Use `make dev` for development and `deploy/compose/quickstart.yaml` for an evaluation ([Run from source](docs/getting-started/local-dev.md)).
+- **`examples/install-guide.yaml` of the server chart is now `examples/production.yaml`** and also sets two replicas with a PodDisruptionBudget, `gitops.webhookSecretFile` (key `gitops-webhook-secret` of `myriarch-secrets`) and a bootstrap admin from the Secret `myriarch-bootstrap-admin`. Upgrade with your own values file; create that Secret and key before you switch to the profile.
+- **The ingress overlays** in `deploy/helm/myriarch/examples/` now set the Ingress host and TLS placeholders (`fleet.example.com`, `fleet-tls`) and switch the HTTPRoute off. Pass the overlay before your own values file, or replace the placeholders ([details](docs/operations/install-helm.md#make-the-server-reachable-for-agents)).
+- **The Add host dialog starts with the site type `datacenter`** (it was `edge`). If your fleets select another site type, choose it before you copy the command; the dialog warns when no fleet matches.
+- **REST API, by addition:** the field `reason` of an issue, `gitopsWebhookSecret` in the settings of `GET /api/v1/system/info`, 412 on the sync action, and 400 and 415 on the webhook, which now also accepts `application/x-www-form-urlencoded`.
+
+### Added
+
+- First-time setup in the web UI: a Get started card, a fleet check and a CA file in the Add host dialog, and next steps on empty pages and first-run errors. See [Connect a host](docs/tasks/connect-a-host.md).
+- A start page for production, [First host in 15 minutes](docs/getting-started/first-host.md): the Compose setup, your own GitOps repository and one host in its fleet. The job `first-host` runs its commands in CI.
+- The agent skill guides day-2 tasks: version updates, rollouts and policies, production installs, Git, hosts, upgrades,
+  backups and inspection ([With an AI coding agent](docs/getting-started/_index.md#with-an-ai-coding-agent)).
+- An "Installation report" issue form for installs that worked and installs that did not; a "yes" to its ADOPTERS question
+  lists you without a pull request ([ADOPTERS.md](ADOPTERS.md)).
+- The dialog **Connect repository** (GitOps page and Get started card) generates the Helm values, the `myriarchd.yaml` block and the token command for a Git repository, in the browser. The GitOps page shows the webhook address and whether a webhook secret is set; see [Connect a repository](docs/concepts/gitops.md#connect-a-repository).
+- Production setup for one host with Docker Compose: PostgreSQL, `myriarchd serve` with its own TLS, a Git source over HTTPS and secrets as files; see [Install with Docker Compose](docs/operations/install-compose.md).
+
+### Changed
+
+- Failed GitOps fetches with a known cause carry a `reason` (issue `sync_failed`), a missing `gitops.path` gets the new issue code `path_not_found`, and the GitOps page names the next step for both; other errors show their code and message. [Details](docs/operations/troubleshooting.md#gitops-fetch-errors)
+- The documentation has a user manual (`tasks/`) and an administrator manual (`operations/`) next to the start page, and the README is shorter ([documentation](docs/_index.md)).
+- The production checklist is now the [hardening guide](docs/operations/production-checklist.md), with thirteen numbered actions, and the operations pages are corrected.
+- Fixes ship in the next release from `main`: a patch release while `main` holds no feature since the last minor release, otherwise the next minor release, cut early for a security fix or a fix of data loss. [Details](SECURITY.md#supported-versions)
+- The [Helm install guide](docs/operations/install-helm.md) uses the production profile `examples/production.yaml`, which replaces `install-guide.yaml`, and CI installs it.
+
+### Fixed
+
+- The API reference of `DELETE /api/v1/enrollment-tokens/{id}` says that revoking disconnects the agents of the token at once; it said the opposite ([API reference](docs/reference/api/tokens.md)).
+
+### Security
+
+- **The `gitops-pr` executor keeps the link of a request only with the scheme of the API URL.** The host check accepts the API host and the web host, and treats an explicit default port like no port ([security model](docs/security/model.md)).
+
 ## [0.3.0] - 2026-12-05
 
 Upgrading from v0.2.x: read the upgrade notes below and [Upgrade myriarch](docs/operations/upgrade.md); there is no migration and no new setting.
