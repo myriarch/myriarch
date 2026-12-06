@@ -200,6 +200,16 @@ he_sudo() {
   sudo -n "$@"
 }
 
+# The digest of a file that holds a secret is compared and never printed: the evidence is the word unchanged or changed.
+he_file_digest() { he_sudo sha256sum "$1" | awk '{print $1}'; }
+# Both digests must be 64 hex digits (an empty one means the file could not be read); otherwise the state is "unreadable".
+he_digest_state() {
+  local re='^[0-9a-f]{64}$'
+  if [[ ! "$1" =~ $re || ! "$2" =~ $re ]]; then printf 'unreadable'
+  elif [ "$1" = "$2" ]; then printf 'unchanged'
+  else printf 'changed'; fi
+}
+
 # ------------------------------------------------------------------------------------------------------ processes ---
 he_wait_for() { # timeout command...: polls once a second until the command succeeds
   local end=$((SECONDS + $1))

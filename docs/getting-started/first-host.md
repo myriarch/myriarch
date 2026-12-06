@@ -10,7 +10,7 @@ as files. The goal is about 15 minutes. The job `first-host` of the workflow `ho
 on a fresh runner every night and reports the time it took in its summary. The steps that need a person (creating a repository, a token,
 typing a password, clicking in the web UI) are replaced there by the calls that the web UI makes.
 
-Until v0.4.0 is released, the files of this page are not part of a release. To use them now, take them from the `main` branch.
+Until v0.4.0 is released, the files and the template of this page are not part of a release, and the 0.3.0 image has no *CA file on the host (optional)* field in the Add host dialog and no dialog *Connect repository*. To use the page now, take the files from the `main` branch (use `main` instead of `v${MYRIARCH_VERSION}` in the file URLs, `refs/heads/main` instead of `refs/tags/v${MYRIARCH_VERSION}` and `myriarch-main` instead of `myriarch-${MYRIARCH_VERSION}` in the template command) and set `MYRIARCH_VERSION=0.3.0` for the image (the files need no new key). With that image, use a certificate that the host already trusts, or put `secrets/tls-ca.crt` into the trust store of the host before Add host; the GitOps block of this page is written by hand anyway. Otherwise wait for v0.4.0.
 
 To try Myriarch first, without a certificate and a repository, use the [Docker Compose tutorial](docker-compose.md). The server of that
 tutorial is a development server and not a place for a real host.
@@ -25,14 +25,19 @@ page names these values; set them in your shell:
 |---|---|
 | `MYRIARCH_VERSION` | The release to install, without the `v` (for example `0.4.0`). It names the image and the files. |
 | `MYRIARCH_HOST` | The name of the server, for example `myriarch.example.com`. The certificate and `server.publicUrl` carry it. |
-| `MYRIARCH_ADMIN_PASSWORD` | The password of the bootstrap admin. |
+| `MYRIARCH_ADMIN_PASSWORD` | The password of the bootstrap admin, 12 to 72 bytes. |
 | `GITOPS_URL`, `GITOPS_BRANCH`, `GITOPS_PATH` | The address of your GitOps repository, its branch (`main`) and the directory of the objects (`config`). |
 
 ```bash
 export MYRIARCH_VERSION=0.4.0 MYRIARCH_HOST=myriarch.example.com
 export GITOPS_URL=https://git.example.com/platform/myriarch-gitops.git GITOPS_BRANCH=main GITOPS_PATH=config
-read -rs -p 'Password of the admin: ' MYRIARCH_ADMIN_PASSWORD; echo; export MYRIARCH_ADMIN_PASSWORD
 mkdir -p ~/myriarch/secrets && cd ~/myriarch
+```
+
+Read the password in a block of its own (it is not exported and the secrets block unsets it):
+
+```bash
+read -rs -p 'Password of the admin: ' MYRIARCH_ADMIN_PASSWORD; echo
 ```
 
 The name `MYRIARCH_HOST` must resolve to this machine for you and for the host: add it to your DNS or to `/etc/hosts`. All commands of the
@@ -74,8 +79,9 @@ umask 077
 openssl rand -hex 24 | tr -d '\n' > secrets/postgres-password
 printf 'postgres://myriarch:%s@postgres:5432/myriarch?sslmode=disable' "$(cat secrets/postgres-password)" > secrets/database-dsn
 printf '%s' "${MYRIARCH_ADMIN_PASSWORD}" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd \
-  "ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION}" auth hash-password > secrets/admin-password-hash
-sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
+  "ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION}" auth hash-password > secrets/admin-password-hash; rc=$?
+unset MYRIARCH_ADMIN_PASSWORD
+[ "${rc}" = 0 ] && sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
 ```
 
 ## Start and sign in
@@ -113,7 +119,14 @@ Create a read-only token on your Git server (a deploy token or a fine-grained to
 `secrets/git-token` in the directory `~/myriarch`:
 
 ```bash
-read -rs -p 'Read-only token: ' GIT_TOKEN && (umask 077; printf '%s' "${GIT_TOKEN}" > secrets/git-token); unset GIT_TOKEN
+read -rs -p 'Read-only token: ' GIT_TOKEN; echo
+```
+
+Write it in a block of its own, after the prompt has returned:
+
+```bash
+rm -f secrets/git-token
+(umask 077; printf '%s' "${GIT_TOKEN}" > secrets/git-token); unset GIT_TOKEN
 sudo chown 65532:65532 secrets/git-token && sudo chmod 0400 secrets/git-token
 ```
 

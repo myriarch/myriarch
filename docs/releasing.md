@@ -440,7 +440,7 @@ the archives, so they can follow the release:
    Markdown, which is why they describe the process.
 2. **The pages that say whether images exist, name a release or state what the release contains:** `docs/_index.md`,
    `docs/getting-started/_index.md`, `docs/getting-started/docker-compose.md`, `docs/getting-started/kubernetes-kind.md`,
-   `docs/tasks/connect-a-host.md`, `docs/operations/install-helm.md`, `docs/operations/install-compose.md`, `docs/operations/install-collector-helm.md`,
+   `docs/tasks/connect-a-host.md`, `docs/operations/install-helm.md`, `docs/operations/install-compose.md`, `docs/getting-started/first-host.md`, `docs/operations/install-collector-helm.md`,
    `docs/operations/tested-platforms.md`,
    `docs/security/verify-releases.md`, `website/data/landing.yaml`, `website/data/llms.yaml`,
    `website/content/project/faq.md`, `website/content/project/comparison.md` and

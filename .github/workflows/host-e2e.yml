@@ -36,8 +36,8 @@
 # release_tag it tests the newest published release, and skips while that release has no deploy/compose/production. The summary of the
 # job shows the time from the start to the healthy host (the goal on the page is about 15 minutes).
 #
-# Not part of ci-ok: a pull request starts it only when it touches the installer, the updater, the templates of a host, the Compose
-# setup, the start page or the harness; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
+# Not part of ci-ok: a pull request starts it only when it touches the installer, the updater, the templates of a host, the start
+# page or the harness; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
 # that calls it by name, with a timeout of its own (together the steps stay below the timeout of the job, see the step below); its
 # logs go to .cache/host-e2e/upload/<scenario>/, which the upload step below already covers.
 #
@@ -58,7 +58,6 @@ on:
       - 'deploy/updater/linux/**'
       - 'deploy/updater/windows/**'
       - 'deploy/windows/**'
-      - 'deploy/compose/**'
       - 'docs/getting-started/first-host.md'
       - 'deploy/systemd/**'
       - 'deploy/release/goreleaser.yaml'

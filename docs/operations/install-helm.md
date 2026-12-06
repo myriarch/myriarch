@@ -315,8 +315,13 @@ with the key `password-hash` (the bcrypt hash of the password, made with `myriar
 bootstrap password if you do not use them. Create the bootstrap Secret before the upgrade:
 
 ```bash
-printf '%s' "$PASSWORD" | myriarchd auth hash-password > password-hash       # 12 to 72 characters, bcrypt cost 12
-kubectl -n myriarch create secret generic myriarch-bootstrap-admin --from-file=password-hash=password-hash
+read -rs -p 'Password of the admin (12 to 72 bytes): ' PASSWORD; echo
+```
+
+```bash
+printf '%s' "$PASSWORD" | myriarchd auth hash-password > password-hash \
+  && kubectl -n myriarch create secret generic myriarch-bootstrap-admin --from-file=password-hash=password-hash
+rm -f password-hash; unset PASSWORD
 ```
 
 The file's `tlsTerminatedAtGateway: true` confirms that the Gateway listener terminates TLS; the chart cannot
