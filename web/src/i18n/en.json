@@ -630,7 +630,7 @@
       "stepBlock": "2. Replace the gitops block of myriarchd.yaml with this",
       "kubernetesSecretHint": "The command changes the existing Secret and never creates one. The Secret is the existingSecret of the chart; it also holds database-dsn.",
       "kubernetesNext": "Then run helm upgrade with the values file. The server connects when the pods have restarted.",
-      "composeNext": "Then run docker compose up -d. The server connects when it has restarted."
+      "composeNext": "Then run docker compose up -d --wait --force-recreate myriarchd. The server connects when it has restarted."
     },
     "webhook": {
       "title": "Webhook",

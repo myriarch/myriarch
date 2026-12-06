@@ -91,7 +91,7 @@ bootstrap admin is the way in until you set up single sign-on and the way back i
 
 Git is the source of truth for blueprints, fleets and policies. Write the token into `secrets/git-token` (mode `0400`, owner
 `65532`), then replace the block `gitops: enabled: false` in `myriarchd.yaml` by the commented block below it, with the address of
-your repository, and restart with `docker compose up -d`. The dialog **Connect repository** of the web UI generates the block and the command for your repository ([details](../concepts/gitops.md#connect-a-repository)). The web UI shows the state of the connection. The Git server must be
+your repository, and restart with `docker compose up -d --wait --force-recreate myriarchd` (the server reads the file only at start, and Compose does not recreate a container for a changed bind-mounted file). The dialog **Connect repository** of the web UI generates the block and the command for your repository ([details](../concepts/gitops.md#connect-a-repository)). The web UI shows the state of the connection. The Git server must be
 reachable over HTTPS from the host; a server with a private CA needs `outbound.caFile`, and a server on a private address needs
 `outbound.allowedCidrs` (see the [production checklist](production-checklist.md)).
 
