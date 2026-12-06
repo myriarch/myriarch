@@ -33,7 +33,7 @@ The levels of v0.1.0 were: container mode and Linux hosts beta, Windows hosts an
 
 ### Hosts
 
-The host test installs a host with the one-command installer of the server (on Linux also with the manual path), enrolls it, rolls out a
+The host test runs on fresh GitHub runners, which are CI hosts created for the run, not real hosts (see [Real hosts](#real-hosts)). It installs a host with the one-command installer of the server (on Linux also with the manual path), enrolls it, rolls out a
 configuration and a collector version, and updates the host. It runs in GitHub Actions on every change of the installers and the
 updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also installs the previous release, runs the installer of the commit over it and checks that the agents stay connected.
 
@@ -65,6 +65,31 @@ These lists describe the tests as they are configured. The workflows `e2e-kind.y
 commit of v0.3.0 before the release; the release notes of a version state the levels that apply to it. A test result is a statement about the
 tested platform, not a promise for others: for example, a Kubernetes version between the two, or another Linux distribution,
 is expected to work but is not covered.
+
+## Real hosts
+
+A **real host** is a machine, or a virtual machine that is kept between runs, outside CI. It was not created for the run and has the vendor's default security settings, for example SELinux enforcing on the RHEL family. Every run includes a reboot. A virtual machine on a laptop counts; Linux on arm64 under Apple silicon is fine. The GitHub runners of the [host test](#hosts) are fresh CI hosts and do not count.
+
+Linux hosts are in scope for the beta condition in the [roadmap](../../ROADMAP.md#from-alpha-to-beta): the condition holds when the beta candidate passed the protocol on two distributions, one of them from the RHEL family (for example Rocky Linux or AlmaLinux 9) with SELinux enforcing. Windows hosts stay experimental until their files are signed; a run on a real Windows machine is recorded here but is not a condition.
+
+The protocol takes about two hours on one host. A maintainer runs it by hand. Steps 1 to 4 start from a server and an installer of the release that is pinned in `hack/kind/versions.env`; from step 5 on, the server and the installer are those of the version under test:
+
+1. Install with the one-command installer that the server shows under Add host. The installer finishes without an error, the services of `myriarch-updater` and the collector run, and the host appears on the page Agents, connected, with the right attributes.
+2. Roll out a configuration through a commit to the GitOps repository and check that the host reports it as applied.
+3. Roll out a collector version in two waves with an approval, using the updater, and check that the host reports the new version.
+4. Reboot the host. Both services start without a manual step and the host connects again.
+5. Upgrade the server to the version under test with the host still attached, check that the host stays connected, and run the installer of the version under test on the host again. The services keep running and a further rollout works.
+6. Back up the database as described in [Backup and restore](backup-restore.md), restore it, and check that the host connects again and the page Agents shows it.
+7. Uninstall the host with `--uninstall --purge` and check that no service, file, data directory or service user of the installation is left.
+8. Search the logs of the host and of the server for the token prefixes in `internal/brand` (`myra_`, `myre_`). The search finds no token.
+
+Each minor version has one run on one Linux host from its first release candidate (v0.4.0-rc.1 for v0.4.0). The first host is a RHEL-family 9 (for example Rocky Linux or AlmaLinux) with SELinux enforcing, the next minor version uses Debian or Raspberry Pi OS on arm64, and the two hosts alternate. The beta candidate runs on both hosts.
+
+Record the distribution and its version, the architecture, the SELinux mode, the result of every step with the output of a failed one, and the release or commit under test. Report the run as an "Installation report" issue or in a discussion; the maintainers add a passed run to the table. A report from a tester that covers the protocol counts as a run.
+
+| Date | Version | Host | Result | Notes |
+|---|---|---|---|---|
+| | | | | |
 
 ## Related
 

@@ -41,9 +41,11 @@ pre-releases.
 | Version | Receives security fixes |
 |---|---|
 | `main` | yes |
-| The latest minor release (`v0.N.x`, currently `v0.3.x`) | yes, as a new patch release |
+| The latest minor release (`v0.N.x`, currently `v0.3.x`) | yes, in the next release from `main`: a patch release while `main` holds no feature since that minor, otherwise the next minor, cut early for a security fix or a fix of data loss |
 | Earlier minor releases | no; upgrade to the latest minor release |
 | Release candidates (`-rc.N`) | no; a published candidate is never patched (fixes go into the next candidate or release) |
+
+There are no release branches: a fix reaches users in the next release from `main`.
 
 While the major version is 0, a minor release can contain breaking changes; the [changelog](CHANGELOG.md) lists them
 and how to upgrade. The binaries, container images, the Helm charts and the installers of a release share its version

@@ -63,7 +63,7 @@ a sentence, the script ends with exit status 1 although `VERSION` and all copies
 - A release candidate is published as a GitHub **pre-release**. A final release is a normal release and is marked as the latest
   release; its notes carry the support statement for the alpha phase.
 - A published tag is never moved or reused. A defect found in `v0.1.0-rc.1` is fixed in a pull request that also sets `VERSION`
-  to `0.1.0-rc.2`, and the next tag is `v0.1.0-rc.2`. A defect in a final release is fixed in the next patch release.
+  to `0.1.0-rc.2`, and the next tag is `v0.1.0-rc.2`. A defect in a final release is fixed in the next release from main ([ADR-0054](adr/0054-fixes-ship-in-the-next-release-from-main.md)).
 - The pull request that prepares a final release sets `VERSION` to `X.Y.Z`, turns the "Unreleased" section of `CHANGELOG.md`
   into the heading `## [X.Y.Z] - YYYY-MM-DD` and checks `deploy/release/windows-signing.env` (see [Tag guard](#tag-guard)).
 
