@@ -69,7 +69,7 @@ host is done when its collector reports the new version. See
 
 ## Can collectors be updated without internet access?
 
-Yes, with the `updater` executor. Mirror the official release files one to one into an internal artifact repository and point `artifacts.sourceBaseUrl` of the server at it, with `artifacts.sourceAuth` for its credentials and, behind a proxy, the TUF settings under `artifacts.verify`; signature verification stays on. See [Work offline with a local mirror](/docs/tasks/roll-out-a-collector-version/#work-offline-with-a-local-mirror) the [production checklist](/docs/operations/production-checklist/) and [Air-gapped installation and artifact mirror](/docs/operations/air-gapped/).
+Yes, with the `updater` executor. Mirror the official release files one to one into an internal artifact repository and point `artifacts.sourceBaseUrl` of the server at it, with `artifacts.sourceAuth` for its credentials and, behind a proxy, the TUF settings under `artifacts.verify`; signature verification stays on. See [Work offline with a local mirror](/docs/tasks/roll-out-a-collector-version/#work-offline-with-a-local-mirror), the [production checklist](/docs/operations/production-checklist/) and [Air-gapped installation and artifact mirror](/docs/operations/air-gapped/).
 
 ## How do I roll out a collector configuration change safely?
 
@@ -106,7 +106,8 @@ No. The server is one binary that needs PostgreSQL. It runs on a host, in a cont
 in Kubernetes pods. A development setup needs no container runtime at all: see
 [Local development](/docs/getting-started/local-dev/). To try it with containers on one machine, use
 [Docker Compose](/docs/getting-started/docker-compose/). To try it on Kubernetes, use
-[Kubernetes on kind](/docs/getting-started/kubernetes-kind/); for a real installation see
+[Kubernetes on kind](/docs/getting-started/kubernetes-kind/); for a real installation on one host, see [First host in 15 minutes](/docs/getting-started/first-host/)
+([Install with Docker Compose](/docs/operations/install-compose/)), and for a real installation on Kubernetes see
 [Install with Helm](/docs/operations/install-helm/) and [Install the collector with Helm](/docs/operations/install-collector-helm/).
 
 ## How does myriarch relate to the OpenTelemetry Operator and its OpAMP Bridge?

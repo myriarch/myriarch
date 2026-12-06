@@ -25,12 +25,13 @@ token for your Git repository over HTTPS (when you connect one).
 
 ## Get the files
 
-Put `compose.yaml` and `myriarchd.yaml` in one directory, for example `/opt/myriarch`, with the directory `secrets` next to them:
+Put `compose.yaml` and `myriarchd.yaml` in one directory, for example `~/myriarch`, with the directory `secrets` next to them. Do not use
+`/opt/myriarch`: a host installation on the same machine keeps its files there, and `install-linux.sh --uninstall` deletes that directory:
 
 ```bash
 TAG=v0.4.0     # the release to install
 BASE="https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/production"
-mkdir -p /opt/myriarch/secrets && cd /opt/myriarch
+mkdir -p ~/myriarch/secrets && cd ~/myriarch
 curl -fsSLO "${BASE}/compose.yaml" && curl -fsSLO "${BASE}/myriarchd.yaml"
 ```
 
@@ -62,13 +63,14 @@ image. Create them with `umask 077`; the commands keep the values out of the she
 umask 077
 openssl rand -hex 24 | tr -d '\n' > secrets/postgres-password
 printf 'postgres://myriarch:%s@postgres:5432/myriarch?sslmode=disable' "$(cat secrets/postgres-password)" > secrets/database-dsn
-read -rs -p 'Password of the admin: ' PW; echo
+read -rs -p 'Password of the admin (12 to 72 bytes): ' PW; echo
 ```
 
 Run the next block after the password prompt has returned:
 
 ```bash
-printf '%s' "$PW" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd "ghcr.io/myriarch/myriarch:${TAG#v}" auth hash-password > secrets/admin-password-hash
+printf '%s' "$PW" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd "ghcr.io/myriarch/myriarch:${TAG#v}" auth hash-password > secrets/admin-password-hash \
+  || rm -f secrets/admin-password-hash
 unset PW
 ```
 
@@ -83,11 +85,17 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=myriarch.example.
 cp secrets/tls.crt secrets/tls-ca.crt
 ```
 
-Then set the owner and mode, and start:
+Then set the owner and mode. The `sudo` lines are the last lines of the block, so that a password prompt cannot take a line that you
+paste after them:
 
 ```bash
 sudo chown 65532:65532 secrets/*
 sudo chmod 0400 secrets/*
+```
+
+Run the next block after the `sudo` prompt has returned, and start:
+
+```bash
 export MYRIARCH_VERSION="${TAG#v}"      # no default: the file refuses to start without it
 docker compose up -d
 docker compose ps                        # myriarchd is "healthy" after a few seconds
@@ -123,8 +131,11 @@ export MYRIARCH_VERSION=<new version>
 docker compose pull && docker compose up -d
 ```
 
-The server applies the migrations of the new version at start (`database.migrateOnStart`). A database that is newer than the
-image is refused, so a downgrade needs the backup from before the upgrade. Take one first.
+The server applies the migrations of the new version at start (`database.migrateOnStart`). Take a [backup](#back-up) first. To go back, set
+`MYRIARCH_VERSION` to the old version and run `docker compose up -d` (remove settings from `myriarchd.yaml` that the old version does
+not know: it refuses unknown keys). The old image starts with a warning on a schema that is newer but still compatible. It refuses a
+database whose compatibility level is higher than its schema level, and then going back means restoring the backup together with the
+old version (see [Going back](upgrade.md#going-back)).
 
 ## Back up
 

@@ -610,7 +610,7 @@ serviceMonitor:
 # reachable, dropped and rejected OpAMP connections, failing GitOps sync, release tracker, rollouts, notifications and housekeeping).
 # The rules select the metrics by job (the name of the Service, which the ServiceMonitor of this chart gives to the series) and by the
 # namespace of the release, and the replica alert compares with replicaCount and needs kube-state-metrics. A cluster that applies
-# rules with kubectl renders them with helm template --show-only templates/prometheusrule.yaml (docs/operations/monitoring.md).
+# rules with kubectl renders them with helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml (docs/operations/monitoring.md).
 # The cluster needs the CRD monitoring.coreos.com before this is enabled, otherwise helm install fails. There is no dashboard.
 prometheusRule:
   enabled: false

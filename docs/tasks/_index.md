@@ -16,7 +16,7 @@ every option. To set up a first system, start with [Getting started](../getting-
 | [Connect a host](connect-a-host.md) | Enroll a Linux or Windows host with one command from the server (dialog *Add host*), or with the installation scripts on the manual path. |
 | [Validate a GitOps repository](validate-a-gitops-repository.md) | Check and render configuration with `myrctl`, locally and in CI. |
 | [Roll out a configuration change](roll-out-a-config-change.md) | Waves, approval, failure handling and rollback for a blueprint change. |
-| [Roll out a collector version](roll-out-a-collector-version.md) | Version updates with the updater, webhook or AWX executor, and the choice in the UI within the Git frame. |
+| [Roll out a collector version](roll-out-a-collector-version.md) | Version updates with the updater, webhook, AWX or experimental `gitops-pr` executor, and the choice in the UI within the Git frame. |
 | [Upgrade the Collector on many hosts](upgrade-collectors-on-many-hosts.md) | Set the target version in Git and roll it out with an executor, when the supervisor cannot. |
 | [Track releases and send notifications](track-releases-and-notify.md) | Upstream release tracking, breaking changes and notification channels. |
 

@@ -27,7 +27,7 @@ wrong mapping locks users out). The agent never runs a read of a secret value: t
    (Available from v0.4.0). It expects the Secrets `myriarch-secrets` and `myriarch-bootstrap-admin` (key `password-hash`),
    which the user creates before the upgrade. Make the server reachable for agents. Check before deploying with `helm lint`,
    `helm template` and `config validate --config` on the `myriarchd.yaml` that `helm template` renders (the page shows the
-   `yq` step). With the production profile prefer `tests.enabled: false` (or `--skip-tests`) and check `/readyz` behind the
+   `yq` step). With the production profile prefer `tests.enabled: false` (or `helm template --skip-tests` for tools that render the chart) and check `/readyz` behind the
    Gateway. A NetworkPolicy rule for the test pod is a trade-off that the user accepts: it admits every pod with the test
    labels to the server port ([chart README](https://github.com/myriarch/myriarch/blob/main/deploy/helm/myriarch/README.md#network-access-of-the-test)).
 3. **Keep access.** With the minimal values the first sign-in uses the one-time token in the Secret `myriarch-bootstrap`; it

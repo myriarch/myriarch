@@ -670,7 +670,7 @@ the `ruleSelector` of the Prometheus resource uses (`release: kube-prometheus-st
 
 The rules select the series of the server by `job` and `namespace`. The `job` label is the name of the Service, because the
 ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets no `jobLabel`; with another scrape configuration adapt the selectors. A cluster that applies rules with `kubectl` renders them with
-`helm template --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
+`helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
 metrics: [Metrics](../../../docs/reference/metrics.md).
 
 ## Production profile

@@ -16,6 +16,7 @@ keeps the repository's own gates green, and they will be removed in a later rele
 | `kustomize/` | Kustomize base, Dockerfile, NetworkPolicies and the old README (`deploy/k8s/collector/`) |
 | `supervisor/` | `supervisor.yaml` and `fallback.yaml` templates for Kubernetes (`deploy/supervisor/k8s/`) |
 | `updater/updater.yaml` | `myriarch-updater` template for container mode (`deploy/updater/container/updater.yaml`) |
+| `production-overlay/` | Gateway collector overlay on `kustomize/` (`deploy/examples/production/collector/`) |
 | `build-collector-image-crane.sh` | Builds and pushes the combined collector image with crane, without a container runtime (`scripts/build-collector-image-crane.sh`) |
 
 The make target `collector-image-crane` was removed. Call the script directly, for example

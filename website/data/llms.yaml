@@ -129,6 +129,8 @@ sections:
 
   - title: Administrator manual and security
     links:
+      - page: /docs/operations/install-compose/
+        note: "Install the server on one host with Docker Compose: TLS, secrets as files, upgrade and backup."
       - page: /docs/operations/install-helm/
         note: "Install the server on Kubernetes with the Helm chart."
       - page: /docs/operations/install-collector-helm/
