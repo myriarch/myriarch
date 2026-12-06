@@ -1099,6 +1099,9 @@ func readQuickstartPostgresImage(t *testing.T) string {
 
 // The configuration of the production Compose file loads in production mode (files are not read) and agrees with the Compose file.
 func TestComposeProductionConfigIsValid(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Compose files configure a Linux container; Windows does not treat their /etc paths as absolute")
+	}
 	cfg, _, err := configload.LoadWithOptions(filepath.Join(deployDir, "compose", "production", "myriarchd.yaml"), configload.Options{SkipFiles: true})
 	require.NoError(t, err)
 	assert.Equal(t, ":8443", cfg.Server.ListenAddr, "compose.yaml maps 443 to this port")
