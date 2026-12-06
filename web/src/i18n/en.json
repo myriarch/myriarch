@@ -1585,9 +1585,9 @@
     "caFile": "CA file on the host (optional)",
     "caFileHint": "Linux only: the PEM file with the CA of this server, for a server whose certificate the host does not trust yet. Windows uses the certificate store of the machine.",
     "noFleet": {
-      "title": "No fleet matches this host",
-      "text": "No fleet selects a {{platform}} host with the site type “{{siteType}}”, so the server would refuse it.",
-      "next": "Add a fleet with a matching selector to the GitOps repository (the template has linux-hosts, windows-hosts and k8s-gateway), or change the site type. Then show the commands again."
+      "title": "No fleet matches some of the platforms",
+      "text": "No fleet selects a host of {{platforms}} with the site type “{{siteType}}”, so the server would refuse such a host. The check does not cover the labels of the token or the host name.",
+      "next": "Add a fleet with a matching selector to the GitOps repository (the template has linux-hosts, windows-hosts and k8s-gateway), change the site type, or deselect the platform. The commands below are shown anyway."
     }
   },
   "getStarted": {

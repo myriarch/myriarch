@@ -1585,9 +1585,9 @@
     "caFile": "CA-Datei auf dem Host (optional)",
     "caFileHint": "Nur Linux: die PEM-Datei mit der CA dieses Servers, falls der Host dessen Zertifikat noch nicht vertraut. Windows nutzt den Zertifikatspeicher des Rechners.",
     "noFleet": {
-      "title": "Keine Fleet passt zu diesem Host",
-      "text": "Keine Fleet wählt einen {{platform}}-Host mit dem Standorttyp „{{siteType}}“ aus, deshalb würde der Server ihn abweisen.",
-      "next": "Legen Sie im GitOps-Repository eine Fleet mit passendem Selektor an (die Vorlage enthält linux-hosts, windows-hosts und k8s-gateway) oder ändern Sie den Standorttyp. Zeigen Sie die Befehle danach erneut an."
+      "title": "Für einige Plattformen passt keine Fleet",
+      "text": "Keine Fleet wählt einen Host von {{platforms}} mit dem Standorttyp „{{siteType}}“ aus, deshalb würde der Server einen solchen Host abweisen. Die Prüfung berücksichtigt weder die Labels des Tokens noch den Hostnamen.",
+      "next": "Legen Sie im GitOps-Repository eine Fleet mit passendem Selektor an (die Vorlage enthält linux-hosts, windows-hosts und k8s-gateway), ändern Sie den Standorttyp oder wählen Sie die Plattform ab. Die Befehle darunter werden trotzdem angezeigt."
     }
   },
   "getStarted": {

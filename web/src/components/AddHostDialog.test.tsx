@@ -381,7 +381,7 @@ describe('Add host dialog: first-run defaults', () => {
     expect(JSON.parse(bodies[0]!)).not.toHaveProperty('caFile');
   });
 
-  it('asks which fleet the host joins and explains a missing fleet before any command', async () => {
+  it('asks which fleet the host joins and explains a missing fleet next to the commands', async () => {
     const bodies = recordRenderBodies();
     server.use(
       http.post('/api/v1/fleets/match', () =>
@@ -392,10 +392,28 @@ describe('Add host dialog: first-run defaults', () => {
     await chooseTokenFiles(user);
     await showCommands(user);
     const warn = await screen.findByTestId('add-host-no-fleet');
-    expect(warn.textContent).toMatch(/No fleet matches this host/);
+    expect(warn.textContent).toMatch(/No fleet matches some of the platforms/);
     expect(warn.textContent).toMatch(/Add a fleet with a matching selector/);
-    expect(screen.queryByTestId('add-host-commands')).toBeNull();
-    expect(bodies).toHaveLength(0);
+    expect(warn.textContent).toMatch(/deselect the platform/);
+    expect(await screen.findByTestId('add-host-commands')).toBeTruthy();
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('sends the architecture of every platform to the fleet check', async () => {
+    const seen: string[] = [];
+    server.use(
+      http.post('/api/v1/fleets/match', async ({ request }) => {
+        const body = (await request.json()) as { attributes: Record<string, string> };
+        seen.push(`${body.attributes['os.type']}/${body.attributes['host.arch']}`);
+        return HttpResponse.json({ candidates: [{ name: 'linux-hosts' }] });
+      }),
+    );
+    const { user } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await showCommands(user);
+    await screen.findByTestId('add-host-commands');
+    expect(seen).toContain('linux/amd64');
+    expect(seen.every((x) => !x.endsWith('/undefined'))).toBe(true);
   });
 
   it('still renders when the match request fails', async () => {

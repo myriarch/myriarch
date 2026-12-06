@@ -113,7 +113,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const [pasted, setPasted] = useState('');
   const [rendered, setRendered] = useState<{ key: string; data: InstallCommands } | null>(null);
   const [lastKey, setLastKey] = useState<string | null>(null);
-  const [noFleet, setNoFleet] = useState<{ key: string; platform: string } | null>(null);
+  const [noFleet, setNoFleet] = useState<{ key: string; platforms: string[] } | null>(null);
 
   const set = <K extends keyof AddHostForm>(k: K, v: AddHostForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -142,18 +142,25 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const submit = async () => {
     setLastKey(key);
     setNoFleet(null);
-    // Ask which fleet the host will land in before the command is shown. The answer is advice: a failed
-    // request does not stop the command, and the server decides again when the host asks for its plan.
+    // Ask which fleet the host will land in. The answer is advice: the commands are shown in any case, and a
+    // failed request or a platform without a candidate does not stop them. The server decides again when the
+    // host asks for its plan, with the arch, the labels of the token and the host name, which the dialog cannot
+    // know completely.
+    const unmatched: string[] = [];
     for (const platform of selected) {
-      const os = platform.startsWith('windows/') ? 'windows' : 'linux';
+      const [osName, arch] = platform.split('/');
       const res = await match
-        .mutateAsync({ attributes: { ...request.attributes, 'os.type': os } })
+        .mutateAsync({
+          attributes: {
+            ...request.attributes,
+            'os.type': osName === 'windows' ? 'windows' : 'linux',
+            ...(arch ? { 'host.arch': arch } : {}),
+          },
+        })
         .catch(() => null);
-      if (res && res.candidates.length === 0) {
-        setNoFleet({ key, platform });
-        return;
-      }
+      if (res && res.candidates.length === 0) unmatched.push(platform);
     }
+    if (unmatched.length > 0) setNoFleet({ key, platforms: unmatched });
     render.mutate(request, { onSuccess: (data) => setRendered({ key, data }) });
   };
   const createToken = () =>
@@ -471,7 +478,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
           >
             <Text fz="sm">
               {t('addHost.noFleet.text', {
-                platform: platformLabel(showNoFleet.platform),
+                platforms: showNoFleet.platforms.map((p) => platformLabel(p)).join(', '),
                 siteType: form.siteType.trim(),
               })}
             </Text>

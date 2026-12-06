@@ -41,9 +41,11 @@ not need steps 1 to 5 by hand. Open *Agents*, button *Add host* (or *Settings*, 
    fleet that you expect and more site attributes. The site type is `datacenter`, which the example fleets of the quickstart and of the
    GitOps template select. Change it to the value that your fleets select. On Linux you can also name the CA file of the server
    (*CA file on the host*, sent as `caFile`) when the host does not trust its certificate yet; Windows uses the certificate store.
-   Before it shows the command, the dialog asks the server which fleet the host joins. When no fleet matches, it says so and does not
-   show a command: add a fleet with a matching selector to the GitOps repository or change the site type. The server also refuses the host
-   if it assigns it to another fleet than the one that you named.
+   Before it shows the commands, the dialog asks the server which fleet a host of each selected platform joins (it sends the site
+   attributes, the operating system and the architecture of the platform). When no fleet matches a platform, the dialog says so next to
+   the commands: add a fleet with a matching selector to the GitOps repository, change the site type or deselect the platform. The
+   check does not cover the labels of the token or the host name, so the server decides again when the host asks for its plan, and it
+   refuses the host if it assigns it to another fleet than the one that you named.
 2. Choose how the token reaches the host. **Token in the command** (the default) is the quickest way for one host: create a token in the
    dialog (an administrator with the permission `enrollment:manage`), use the one that you have just created, or paste an existing one
    (`myre_...`). **Token from a file** leaves the token out of the command: the command reads it from a file that you place on the host, for
