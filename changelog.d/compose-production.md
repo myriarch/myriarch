@@ -6,4 +6,4 @@
 
 ### Removed
 
-- `deploy/compose/docker-compose.yaml`, the development Compose file that built from source. Use `make dev` for development and `deploy/compose/quickstart.yaml` for an evaluation.
+- `deploy/compose/docker-compose.yaml`, the development Compose file that built from source. Use `make dev` for development and `deploy/compose/quickstart.yaml` for an evaluation ([Run from source](docs/getting-started/local-dev.md)).

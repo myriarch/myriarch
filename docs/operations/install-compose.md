@@ -55,15 +55,14 @@ image. Create them with `umask 077`; the commands keep the values out of the she
 
 ```bash
 umask 077
-openssl rand -base64 24 | tr -d '\n' > secrets/postgres-password
+openssl rand -hex 24 | tr -d '\n' > secrets/postgres-password
 printf 'postgres://myriarch:%s@postgres:5432/myriarch?sslmode=disable' "$(cat secrets/postgres-password)" > secrets/database-dsn
 read -rs -p 'Password of the admin: ' PW; echo
 printf '%s' "$PW" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd "ghcr.io/myriarch/myriarch:${TAG#v}" auth hash-password > secrets/admin-password-hash
 unset PW
 ```
 
-The connection to the database stays on the private network of the project, so it needs no TLS. If the base64 password contains
-characters that a DSN does not allow, create it again with `openssl rand -hex 24`.
+The connection to the database stays on the private network of the project, so it needs no TLS.
 
 The certificate must name the public host and `localhost` (the health check connects to `localhost`). With your own CA, put the
 chain in `tls.crt`, the key in `tls.key` and the CA in `tls-ca.crt`. For a trial, a self-signed certificate does:
