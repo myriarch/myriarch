@@ -30,7 +30,7 @@ Any other state than the one listed answers 412.
 | `pause` | `running` | `paused` | *Pause* |
 | `resume` | `paused`, `pending` | `running`; after a threshold pause the failures so far count as accepted, nothing is retried | *Resume* |
 | `approve` | a wave with `requireApproval` of a rollout that is not final; body with `wave` required | the wave starts | *Approve wave {{n}}*, *Approve* |
-| `retry-failed` | `running`, `paused`, `failed` | `failed` and `skipped` targets go back to `pending` | *Retry failed* |
+| `retry-failed` | `running`, `paused`, `failed` | `failed` and `skipped` targets go back to `pending`; a paused or failed rollout runs again and continues its waves | *Retry failed* |
 | `rollback` | `running`, `paused`, `failed` (not `waiting_approval`, not `pending`) | `rolling_back`, then `rolled_back` | *Roll back* |
 | `abort` | `pending`, `running`, `waiting_approval`, `paused`, `failed` | `aborted`; open and in-flight targets are cancelled, applied changes stay | *Abort*, then *Abort rollout* |
 

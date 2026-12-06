@@ -48,7 +48,7 @@ configuration at once, without waves.
    shows where they are now). `POST /api/v1/fleets/match` checks one host against the applied revision, not against the
    merge request.
 5. **Fix** (`operator`). *Restart* (*Restart collector?*: no telemetry is sent while it restarts) or
-   `POST /api/v1/agents/<id>/actions/restart`; 412 for an OpAMP Bridge or a collector that does not accept restarts.
+   `POST /api/v1/agents/<id>/actions/restart`; 412 for an offline agent, an OpAMP Bridge or a collector that does not accept restarts.
    *Resync* (*Trigger resync?*: the failed hash is cleared, the desired configuration is sent again and the full state is
    requested) or `POST /api/v1/agents/<id>/actions/resync`. Cloned machines: empty the identity before imaging. "The
    instance uid is bound to another credential" means the host presents another token or certificate than at its first
@@ -64,7 +64,7 @@ configuration at once, without waves.
 7. **Remove.** On the host, in the root shell and the directory of the downloaded and verified installer
    (https://myriarch.dev/docs/tasks/connect-a-host/#2-download-and-verify-the-installer; a host installed with the one
    command keeps no copy, so download and verify it first): `./deploy/scripts/install-linux.sh --uninstall` removes the
-   services and keeps the data in `/var/lib/otelcol`; `--purge` deletes that as well, including the identity. On Windows use
+   services and keeps the data in `/var/lib/otelcol`; `--uninstall --purge` deletes that as well, including the identity. On Windows use
    `-Uninstall` and `-Purge`. Then *Delete* > *Forget agent?* or `DELETE /api/v1/agents/<id>`, only while the agent is
    offline (412 otherwise). An agent that connects again is registered again.
 

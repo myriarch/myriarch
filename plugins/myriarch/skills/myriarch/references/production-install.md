@@ -13,22 +13,29 @@ Helm: a cluster); a DNS name and a certificate that names it; for Helm a Postgre
 
 ## Ask before
 
-Every command on the server or the cluster, creating or revoking a token, changing a role or disabling a user, enabling OIDC
-(a wrong mapping locks users out).
+Every command on the server or the cluster, except reading a secret value (the user does that in their own terminal and the
+agent never runs it), creating or revoking a token, changing a role or disabling a user, enabling OIDC (a wrong mapping
+locks users out).
 
 ## Steps
 
 1. **Compose** (Available from v0.4.0): https://myriarch.dev/docs/operations/install-compose/. The secrets are files in
    `secrets/`, owner 65532, mode 0400. The admin password goes in as a bcrypt hash from `myriarchd auth hash-password`.
    `tls-ca.crt` is needed by the health check. `MYRIARCH_VERSION` has no default. Check with
-   `myriarchd config validate --config myriarchd.yaml --skip-files`, then `docker compose up -d`, then sign in as `admin`.
+   `config validate` through the image, as the page shows, then `docker compose up -d`, then sign in as `admin`.
    The user creates every secret; the agent never sees a value.
 2. **Helm**: install the signed OCI chart. The production profile is `deploy/helm/myriarch/examples/production.yaml`
-   (Available from v0.4.0). Make the server reachable for agents. Check before deploying with `helm lint`, `helm template`
-   and `myriarchd config validate --skip-files`. Run `helm test`; the production profile needs a NetworkPolicy rule for the
-   test pod, or `tests.enabled: false`.
-3. **Keep access.** The Helm one-time token in the Secret `myriarch-bootstrap` works for one sign-in. Then put a bcrypt hash
-   in `bootstrapAdmin.existingSecret` with `passwordHashKey`. In the UI: *Get started* > *Keep access* (Available from
+   (Available from v0.4.0). It expects the Secrets `myriarch-secrets` and `myriarch-bootstrap-admin` (key `password-hash`),
+   which the user creates before the upgrade. Make the server reachable for agents. Check before deploying with `helm lint`,
+   `helm template` and `config validate --config` on the `myriarchd.yaml` that `helm template` renders (the page shows the
+   `yq` step). With the production profile prefer `tests.enabled: false` (or `--skip-tests`) and check `/readyz` behind the
+   Gateway. A NetworkPolicy rule for the test pod is a trade-off that the user accepts: it admits every pod with the test
+   labels to the server port ([chart README](https://github.com/myriarch/myriarch/blob/main/deploy/helm/myriarch/README.md#network-access-of-the-test)).
+3. **Keep access.** With the minimal values the first sign-in uses the one-time token in the Secret `myriarch-bootstrap`; it
+   works for one sign-in. With the production profile the admin signs in with the password whose hash is in
+   `myriarch-bootstrap-admin`. The user reads the token in their own terminal; the agent never runs the read of
+   `myriarch-bootstrap` or of any other Secret value. Then put a bcrypt hash in `bootstrapAdmin.existingSecret` with
+   `passwordHashKey`. In the UI: *Get started* > *Keep access* (Available from
    v0.4.0). Then enable OIDC with an empty `defaultRole` (deny by default). `keepWithOidc` keeps the break-glass account.
 4. **Users.** *Settings* > *Users & roles*. API: `GET /api/v1/users` and `PATCH /api/v1/users/<id>` with `{"role":"operator"}`
    or `{"disabled":true}`. Disabling a user ends its sessions and revokes its API tokens.
@@ -44,12 +51,13 @@ Every command on the server or the cluster, creating or revoking a token, changi
 
 ## Verify
 
-The container is healthy, or `helm test` passes. `/readyz` answers `ready`. `GET /api/v1/system/info` shows `version` and
+The container is healthy. `/readyz` answers `ready`. `GET /api/v1/system/info` shows `version` and
 `features`. *Settings* > *System*, *Effective settings*.
 
 ## Recover
 
-A lost one-time token: delete the Secret and run `helm upgrade` again. A leaked token: revoke it at once. Refused at
+A lost one-time token (minimal values only; the user reads the new one in their own terminal): delete the Secret and run
+`helm upgrade` again. With the production profile the user sets a new hash in `myriarch-bootstrap-admin`. A leaked token: revoke it at once. Refused at
 startup: the log names the setting, and `config validate` finds it without a start.
 
 ## Never

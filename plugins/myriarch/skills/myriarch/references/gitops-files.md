@@ -22,7 +22,7 @@ Any other YAML file below `config/` makes the whole state invalid. A fleet witho
 ## Skeletons
 
 Fleet (assigns agents to a blueprint, an update executor and policies). `spec.collector.version` is the version that Git
-manages. Hosts installed from the server (*Add host*) need it, so set it to the version that your collectors run. Add
+manages. Hosts installed from the server (*Add host*) need a target version: set it to the version that your collectors run (a version chosen in the UI also counts). Add
 `spec.update` (an executor, and `selection`, the frame within which the UI may choose another version) when you manage
 versions, in a merge request without any configuration change:
 

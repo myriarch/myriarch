@@ -88,7 +88,7 @@ Rules:
 
 ## Recover
 
-An invalid policy is never applied (`policy_not_found`, `wave_invalid`, `window_invalid`, `policy_invalid`, with file and
+An invalid policy is never applied (`policy_not_found`, `wave_invalid`, `selector_invalid` (a wave selector), `window_invalid`, `policy_invalid`, with file and
 line). Fix it and push.
 
 ## Pages

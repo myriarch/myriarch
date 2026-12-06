@@ -7,14 +7,17 @@ package skilldoc
 
 import (
 	"encoding/json"
+	"html"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"unicode"
 
 	"github.com/stretchr/testify/require"
 
@@ -43,9 +46,12 @@ var unlinked = map[string]string{
 	"docs/tasks/run-two-replicas-locally.md": "a development setup: two replicas in development mode on one machine",
 }
 
+// numeric lists the placeholders of en.json that stand for a number.
+var numeric = map[string]bool{"count": true, "n": true}
+
 var (
 	apiRef     = regexp.MustCompile(`(?:\b(GET|POST|PUT|PATCH|DELETE) +)?(?:https?://[^\s/]+|localhost:[0-9]+)?/api/v1(/[^\s` + "`" + `'"?)#]*)`)
-	urlRef     = regexp.MustCompile(`https://myriarch\.dev/(?:docs|project)/[a-z0-9/._-]*(?:#[a-z0-9_-]+)?`)
+	urlRef     = regexp.MustCompile(`https://myriarch\.dev/(?:docs|project)/[a-z0-9/._-]*(?:#[^\s)>\]|` + "`" + `'"]*)?`)
 	paramSeg   = regexp.MustCompile(`^(?:\{[^}]*\}|<[^>]*>|\$[A-Za-z_]+)$`)
 	fence      = regexp.MustCompile("^( *)(```+|~~~+)\\s*([A-Za-z0-9_-]*)")
 	codeSpan   = regexp.MustCompile("`[^`\n]*`")
@@ -55,7 +61,8 @@ var (
 	heading    = regexp.MustCompile(`^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$`)
 	markup     = regexp.MustCompile("\\[([^\\]]*)\\]\\([^)]*\\)|<[^>]+>|[*`]")
 	htmlAnchor = regexp.MustCompile(`<a\s[^>]*?\b(?:id|name)\s*=\s*"([^"]+)"`)
-	moustache  = regexp.MustCompile(`\{\{[^}]*\}\}`)
+	moustache  = regexp.MustCompile(`\{\{([^}]*)\}\}`)
+	emphasis   = regexp.MustCompile(`(^|[^A-Za-z0-9])_+([^_].*?)_+([^A-Za-z0-9]|$)`)
 )
 
 // skill returns SKILL.md and the files in references/ by their path below the skill directory.
@@ -131,24 +138,39 @@ func TestSkillAPICalls(t *testing.T) {
 	}
 }
 
-// operation matches a path of the skill against the contract: a {param} of the contract matches any segment, a {x}, <x> or $X
-// of the skill any segment, and a path without a method may end before the end of an operation path ("under .../actions/").
+// operation matches a path of the skill against the contract: a {x}, <x> or $X of the skill matches any segment, a literal
+// segment matches the same segment of the contract, and a path without a method may end before the end of an operation path
+// ("under .../actions/"). Only when no operation matches that way, a literal may stand for a {param} of the contract, and
+// not where another operation has that literal as a fixed segment under the same prefix (/fleets/match is not /fleets/{name}).
 func operation(spec *apidoc.Spec, method, path string) *apidoc.Operation {
 	want := strings.Split(strings.TrimSuffix(path, "/"), "/")
-	for _, op := range spec.Operations {
-		got := strings.Split(op.Path, "/")
-		if method != "" && (op.Method != method || len(got) != len(want)) || len(want) > len(got) {
-			continue
-		}
-		ok := true
-		for i, w := range want {
-			ok = ok && (w == got[i] || paramSeg.MatchString(w) || strings.HasPrefix(got[i], "{"))
-		}
-		if ok {
-			return op
+	for _, value := range []bool{false, true} {
+		for _, op := range spec.Operations {
+			got := strings.Split(op.Path, "/")
+			if method != "" && (op.Method != method || len(got) != len(want)) || len(want) > len(got) {
+				continue
+			}
+			ok := true
+			for i, w := range want {
+				ok = ok && (w == got[i] || paramSeg.MatchString(w) || value && strings.HasPrefix(got[i], "{") && !fixedSegment(spec, got[:i], w))
+			}
+			if ok {
+				return op
+			}
 		}
 	}
 	return nil
+}
+
+// fixedSegment reports whether an operation of the contract has lit as a fixed segment after prefix.
+func fixedSegment(spec *apidoc.Spec, prefix []string, lit string) bool {
+	for _, op := range spec.Operations {
+		got := strings.Split(op.Path, "/")
+		if len(got) > len(prefix) && got[len(prefix)] == lit && slices.Equal(got[:len(prefix)], prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // TestSkillCoversActions: every operation that needs the operator or admin role is named with its method and its path, so that
@@ -298,7 +320,8 @@ func page(u string) string {
 	return ""
 }
 
-// anchors returns the heading IDs of a page with the GitHub rules that Hugo (autoHeadingIDType: github) and scripts/check-docs.py use.
+// anchors returns the heading IDs of a page with the rules of scripts/check-docs.py (as Hugo with autoHeadingIDType: github): inline markup, emphasis and
+// entities are removed, letters, digits, "-" and "_" stay, spaces become "-", a repeated ID gets -1, -2, ...
 func anchors(t *testing.T, page string) map[string]bool {
 	b, err := os.ReadFile(filepath.Join(root, page))
 	require.NoError(t, err)
@@ -310,11 +333,13 @@ func anchors(t *testing.T, page string) map[string]bool {
 			continue
 		}
 		var s strings.Builder
-		for _, r := range strings.ToLower(markup.ReplaceAllString(m[1], "$1")) {
+		text := html.UnescapeString(markup.ReplaceAllString(m[1], "$1"))
+		text = emphasis.ReplaceAllString(strings.ReplaceAll(text, "*", ""), "$1$2$3")
+		for _, r := range strings.ToLower(text) {
 			switch {
 			case r == ' ':
 				s.WriteByte('-')
-			case r == '-' || r == '_' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r > 127:
+			case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
 				s.WriteRune(r)
 			}
 		}
@@ -393,7 +418,8 @@ func objects(s *domain.GitOpsSnapshot) map[string]string {
 }
 
 // TestSkillUILabels: text in single asterisks is a label of the web UI (web/src/i18n/en.json). A label with {{x}} is compared
-// literally; a label with the value filled in matches the label with any text in place of {{x}}.
+// literally; a label with the value filled in matches the label with a number in place of {{count}} or {{n}}. Other
+// placeholders have no pattern: write such a label in full as en.json has it, or add the placeholder to numeric.
 func TestSkillUILabels(t *testing.T) {
 	raw, err := os.ReadFile(root + "/web/src/i18n/en.json")
 	require.NoError(t, err)
@@ -410,11 +436,18 @@ func TestSkillUILabels(t *testing.T) {
 		case string:
 			labels[v] = true
 			if strings.Contains(v, "{{") {
-				parts := moustache.Split(v, -1)
+				numbers := true
+				pat := moustache.ReplaceAllStringFunc(v, func(ph string) string {
+					numbers = numbers && numeric[moustache.FindStringSubmatch(ph)[1]]
+					return "\x00"
+				})
+				parts := strings.Split(pat, "\x00")
 				for i := range parts {
 					parts[i] = regexp.QuoteMeta(parts[i])
 				}
-				patterns = append(patterns, regexp.MustCompile("^"+strings.Join(parts, ".+")+"$"))
+				if numbers {
+					patterns = append(patterns, regexp.MustCompile("^"+strings.Join(parts, "[0-9]+")+"$"))
+				}
 			}
 		}
 	}

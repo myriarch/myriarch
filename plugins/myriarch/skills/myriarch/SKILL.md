@@ -67,7 +67,7 @@ Load the guide of a task before you act. Each names the role, the checks, what t
 In development mode, sign in with `POST /api/v1/auth/dev-login` and send the CSRF header on changes
 (https://myriarch.dev/docs/getting-started/local-dev/#call-the-rest-api). Elsewhere use an API token (prefix `myra_`,
 *Settings* > *Tokens* > *API tokens*) that the user keeps in an environment variable; it needs no CSRF header. Keep it out
-of argv: `printf 'header = "Authorization: Bearer %s"\n' "$MYRIARCH_API_TOKEN" | curl -K - https://<server>/api/v1/auth/me`.
+of argv: `printf 'header = "Authorization: Bearer %s"\n' "$MYRIARCH_API_TOKEN" | curl -sS -K - https://<server>/api/v1/auth/me` (never with `-v`, `--trace` or `--trace-ascii`, which print the header; read the response body for errors).
 Every state-changing action is audited: *Audit log*, or `GET /api/v1/audit?targetType=fleet&targetId=<fleet>`.
 
 ## Choose a starting path
@@ -164,7 +164,7 @@ Load [references/gitops-files.md](references/gitops-files.md) first, and [refere
    no `ci/`), run them from the myriarch checkout with `--components examples/sim/components-otelcol-contrib-<version>.json`
    and the copy as directory. Show the user the rendered difference: render each fleet before and after the change and compare the two
    outputs (`git diff` shows only the source change). An equal hash before and after
-   (`myrctl render --dir config --sample <name> -o json | jq -r .hash`) means that no rollout follows.
+   (`myrctl render --dir config --sample <name> -o json | jq -r .hash`) means that no rollout follows for hosts like that sample; a change of Inventory entries or attributes that the sample does not match can still start one.
 4. Open a merge request; merging it starts one rollout per affected fleet. Never change the configuration and the collector
    version in one merge request. Reference: https://myriarch.dev/docs/reference/gitops-schema/ and
    https://myriarch.dev/docs/concepts/gitops/.
