@@ -334,10 +334,12 @@ one, `pnpm.overrides` in `package.json` replaces the vulnerable version with the
 
 | Override | Replaces | Why |
 |---|---|---|
-| `@vercel/container>tar@<7.5.21` | tar 7.5.11 | pinned by `@vercel/container`; 7.5.21 is the first release without an advisory (7.5.18, the fix that the Dependabot alerts name, is still affected by GHSA-23hp-3jrh-7fpw and GHSA-r292-9mhp-454m). The key names the parent, so the tar 7.5.22 of `@mapbox/node-pre-gyp` and `@vercel/fun` stays |
-| `@vercel/python-analysis>minimatch@<10.2.3` | minimatch 10.1.1 | pinned by `@vercel/python-analysis`. The key names the parent, so the minimatch 10.2.6 that `glob` resolves from its `^10.2.2` stays |
+| `glob@>=13.0.5 <14.0.6` | glob 13.0.6 | pinned by `@vercel/nft` (`^13`); 14.0.6 is the first release without GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c |
 | `js-yaml@>=4.0.0 <4.3.2` | js-yaml 4.1.1 | pinned by `@vercel/python-analysis`. The range is the affected 4.x line: its upper bound keeps js-yaml 5 (markdownlint-cli2) out, its lower bound a js-yaml 3 |
+| `markdown-it@>=15.0.0 <15.0.3` | markdown-it 15.0.1 | pinned exactly by markdownlint-cli2 0.23.3; 15.0.3 is the first 15.x release without GHSA-r7fv-28h4-cvq7, GHSA-gfr2-rv44-r23c and GHSA-vfgh-jcmw-g37q. The lower bound keeps the fixed 14.x line out |
+| `minimatch@>=7.0.0 <11.0.10` | minimatch 10.1.1 | pinned by `@vercel/python-analysis`; 11.0.10 is the first release without GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 and GHSA-3924-r96c-gp9w. The lower bound keeps minimatch 3 (`@ts-morph/common`, under ts-morph of the Vercel builders) out |
 | `smol-toml@<1.9.0` | smol-toml 1.5.2 and 1.8.0 | pinned by the Vercel CLI, its builders and markdownlint-cli2 |
+| `tar@<8.0.2` | tar 7.5.11 and 7.5.22 | pinned by `@vercel/container` and `@vercel/fun` (`@mapbox/node-pre-gyp` asks for `^7.4.0` and shares 7.5.22); 8.0.2 is the first release without GHSA-7c32-79xj-j3jp, the other tar advisories are fixed in 8.0.0. tar 8 needs Node.js 22 or newer, which the site build requires anyway. tar only unpacks archives inside the Vercel CLI and its builders |
 | `undici@<6.0.0` | undici 5.28.4 and 5.29.0 | pinned by the Vercel CLI and `@vercel/node`; undici 5 has no fix. The CLI imports undici only for its proxy support. undici 6 no longer depends on `@fastify/busboy`, which leaves the lockfile |
 
 pnpm applies a key when the version range that a package declares for the dependency intersects the range of the key. The keys
