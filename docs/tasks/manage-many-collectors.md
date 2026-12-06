@@ -1,17 +1,17 @@
 ---
 title: "Manage many OpenTelemetry Collectors with OpAMP and Git"
 weight: 5
-description: "Run a fleet of OpenTelemetry Collectors with Myriarch: Git holds the frame, an OpAMP server rolls changes out in waves, and every action is audited."
+description: "Run a fleet of OpenTelemetry Collectors with Myriarch: Git holds the frame, an OpAMP server rolls out changes in waves, every state-changing action is audited."
 ---
 
 To manage many OpenTelemetry Collectors with OpAMP, you need three pieces: the upstream **OpAMP Supervisor** with a collector on
 every host, an **OpAMP server** (`myriarchd`), and a **Git repository** that declares what the fleet should run. Operators change
 the fleet by merging a change in Git; the server renders one configuration per collector, offers it over OpAMP and rolls it out in
-waves, with approvals and rollback, and records every action in the audit log. This guide walks through the setup from an empty
+waves, with approvals and rollback, and records every state-changing action in the audit log. This guide walks through the setup from an empty
 repository to the first rollout. It is designed for around 1,000 collectors, with headroom up to 5,000 (design targets, see the
 [architecture](../architecture.md#scaling)).
 
-Myriarch is alpha; the [README](../../README.md#status) lists the support level of each component. Read
+Myriarch is alpha; [Support levels and tested platforms](../operations/tested-platforms.md) lists the support level of each component. Read
 [OpAMP, the Supervisor and the Collector](../concepts/opamp.md) and the [concepts](../concepts/_index.md) first if OpAMP or the
 terms blueprint, fleet and rollout are new to you. The [comparison](../../website/content/project/comparison.md) shows when another
 option fits better.
@@ -103,5 +103,5 @@ To change versions, continue with [Upgrade the OpenTelemetry Collector on many h
 
 ## 8. Audit
 
-The UI and the REST API only operate inside the frame that Git sets, and every action is audited: approvals with the user and the
+The UI and the REST API only operate inside the frame that Git sets, and every state-changing action is audited: approvals with the user and the
 reason, and a version chosen in the UI (`fleet.version.select`, with who, when and why). The audit log is part of the API reference ([REST API](../reference/api/_index.md)).

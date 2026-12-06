@@ -23,49 +23,36 @@ collectors, with headroom up to 5,000 (design targets, not measured limits), spr
 Kubernetes. [What is Myriarch?](https://myriarch.dev/project/what-is-myriarch/) has the facts, and the
 [comparison](https://myriarch.dev/project/comparison/) shows when it fits.
 
+Myriarch is **alpha**: interfaces, configuration and the GitOps format can still change. The support level of every component
+and the tested platforms are in [Support levels and tested platforms](docs/operations/tested-platforms.md).
+
 ## The problem it solves
 
 Collectors run under the upstream OpAMP Supervisor. The supervisor manages configuration, health and restarts, but it
 cannot replace the collector binary (see [docs/design/upstream-notes.md](docs/design/upstream-notes.md)). Fleets
-therefore end up with many versions and hand-made update procedures.
-
-Myriarch closes that gap and keeps operators in control:
+therefore end up with many versions and hand-made update procedures. Myriarch closes that gap and keeps operators in control:
 
 - **Git sets the frame, the UI operates within it.** Blueprints, fleets, rollout policies and the allowed collector
   versions live in a Git repository. The UI chooses within that frame (for example, a target version from the allowed
   range) and never edits the declared state.
-- **Changes are audited.** Every state-changing action of operators and API clients is recorded in the audit log, and so are the creation, pause, rollback and end of every rollout.
 - **Changes roll out in waves.** Canary groups, percentage steps, approvals, health gates, failure thresholds,
   pause, abort, rollback and maintenance windows in the local time zone of each site.
+- **Every state-changing action is audited.** The audit log records the actions of operators and API clients, and the
+  creation, pause, rollback and end of every rollout.
+- **Exchangeable executors update the collector binary:** the host agent `myriarch-updater`, a webhook, an AWX call or
+  (experimental) a pull request in the deployment repository (`gitops-pr`).
+- **Everything in one place:** every collector with version, health and effective configuration, new upstream releases with
+  their breaking changes, OIDC single sign-on, roles, API tokens and several replicas on PostgreSQL. `myrctl validate` and
+  `myrctl render` check pull requests of the GitOps repository in CI.
 
-## Features
-
-- **Overview:** every collector with version, health, effective configuration and components, live.
-- **Version awareness:** new upstream releases are detected, breaking changes are extracted, outdated collectors are flagged.
-- **Controlled updates:** configuration and version rollouts in waves, with approvals, health gates, pause and rollback.
-- **Blueprints:** layered, parameterized configurations, rendered on the server into one configuration per collector.
-- **Exchangeable executors:** the host agent `myriarch-updater`, a webhook, an AWX call or (experimental) a pull request in the deployment repository (`gitops-pr`) updates the collector.
-- **GitOps:** `myrctl validate` and `myrctl render` check pull requests in CI.
-- **Operations:** OIDC single sign-on, roles, API tokens, an audit log and several replicas on PostgreSQL.
-
-## Status
-
-Myriarch is **alpha**; the current release line is 0.3.x. Release candidates (`vX.Y.Z-rc.N`) are published as GitHub pre-releases; all releases are on the
-[releases page](https://github.com/myriarch/myriarch/releases). Interfaces, configuration and the GitOps format
-(`myriarch.dev/v1alpha1`) can still change. Every release, release candidates included, is signed keyless and carries build
-provenance; [verify it](docs/security/verify-releases.md) before you run it.
-
-The support level of each component (the server and the web UI are alpha; the server chart, Docker Compose (production), Linux hosts and the container mode are beta; Windows
-hosts, the collector chart and the `gitops-pr` executor are experimental) and the tested platforms are in
-[Support levels and tested platforms](docs/operations/tested-platforms.md).
-Upgrades are described in [Upgrade myriarch](docs/operations/upgrade.md). Plans are in
-[ROADMAP.md](ROADMAP.md).
+Details: [docs/architecture.md](docs/architecture.md).
 
 ## Quickstart
 
 ### Try it with Docker
 
-You need only Docker. This starts the server, PostgreSQL and 200 simulated collectors from the release images:
+You need Docker, `curl` and a POSIX shell (on Windows, WSL or Git Bash). This starts the server, PostgreSQL and 200 simulated
+collectors from the release images:
 
 ```bash
 TAG=$(basename "$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/myriarch/myriarch/releases/latest)")
@@ -77,105 +64,39 @@ Open <http://localhost:8080> and sign in as `admin` / `admin`. After a few secon
 three example fleets `linux-hosts`, `windows-hosts` and `k8s-gateway`.
 
 > **Development mode is not for production.** The logins and the enrollment token are well known and the server has no TLS.
-> For a real installation read the [production checklist](docs/operations/production-checklist.md).
+> The quickstart publishes its port on loopback only (127.0.0.1); never expose it. For a real installation start with
+> [First host in 15 minutes](docs/getting-started/first-host.md) and read the
+> [production checklist](docs/operations/production-checklist.md).
 
 Stop with `docker compose -f quickstart.yaml down`. More: [Docker Compose](docs/getting-started/docker-compose.md).
 
 ### Your first host, for production
 
 [First host in 15 minutes](docs/getting-started/first-host.md) starts the production Compose setup (TLS, secrets as files), puts the
-GitOps template into your own repository and brings one Linux host into its fleet. CI runs its commands.
+GitOps template into your own repository and brings one Linux host into its fleet. CI runs its commands. To enroll more hosts,
+create an enrollment token in the UI and use the dialog *Add host*
+([Connect a host](docs/tasks/connect-a-host.md)).
 
-### With an AI coding agent
+### Other ways in
 
-An agent skill leads you from a first trial to day-2 operations: production installs, GitOps, hosts, version updates, rollouts,
-upgrades and backups. Install it with
-`npx skills add myriarch/myriarch`, or in Claude Code with `/plugin marketplace add myriarch/myriarch` and
-`/plugin install myriarch@myriarch`. See [Getting started](docs/getting-started/_index.md#with-an-ai-coding-agent).
-
-### Kubernetes on your machine
-
-[Kubernetes on kind](docs/getting-started/kubernetes-kind.md) installs the Helm charts of the server and the collector on a
-local kind cluster (about ten minutes, needs Docker) and leads you through a first configuration and version rollout. For your
-own cluster, see [Install with Helm](docs/operations/install-helm.md).
-
-### From source
-
-To build and run from a checkout (Go, Node.js, pnpm and `make`; `make dev` starts the server with an embedded PostgreSQL and
-`make sim` connects 1,000 simulated collectors), follow [Local development](docs/getting-started/local-dev.md). To change the
-code, read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Connect a real collector
-
-Create an enrollment token in the UI. The dialog *Add host* renders the install command for Linux or Windows, which you copy
-to the host. The step-by-step guide is [docs/tasks/connect-a-host.md](docs/tasks/connect-a-host.md).
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph fleet["Collector hosts"]
-        direction TB
-        edge["Edge sites<br/>Supervisor + collector<br/>+ myriarch-updater"]
-        dc["Data centers<br/>Supervisor + collector<br/>+ myriarch-updater"]
-        cloud["Cloud and Kubernetes<br/>Supervisor + collector"]
-    end
-
-    subgraph server["myriarchd (several replicas)"]
-        direction TB
-        opamp["OpAMP endpoint<br/>/v1/opamp (WebSocket)"]
-        ui["Web UI and REST API<br/>SSO, roles, audit"]
-        gitops["GitOps syncer<br/>render blueprints, assign fleets"]
-        rollout["Rollout engine<br/>waves, approvals, health gates<br/>maintenance windows"]
-        release["Release tracker"]
-        artifact["Artifact cache<br/>SHA-256 and Sigstore"]
-    end
-
-    db[("PostgreSQL")]
-    repo[("GitOps repository<br/>blueprints, fleets, policies")]
-    upstream[("Release source<br/>or internal mirror")]
-    ops["Operators<br/>(browser)"]
-    ext["Webhook, AWX,<br/>Kubernetes pipeline"]
-    chat["Chat and webhook<br/>notifications"]
-    ci["CI with myrctl<br/>validate, render"]
-
-    edge <-->|"status, health, config,<br/>remote config, package offers"| opamp
-    dc <--> opamp
-    cloud <--> opamp
-    ops -->|"HTTPS"| ui
-    repo -->|"Git"| gitops
-    ci -.->|"checks pull requests and merge requests"| repo
-    upstream --> release
-    upstream --> artifact
-    server --- db
-    rollout -->|"version update (executor)"| ext
-    release -->|"new version"| chat
-```
-
-Every collector runs under the OpAMP Supervisor and keeps a WebSocket connection to `myriarchd`. The server renders the
-blueprints of the GitOps repository per fleet, distributes configurations and versions through the rollout engine in
-waves, and reports new upstream releases. State lives in PostgreSQL, so several `myriarchd` replicas can run in
-parallel. Details: [docs/architecture.md](docs/architecture.md).
-
-## Components
-
-| Component | Purpose |
-|---|---|
-| `myriarchd` | The server: OpAMP endpoint, REST API, web UI, GitOps syncer, rollout engine, release tracker and artifact cache. |
-| `myrctl` | The CLI that validates and renders a GitOps repository in CI ([reference](docs/reference/cli/myrctl.md)). |
-| `myriarch-updater` | The host agent that updates collector binaries (systemd, Windows service, container mode). |
-| `myriarch-sim` | The load simulator for thousands of simulated collectors. |
-| Helm charts | [`deploy/helm/myriarch`](deploy/helm/myriarch/README.md) installs the server and [`deploy/helm/myriarch-collector`](deploy/helm/myriarch-collector/README.md) the collectors on Kubernetes. |
-| Container images | `ghcr.io/myriarch/myriarch` and `ghcr.io/myriarch/myriarch-updater` for `linux/amd64` and `linux/arm64`, with a tag per release and no `latest`. |
+- **Kubernetes on your machine:** [Kubernetes on kind](docs/getting-started/kubernetes-kind.md) installs both Helm charts on a
+  local kind cluster in about ten minutes. For your own cluster, see [Install with Helm](docs/operations/install-helm.md).
+- **From source:** [Local development](docs/getting-started/local-dev.md) builds and runs a checkout (Go, Node.js, pnpm and
+  `make`). To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
+- **With an AI coding agent:** the agent skill leads you from a first trial to day-2 operations. Install it with
+  `npx skills add myriarch/myriarch`, or in Claude Code with `/plugin marketplace add myriarch/myriarch` and
+  `/plugin install myriarch@myriarch` ([details](docs/getting-started/_index.md#with-an-ai-coding-agent)).
 
 ## Documentation
 
-The documentation is published at <https://myriarch.dev/docs/>; the sources are in [docs/](docs/_index.md).
+The documentation is published at <https://myriarch.dev/docs/>; the sources are in [docs/](docs/_index.md). It has two manuals:
 
-- [Getting started](docs/getting-started/_index.md): Docker Compose, kind or source to a running system
-- [Concepts](docs/concepts/_index.md), [Tasks](docs/tasks/_index.md) and [Operations](docs/operations/_index.md)
-- [Reference](docs/reference/_index.md): GitOps schema, command line, [REST API](api/openapi.yaml)
-- [Security model](docs/security/_index.md), [architecture](docs/architecture.md) and [decision records](docs/adr/README.md)
+- [User manual](docs/tasks/_index.md): hosts, the Git repository, rollouts, versions and releases.
+- [Administrator manual](docs/operations/_index.md): install, authentication, hardening, upgrade, backup, monitoring and
+  troubleshooting.
+- [Concepts](docs/concepts/_index.md), [Reference](docs/reference/_index.md) (GitOps schema, command line,
+  [REST API](api/openapi.yaml)), the [security model](docs/security/_index.md), [how to verify a release](docs/security/verify-releases.md)
+  and the [decision records](docs/adr/README.md).
 
 ## Community and contributing
 

@@ -12,9 +12,11 @@ Myriarch manages fleets of OpenTelemetry Collectors over OpAMP. It ships four bi
 endpoint, REST API, web UI, GitOps syncer and rollout engine), `myrctl` (validates and renders GitOps repositories),
 `myriarch-updater` (host agent for collector binary updates) and `myriarch-sim` (load simulator). Git sets the frame
 (blueprints, fleets, rollout policies, allowed collector versions); the web UI and the API choose within it, and every
-operator action is audited. The upstream OpAMP Supervisor cannot replace the collector binary, so version updates go
+state-changing action is audited. The upstream OpAMP Supervisor cannot replace the collector binary, so version updates go
 through executors (the updater, a webhook, AWX, `gitops-pr` or `manual`; see https://myriarch.dev/docs/concepts/executors/).
-The status is alpha. https://myriarch.dev/llms.txt is the index of the main pages and https://myriarch.dev/sitemap.xml
+The status is alpha. The start page for a real installation is https://myriarch.dev/docs/getting-started/first-host/ (see "Choose a
+starting path"); the documentation has a user manual (https://myriarch.dev/docs/tasks/) and an administrator manual
+(https://myriarch.dev/docs/operations/). https://myriarch.dev/llms.txt is the index of the main pages and https://myriarch.dev/sitemap.xml
 lists every page: fetch them before you guess a URL.
 
 ## Rules for the agent
@@ -74,10 +76,10 @@ Every state-changing action is audited: *Audit log*, or `GET /api/v1/audit?targe
 
 | Path | Choose it when | Details |
 |---|---|---|
-| First host in 15 minutes | A Linux server with Docker, a Git repository and about 15 minutes (Available from v0.4.0) | https://myriarch.dev/docs/getting-started/first-host/ |
-| Docker Compose (first and recommended) | Only Docker is available | https://myriarch.dev/docs/getting-started/docker-compose/ |
+| Docker Compose (to try it) | The user wants to try Myriarch and only Docker, curl and a POSIX shell are available | https://myriarch.dev/docs/getting-started/docker-compose/ |
 | kind quickstart | Docker with at least 6 GiB of memory and 4 CPUs for its VM, and Go | https://myriarch.dev/docs/getting-started/kubernetes-kind/ |
 | From source | Go, Node.js and pnpm are available, or the user writes fleets | https://myriarch.dev/docs/getting-started/local-dev/ |
+| First host in 15 minutes (start page, production) | Production on one Linux host with Docker and systemd, a DNS name and a Git repository, about 15 minutes (Available from v0.4.0) | https://myriarch.dev/docs/getting-started/first-host/ |
 | Production on one host | A Linux server with Docker, no Kubernetes (Available from v0.4.0) | https://myriarch.dev/docs/operations/install-compose/ |
 | Production on Kubernetes | A cluster and Helm | https://myriarch.dev/docs/operations/install-helm/ |
 

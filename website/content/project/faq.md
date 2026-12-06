@@ -8,7 +8,7 @@ description: "Short answers about myriarch, OpAMP and the OpAMP Supervisor, the 
 
 Myriarch is an open-source OpAMP server and fleet manager for OpenTelemetry Collectors. Git is the source of truth for blueprints, fleets,
 rollout policies and the allowed collector versions. The web UI and the REST API operate within that frame, and every
-operator action is audited. The page [What is Myriarch?](/project/what-is-myriarch/) has the facts in one place; the
+state-changing action is audited. The page [What is Myriarch?](/project/what-is-myriarch/) has the facts in one place; the
 [concepts](/docs/concepts/) and the [architecture](/docs/architecture/) explain how it works.
 
 ## How does it relate to OpenTelemetry and OpAMP?
@@ -41,7 +41,7 @@ that changes the image. See
 
 ## Can I keep Ansible AWX or my own pipeline for collector updates?
 
-Yes. The executor of a fleet decides what installs a new version: the `awx` executor launches a job template of Ansible AWX for the hosts of a wave, and the `webhook` executor calls a URL, for example a pipeline that bumps an image tag. The rollout engine still decides which hosts update when, and a host counts as updated only when its collector reports the new version. See [Executors](/docs/concepts/executors/).
+Yes. The executor of a fleet decides what installs a new version: the `awx` executor launches a job template of Ansible AWX for the hosts of a wave, the `webhook` executor calls a URL, for example a pipeline that bumps an image tag, and the experimental `gitops-pr` executor opens a pull request for Kubernetes. The rollout engine still decides which hosts update when, and a host counts as updated only when its collector reports the new version. See [Executors](/docs/concepts/executors/).
 
 ## How do I manage many OpenTelemetry Collectors with OpAMP?
 
@@ -62,14 +62,14 @@ OpenTelemetry Collector Contrib (`otelcol-contrib`), run by the upstream OpAMP S
 
 ## How do I upgrade the OpenTelemetry Collector on many hosts?
 
-Set the target version of the fleet in Git and give the fleet an executor: the host agent `myriarch-updater`, a webhook or an
-AWX job installs it, because the supervisor cannot replace the collector binary. A version rollout moves the hosts in waves and a
+Set the target version of the fleet in Git and give the fleet an executor: the host agent `myriarch-updater`, a webhook, an
+AWX job or, on Kubernetes, the experimental `gitops-pr` executor installs it, because the supervisor cannot replace the collector binary. A version rollout moves the hosts in waves and a
 host is done when its collector reports the new version. See
 [Upgrade the OpenTelemetry Collector on many hosts](/docs/tasks/upgrade-collectors-on-many-hosts/).
 
 ## Can collectors be updated without internet access?
 
-Yes, with the `updater` executor. Mirror the official release files one to one into an internal artifact repository and point `artifacts.sourceBaseUrl` of the server at it, with `artifacts.sourceAuth` for its credentials and, behind a proxy, the TUF settings under `artifacts.verify`; signature verification stays on. See [Work offline with a local mirror](/docs/tasks/roll-out-a-collector-version/#work-offline-with-a-local-mirror) and the [production checklist](/docs/operations/production-checklist/).
+Yes, with the `updater` executor. Mirror the official release files one to one into an internal artifact repository and point `artifacts.sourceBaseUrl` of the server at it, with `artifacts.sourceAuth` for its credentials and, behind a proxy, the TUF settings under `artifacts.verify`; signature verification stays on. See [Work offline with a local mirror](/docs/tasks/roll-out-a-collector-version/#work-offline-with-a-local-mirror) the [production checklist](/docs/operations/production-checklist/) and [Air-gapped installation and artifact mirror](/docs/operations/air-gapped/).
 
 ## How do I roll out a collector configuration change safely?
 
@@ -88,7 +88,7 @@ receive. See [Validate a GitOps repository](/docs/tasks/validate-a-gitops-reposi
 
 ## Who changed a configuration?
 
-Declared state changes only through Git, so the history of the repository answers it. Every operator action in the UI and the API,
+Declared state changes only through Git, so the history of the repository answers it. Every state-changing action in the UI and the API,
 such as an approval or a version chosen in the UI, is audited with the user and the reason; see the
 [security model](/docs/security/model/) and the audit endpoints of the [REST API](/docs/reference/api/).
 

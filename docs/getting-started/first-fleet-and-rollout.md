@@ -1,6 +1,6 @@
 ---
 title: "Your first fleet and rollout"
-weight: 20
+weight: 40
 description: "A guided first session: create a fleet in a GitOps repository, enroll collectors and roll out a change in waves."
 ---
 

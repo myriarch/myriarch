@@ -1433,16 +1433,16 @@ project documents. The site structure follows these sections:
 
 | Section | Diátaxis group | Content | Weight |
 |---|---|---|---|
-| `getting-started/` | Tutorials | from source to a running system | 10 |
-| `tasks/` | How-to guides | step-by-step guides | 20 |
+| `getting-started/` | Tutorials | start page, trial with Compose, and the laboratory and development setups | 10 |
+| `tasks/` | How-to guides (the user manual) | step-by-step guides for hosts, the Git repository, rollouts and versions | 20 |
 | `concepts/` | Concepts | how the system works | 30 |
 | `reference/` | Reference | GitOps schema, generated command-line reference, REST contract, Helm chart | 40 |
-| `operations/` | Operations | authentication, production checklist, troubleshooting | 50 |
+| `operations/` | Operations (the administrator manual) | installation, authentication, production checklist, troubleshooting | 50 |
 | `security/` | Security | security model | 60 |
 | `architecture.md`, `adr/`, `design/`, `development.md`, `releasing.md` | Project | architecture, decision records, design contracts, this guide, versioning and release tags | 70, 80, 90, 100, 110 |
 
-The directory `tasks/` keeps its name, because links and the URLs derived from it should stay stable; its title is "How-to
-guides". The website adds pages that exist only there (placeholders for pages that are still being
+The directory `tasks/` keeps its name, because links and the URLs derived from it should stay stable; its title is "User manual"
+(and `operations/` is the "Administrator manual"). The website adds pages that exist only there (placeholders for pages that are still being
 written, the project landing page and the FAQ) and renders the Helm chart README, the GitOps template README and the brand
 README as pages ([Website](#website)).
 
@@ -1634,7 +1634,9 @@ self-hosted search script, the canonical link and the structured data, the Open 
 ### Adding a page and placeholders
 
 A page that belongs to the documentation is a Markdown file in `docs/` with the usual front matter; it appears in the site
-and in the sidebar by its weight. A page that exists only on the website goes to `website/content/` with `title` and
+and in the sidebar by its weight (the three developer guides in `docs/tasks/` and the notes `docs/operations/upgrade-to-v0-2-0.md` are
+the exception: the cascade in `website/config/_default/hugo.yaml` hides them from the sidebar and from the automatic index, and
+they stay reachable by their links). A page that exists only on the website goes to `website/content/` with `title` and
 `description` (`weight` is optional). A page that a later change will write gets a placeholder at the website path of
 the page it will replace:
 

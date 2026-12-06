@@ -65,7 +65,7 @@
   <rect class="part" x="490" y="266" width="200" height="46" rx="6"/>
   <text class="t" x="590" y="294" text-anchor="middle">Release tracker</text>
 
-  <text class="m" x="480" y="344" text-anchor="middle">every operator action is audited</text>
+  <text class="m" x="480" y="344" text-anchor="middle">every state-changing action is audited</text>
 
   <!-- edges that end inside the box are drawn after it -->
   <path class="edge" d="M210 228 H268" marker-end="url(#arch-arrow)"/>

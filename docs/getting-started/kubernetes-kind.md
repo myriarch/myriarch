@@ -1,6 +1,6 @@
 ---
 title: "Kubernetes on kind"
-weight: 35
+weight: 30
 description: "Run Myriarch on a local kind cluster with Helm: server, gateway and node agent, then a first configuration and version rollout."
 ---
 

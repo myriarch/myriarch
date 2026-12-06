@@ -6,7 +6,7 @@ description: "Myriarch is an open-source OpAMP server and fleet manager for Open
 
 Myriarch is an open-source OpAMP server and fleet manager for OpenTelemetry Collectors. OpAMP is the Open Agent Management Protocol of the OpenTelemetry project. Git is
 the source of truth for blueprints, fleets, rollout policies and the allowed collector versions; the web UI and the REST API
-operate within that frame, and every operator action is audited. It is an independent project under the Apache-2.0 license,
+operate within that frame, and every state-changing action is audited. It is an independent project under the Apache-2.0 license,
 currently **alpha**, and the latest release is **v0.3.0**.
 
 ## At a glance

@@ -6,7 +6,7 @@
 hero:
   status: Alpha
   title: A GitOps-governed fleet manager for OpenTelemetry Collectors, built on OpAMP
-  subline: Myriarch is an open-source OpAMP server that rolls out collector configurations and versions in waves, on hosts, in containers and on Kubernetes. Git sets the frame, the UI operates within it, and every action is audited.
+  subline: Myriarch is an open-source OpAMP server that rolls out collector configurations and versions in waves, on hosts, in containers and on Kubernetes. Git sets the frame, the UI operates within it, and every state-changing action is audited.
   ctas:
     - label: Get started
       link: /docs/getting-started/
@@ -19,7 +19,7 @@ hero:
 
 problem:
   title: What the OpAMP Supervisor leaves open
-  text: Collectors run under the upstream OpAMP Supervisor. The Supervisor manages configuration, health and restarts, but it cannot replace the collector binary, so fleets end up with many collector versions and hand-made update procedures. Myriarch is an OpAMP server for such a fleet. It renders one configuration per collector from Git, rolls configurations and versions out in waves with approvals and rollback, and starts version updates through an executor of your choice, such as the host agent myriarch-updater, a webhook or an AWX job.
+  text: Collectors run under the upstream OpAMP Supervisor. The Supervisor manages configuration, health and restarts, but it cannot replace the collector binary, so fleets end up with many collector versions and hand-made update procedures. Myriarch is an OpAMP server for such a fleet. It renders one configuration per collector from Git, rolls configurations and versions out in waves with approvals and rollback, and starts version updates through an executor of your choice, such as the host agent myriarch-updater, a webhook, an AWX job or, for collectors on Kubernetes, the experimental gitops-pr executor.
   links:
     - link: /docs/tasks/upgrade-collectors-on-many-hosts.md
       label: Upgrade the collector on many hosts
@@ -36,7 +36,7 @@ features:
   items:
     - icon: fa-solid fa-code-branch
       title: A GitOps frame, operated from the UI
-      text: Blueprints, fleets, rollout policies and the allowed collector versions live in Git. The UI chooses within that frame, and every action is audited.
+      text: Blueprints, fleets, rollout policies and the allowed collector versions live in Git. The UI chooses within that frame, and every state-changing action is audited.
       link: /docs/tasks/manage-many-collectors.md
       link_label: Manage many collectors with Git
     - icon: fa-solid fa-rocket
@@ -75,7 +75,7 @@ features:
       link: /docs/operations/high-availability.md
       link_label: High availability
     - icon: fa-solid fa-book
-      title: Operations manual and tested upgrades
+      title: Administrator manual and tested upgrades
       text: Pages for upgrade, backup and restore, monitoring and air-gapped installation. The upgrade from the previous minor release is tested on kind and on Linux hosts.
       link: /docs/operations/upgrade.md
       link_label: Upgrade myriarch
@@ -115,22 +115,28 @@ screenshots:
 
 quickstart:
   title: Try it on your machine
-  lead: Docker Compose starts the server, PostgreSQL and 200 simulated collectors from the release images. You need only Docker.
+  lead: Docker Compose starts the server, PostgreSQL and 200 simulated collectors from the release images. You need Docker, curl and a POSIX shell (on Windows, WSL or Git Bash).
   commands: |
     TAG=$(basename "$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/myriarch/myriarch/releases/latest)")
     curl -fsSLO "https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/quickstart.yaml"
     docker compose -f quickstart.yaml up -d
   after: Open http://localhost:8080 and sign in as admin with the password admin (operator and viewer work the same way).
-  warning: Development mode uses well-known logins and tokens. It is never a production setup.
+  warning: Development mode uses well-known logins and tokens, and the quickstart publishes its port on loopback only. It is never a production setup.
   link: /docs/getting-started/docker-compose.md
   link_label: Docker Compose walkthrough
   also:
+    - link: /docs/getting-started/first-host.md
+      label: For production - First host in 15 minutes
     - link: /docs/getting-started/local-dev.md
       label: Development mode from source, 1,000 simulated collectors
     - link: /docs/getting-started/kubernetes-kind.md
       label: Kubernetes on kind
     - link: /docs/getting-started/_index.md
       label: Getting started, including the agent skill
+    - link: /docs/tasks/_index.md
+      label: User manual
+    - link: /docs/operations/_index.md
+      label: Administrator manual
 
 community:
   title: Project and community

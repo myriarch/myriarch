@@ -1,6 +1,6 @@
 ---
 title: "Local development"
-weight: 10
+weight: 50
 description: "Build Myriarch from source and run the server with an embedded database, sample GitOps repository and development logins."
 ---
 

@@ -99,6 +99,13 @@ cascade:
       generated_from: the OpenAPI contract
       edit_source: api/openapi.yaml
       body_class: api-reference
+  # Pages that stay at their path but belong to no manual (the developer guides, listed under "Try and develop", and the notes of
+  # v0.2.0): the sidebar and the automatic index of their section skip them.
+  - target:
+      path: '{/docs/tasks/simulate-a-fleet,/docs/tasks/connect-a-real-supervisor,/docs/tasks/run-two-replicas-locally,/docs/operations/upgrade-to-v0-2-0}'
+    params:
+      toc_hide: true
+      hide_summary: true
   - target:
       path: '/docs/reference/api'
     layout: api-reference

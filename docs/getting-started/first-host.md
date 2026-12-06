@@ -1,6 +1,6 @@
 ---
 title: "First host in 15 minutes"
-weight: 15
+weight: 10
 description: "Start the production Compose setup, connect your own GitOps repository and bring one Linux host into its fleet, with commands that CI runs."
 ---
 

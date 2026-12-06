@@ -1,6 +1,6 @@
 ---
 title: "Docker Compose"
-weight: 30
+weight: 20
 description: "Start Myriarch with Docker Compose on one machine: server, PostgreSQL and 200 simulated collectors for an evaluation."
 ---
 
