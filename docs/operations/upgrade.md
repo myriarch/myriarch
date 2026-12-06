@@ -56,7 +56,7 @@ version and the updater image are part of the pod template. See [Install collect
 
 Hosts keep working with the updater they have. To give a host the updater of the new release, run the installer of the new version
 on it again; it brings the host to the requested state. It renders `/etc/myriarch/updater.yaml` from the template of the bundle
-again, so local edits of that file are lost (`myriarch.env` and the token file stay). In practice:
+again, so local edits of that file are lost (`myriarch.env` keeps its other lines; its token line and the token file get the token of the command). In practice:
 
 - Copy the install command again from the dialog *Add host* once every replica runs the new version. A server serves only the
   installer bundles of the release it runs, so a command that was copied before the update fails at the download with HTTP 404.

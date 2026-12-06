@@ -310,7 +310,14 @@ enrollmentTokens:
 `git.example.com` and `192.0.2.0/24` are documentation placeholders.) The profile expects the Secret `myriarch-bootstrap-admin`
 with the key `password-hash` (the bcrypt hash of the password, made with `myriarchd auth hash-password`) next to
 `myriarch-secrets`, which also holds `git-token` and `gitops-webhook-secret`; skip the lines for the webhook and the
-bootstrap password if you do not use them. The file's `tlsTerminatedAtGateway: true` confirms that the Gateway listener terminates TLS; the chart cannot
+bootstrap password if you do not use them. Create the bootstrap Secret before the upgrade:
+
+```bash
+printf '%s' "$PASSWORD" | myriarchd auth hash-password > password-hash       # 12 to 72 characters, bcrypt cost 12
+kubectl -n myriarch create secret generic myriarch-bootstrap-admin --from-file=password-hash=password-hash
+```
+
+The file's `tlsTerminatedAtGateway: true` confirms that the Gateway listener terminates TLS; the chart cannot
 check it. Find the pod addresses of your Gateway with `kubectl get pods -o wide` in its namespace and replace
 `192.0.2.0/24`. Check the file before you apply it (next sections), then:
 

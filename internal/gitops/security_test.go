@@ -291,6 +291,8 @@ func TestWebhookAcceptsOnlyPushesOfTheConfiguredRepositoryAndBranch(t *testing.T
 		"branch":               github("push", "application/json", push("refs/heads/feature", ok)),
 		"tag ref":              github("push", "application/json", push("refs/tags/main", ok)),
 		"no repository":        github("push", "application/json", `{"ref":"refs/heads/main"}`),
+		"homepage only": github("push", "application/json",
+			`{"ref":"refs/heads/main","repository":{"clone_url":"https://git.example.com/ops/other.git","homepage":"https://git.example.com/ops/fleet-config"}}`),
 	}
 	for note, w := range ignored {
 		assert.Equal(t, http.StatusAccepted, w.Code, note)
@@ -338,7 +340,7 @@ func TestWebhookAcceptsOnlyPushesOfTheConfiguredRepositoryAndBranch(t *testing.T
 	}
 	assert.Equal(t, 4, count["accepted/<nil>"])
 	assert.Equal(t, 2, count["ignored/event"])
-	assert.Equal(t, 2, count["ignored/repository"])
+	assert.Equal(t, 3, count["ignored/repository"])
 	assert.Equal(t, 2, count["ignored/branch"])
 	assert.Equal(t, 1, count["ping/<nil>"], "a ping is audited")
 	assert.Equal(t, 8, count["rejected/<nil>"], "refused deliveries and the wrong secret are audited")

@@ -9,7 +9,7 @@ This guide runs `myriarchd serve` and PostgreSQL 17 on one host with the files i
 and runs in a hardened container. It is the production setup for a single host; for Kubernetes use
 [Install with Helm](install-helm.md). To try Myriarch first, use the [Docker Compose tutorial](../getting-started/docker-compose.md).
 
-Until v0.4.0 is released, these files are not part of a release. To use them now, take them from the `main` branch.
+Until v0.4.0 is released, these files are not part of a release. To use them now, take the files from the `main` branch and use `MYRIARCH_VERSION=0.3.0` and the 0.3.0 image for `hash-password` (the files need no new key).
 
 ## What you get
 
@@ -35,7 +35,12 @@ curl -fsSLO "${BASE}/compose.yaml" && curl -fsSLO "${BASE}/myriarchd.yaml"
 ```
 
 Edit `server.publicUrl` in `myriarchd.yaml`: it is the address that people and collectors use, exactly. The file validates before
-you start anything: `myriarchd config validate --config myriarchd.yaml --skip-files`.
+you start anything, with the image (this path installs no `myriarchd` on the host):
+
+```bash
+docker run --rm -v "$PWD/myriarchd.yaml:/etc/myriarchd/myriarchd.yaml:ro" --entrypoint /usr/local/bin/myriarchd \
+  "ghcr.io/myriarch/myriarch:${TAG#v}" config validate --config /etc/myriarchd/myriarchd.yaml --skip-files
+```
 
 ## Create the secrets
 
@@ -82,6 +87,10 @@ export MYRIARCH_VERSION="${TAG#v}"      # no default: the file refuses to start 
 docker compose up -d
 docker compose ps                        # myriarchd is "healthy" after a few seconds
 ```
+
+Every start logs three configuration warnings, and they are expected with this setup: the bootstrap admin is the only login path
+(the warning goes away once you add single sign-on), `server.trustedProxies` is empty (there is no proxy in front), and the
+connection to the database uses `sslmode=disable` (it stays on the private network of the project).
 
 Open `https://myriarch.example.com` and sign in as `admin`. Add your own addresses to your DNS or `hosts` file for a trial. The
 bootstrap admin is the way in until you set up single sign-on and the way back if it breaks; see

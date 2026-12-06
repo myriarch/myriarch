@@ -295,7 +295,7 @@ extraVolumeMounts: []
 #   auto   OpenShift profile when the cluster offers the API security.openshift.io/v1 (.Capabilities)
 # CAVEAT for auto: "helm template" has no cluster access and renders the STANDARD profile unless you pass
 # --api-versions security.openshift.io/v1.
-# The OpenShift profile drops runAsUser, runAsGroup and fsGroup from podSecurityContext (the SCC assigns them from the range of the
+# The OpenShift profile drops runAsUser, runAsGroup, fsGroup, fsGroupChangePolicy and supplementalGroups from podSecurityContext (the SCC assigns them from the range of the
 # project; runAsNonRoot and the seccomp profile stay).
 openshift:
   enabled: false

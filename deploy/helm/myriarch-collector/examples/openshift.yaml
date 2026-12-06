@@ -1,4 +1,4 @@
-# The OpenShift profile: no runAsUser, runAsGroup or fsGroup, the SCC restricted-v2 assigns them.
+# The OpenShift profile: no runAsUser, runAsGroup, fsGroup, fsGroupChangePolicy or supplementalGroups, the SCC restricted-v2 assigns them.
 mode: statefulset
 openshift:
   enabled: true
