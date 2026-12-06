@@ -27,7 +27,7 @@
 # cosign 3.0.4 or newer that only root can replace, or the myriarch-updater of the verified archive:
 #   ./deploy/scripts/install-linux.sh --opamp-endpoint wss://fleet.example.com/v1/opamp \
 #       --token-file ./enrollment-token --site-type datacenter --site-id dc-01 --site-name 'Data center 1' \
-#       --site-country NL --site-timezone Europe/Amsterdam --environment prod \
+#       --site-country NL --site-timezone Europe/Amsterdam --environment production \
 #       --collector-version 0.162.0 --verifier /usr/local/bin/cosign --with-updater \
 #       --updater-url "${BASE}/myriarch-updater_${VERSION}_linux_${ARCH}" \
 #       --updater-checksums-url "${BASE}/checksums.txt"
@@ -180,7 +180,7 @@ SITE_NAME=""
 SITE_COUNTRY=""
 SITE_REGION=""
 SITE_TIMEZONE=""
-ENVIRONMENT="prod"
+ENVIRONMENT="production"
 COLLECTOR_VERSION=""
 SUPERVISOR_VERSION=""
 RELEASE_BASE_URL="${DEFAULT_RELEASE_BASE_URL}"
@@ -230,7 +230,7 @@ Without --server:
 
 Optional:
   --site-name NAME  --site-country NL  --site-region REGION  --site-timezone Europe/Amsterdam
-  --environment ENV         default: prod
+  --environment ENV         default: production
   --supervisor-version X.Y.Z  default: same as --collector-version
   --release-base-url URL    default: GitHub; internal mirror with layout <base>/<tag>/<asset>
                             (collector tag vX.Y.Z, supervisor tag cmd/opampsupervisor/vX.Y.Z)

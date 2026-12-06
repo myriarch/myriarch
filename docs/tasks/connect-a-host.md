@@ -299,7 +299,7 @@ counts a member whose version differs from the target as out of date
 that version from the upstream releases (a 404 means that no such release exists).
 
 The site options become attributes of the host (`site.type`, `site.id`, `site.name`, `site.country`, `site.region`,
-`site.timezone`, and `deployment.environment.name` from `--environment`, default `prod`). The selectors of your fleets match
+`site.timezone`, and `deployment.environment.name` from `--environment`, default `production`). The selectors of your fleets match
 on them, so choose them to fit your repository: the example fleets of the quickstart select `site.type` `edge` or `datacenter` for hosts and
 `cloud` for Kubernetes gateways; the fleets of the GitOps template select `datacenter` or `office`, and the dialog starts with
 `datacenter`, which both select.

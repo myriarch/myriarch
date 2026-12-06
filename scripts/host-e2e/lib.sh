@@ -721,12 +721,13 @@ he_diag() {
   ps -eo pid,user,args 2>/dev/null | grep -E 'opampsupervisor|otelcol-contrib|myriarch|python3' | grep -v grep > "${d}/processes.txt" || true
   if he_have ss; then ss -ltnp > "${d}/listeners.txt" 2>&1 || true; fi
   if [ -f "${HE_JAR}" ] && [ -n "${HE_CSRF:-}" ]; then
-    he_api GET '/agents?limit=50' 2>/dev/null | jq '[.items[]? | {id, kind, hostname, version, status: .connection.status, healthy: .health.healthy, configSync}]' > "${HE_DIR}/api/agents.json" 2>/dev/null || true
+    he_api GET '/agents?limit=50' 2>/dev/null | jq '[.items[]? | {id, kind, hostname, version, status, healthy, fleetName, configSync}]' > "${HE_DIR}/api/agents.json" 2>/dev/null || true
     he_api GET '/rollouts?limit=20' > "${HE_DIR}/api/rollouts.json" 2>/dev/null || true
     he_api GET '/gitops/status' > "${HE_DIR}/api/gitops-status.json" 2>/dev/null || true
     # what each agent reports as its effective configuration (redacted by the server), for a check on it that fails
     for id in $(jq -r '.[].id' "${HE_DIR}/api/agents.json" 2>/dev/null); do
       he_api GET "/agents/${id}/effective-config" > "${HE_DIR}/api/effective-config-${id}.json" 2>/dev/null || true
+      he_api GET "/agents/${id}" > "${HE_DIR}/api/agent-${id}.json" 2>/dev/null || true
     done
   fi
 }
