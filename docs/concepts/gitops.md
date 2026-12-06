@@ -108,8 +108,8 @@ https URL of the repository, the branch and, optionally, the directory (`gitops.
 
 The dialog runs in the browser. It sends no request to the server, keeps the fields only while it is open (not in the URL,
 not in the browser storage), and has no field for the token. While GitOps is on, the page GitOps shows the address of the
-webhook (`server.publicUrl` plus `/api/v1/gitops/webhook`) and whether a webhook secret is set, and every sync problem
-with its next step.
+webhook (`server.publicUrl` plus `/api/v1/gitops/webhook`) and whether a webhook secret is set. A failed fetch with a known cause and a missing `gitops.path` show
+their next step; other problems show their code and message ([GitOps fetch errors](../operations/troubleshooting.md#gitops-fetch-errors)).
 
 ## How a revision is read and applied
 

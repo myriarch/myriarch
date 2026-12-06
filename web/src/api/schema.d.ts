@@ -223,7 +223,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an enrollment token (connected agents are not disconnected; reconnects fail) */
+        /** Revoke an enrollment token (agents connected with it are disconnected at once; reconnects fail) */
         delete: operations["revokeEnrollmentToken"];
         options?: never;
         head?: never;

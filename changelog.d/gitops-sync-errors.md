@@ -2,4 +2,4 @@
 
 ### Changed
 
-- GitOps sync errors name the next step (`reason` of `sync_failed`, new issue code `path_not_found`), and a manual sync answers 412 while `gitops.enabled` is `false`. The webhook syncs only for push events of the configured repository and branch (JSON or GitHub's form encoding); other events, repositories and branches get 202 without a sync and other content types are refused with 415, so copy the new `notify-myriarchd` job of the GitOps template. [Details](docs/operations/troubleshooting.md#gitops-fetch-errors)
+- Failed GitOps fetches with a known cause carry a `reason` (issue `sync_failed`), a missing `gitops.path` gets the new issue code `path_not_found`, and the GitOps page names the next step for both; other errors show their code and message. [Details](docs/operations/troubleshooting.md#gitops-fetch-errors)

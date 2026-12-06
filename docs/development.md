@@ -16,14 +16,14 @@ assets/brand/             logo files and the brand guide
 cmd/                      myriarchd, myrctl, myriarch-updater, myriarch-sim
 internal/                 all Go packages (see below)
 web/                      web UI: React, TypeScript, Vite
-deploy/                   Helm chart, Docker Compose, Kubernetes manifests, installers, systemd units, supervisor configs
+deploy/                   Helm charts, Docker Compose (quickstart and production), installers, systemd units, supervisor configs
 examples/quickstart/      a complete example GitOps repository
 examples/sim/             simulator profiles and the component list
 gitops-template/          template for your own GitOps repository (with CI)
 hack/kind/                Kubernetes probe on a local kind cluster
 scripts/                  end-to-end tests, image build scripts, the language guard
 ci/                       gate scripts, pinned tool versions (ci/versions.env), script tests
-contrib/                  optional operator tools (for example the offline mirror helpers)
+contrib/                  optional operator tools: offline mirror helpers, the deprecated Kustomize manifests for collectors in Kubernetes
 docs/                     documentation, design contracts and decision records
 website/                  project website (Hugo + Docsy): sources, checks and the build of myriarch.dev
 ```

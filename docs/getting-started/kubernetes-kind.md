@@ -92,8 +92,8 @@ kubectl -n myriarch port-forward svc/myriarch 8080:8080 &
 kubectl -n myriarch get secret myriarch-bootstrap -o jsonpath='{.data.token}' | base64 -d; echo
 ```
 
-Open <http://localhost:8080> in a browser (Chrome, Firefox or Edge; they accept a session cookie on `localhost`), choose *Use the bootstrap admin*,
-then *With one-time token*, and paste the token. The token works for **one** sign-in. To sign in again, rotate it: delete
+Open <http://localhost:8080> in a browser (Chrome, Firefox or Edge; they accept a session cookie on `localhost`), paste the token
+into the field *One-time token* and select *Sign in*. The token works for **one** sign-in. To sign in again, rotate it: delete
 the Secret `myriarch-bootstrap` and run `KIND_SYSTEM_TOOLS=1 make kind-quickstart` again; the chart creates a new one.
 
 *Fleets* shows `kind-gateway` with two agents and `kind-nodes` with one agent per worker node. They are `online` and `healthy` a
@@ -117,8 +117,9 @@ contains `timeout: 7s`.
 
 ## Your first version rollout
 
-The gateway runs collector 0.161.0; the frame in Git offers 0.161.0 and 0.162.0. Open the fleet `kind-gateway`, choose *Update
-version*, select 0.162.0 and confirm. The server downloads the collector from its GitHub release (about 110 MB, once) and
+The gateway runs collector 0.161.0; the frame in Git offers 0.161.0 and 0.162.0. Open the fleet `kind-gateway` and choose *Update to
+version 0.162.0* in the section *Target version*. The dialog preselects 0.162.0 under *Target version*; select *Update to 0.162.0*.
+The server downloads the collector from its GitHub release (about 110 MB, once) and
 verifies its SHA-256 and Sigstore bundle; the `myriarch-updater` in each gateway pod downloads it from the server, verifies it
 again offline against the trusted root in the ConfigMap `myriarch-trust`, swaps the binary on the volume `binaries` and
 checks the health of the new process. The wave `canary` (first pod) goes first; approve the wave `rest`. A target is `succeeded`

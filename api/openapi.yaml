@@ -349,7 +349,7 @@ paths:
     delete:
       operationId: revokeEnrollmentToken
       tags: [tokens]
-      summary: Revoke an enrollment token (connected agents are not disconnected; reconnects fail)
+      summary: Revoke an enrollment token (agents connected with it are disconnected at once; reconnects fail)
       x-permission: enrollment:manage
       parameters:
         - $ref: '#/components/parameters/UUIDPath'

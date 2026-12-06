@@ -366,7 +366,7 @@ A final release is a normal release and is marked as the latest release when it 
 4. Follow steps 2 to 12 of [Release a candidate](#release-a-candidate) with the tag `vX.Y.Z`. Step 6 is not needed any more, except for a package that no release has published before (v0.2.0: the two chart packages). If the
    repository on Artifact Hub carries its metadata already, step 10 is skipped for that chart: the next scan lists the new version by itself,
    and the workflow runs again only when the metadata file has to change.
-5. A final tag can be used **once**. If a problem shows up after publication, fix it and release `vX.Y.(Z+1)`.
+5. A final tag can be used **once**. If a problem shows up after publication, fix it on `main`; the fix ships in the next release from `main` ([ADR-0054](adr/0054-fixes-ship-in-the-next-release-from-main.md)): `vX.Y.(Z+1)` while `main` holds no feature since `vX.Y.0`, otherwise `vX.(Y+1).0`, cut early for a security fix or a fix of data loss.
 
 ## Review the texts before every tag
 

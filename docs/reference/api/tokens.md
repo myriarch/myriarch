@@ -13,7 +13,7 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 | [Revoke an API token](#revoke-an-api-token) | `DELETE /tokens/{id}` | `tokens:manage` (admin) |
 | [List agent enrollment tokens (without secrets)](#list-agent-enrollment-tokens-without-secrets) | `GET /enrollment-tokens` | `enrollment:manage` (admin) |
 | [Create an enrollment token for supervisors/myriarch-updaters (secret returned once)](#create-an-enrollment-token-for-supervisorsmyriarch-updaters-secret-returned-once) | `POST /enrollment-tokens` | `enrollment:manage` (admin) |
-| [Revoke an enrollment token (connected agents are not disconnected; reconnects fail)](#revoke-an-enrollment-token-connected-agents-are-not-disconnected-reconnects-fail) | `DELETE /enrollment-tokens/{id}` | `enrollment:manage` (admin) |
+| [Revoke an enrollment token (agents connected with it are disconnected at once; reconnects fail)](#revoke-an-enrollment-token-agents-connected-with-it-are-disconnected-at-once-reconnects-fail) | `DELETE /enrollment-tokens/{id}` | `enrollment:manage` (admin) |
 
 ## List API tokens (without secrets)
 
@@ -125,7 +125,7 @@ Content type `application/json`, required. Type: [CreateEnrollmentTokenRequest](
 | 201 | Created | `application/json` | [CreatedEnrollmentToken](data-types.md#createdenrollmenttoken) |
 | 422 | Validation failed (code validation_failed, details in issues) | `application/problem+json` | [Problem](data-types.md#problem) |
 
-## Revoke an enrollment token (connected agents are not disconnected; reconnects fail)
+## Revoke an enrollment token (agents connected with it are disconnected at once; reconnects fail)
 
 `DELETE /api/v1/enrollment-tokens/{id}`
 
