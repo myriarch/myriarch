@@ -15,6 +15,7 @@ Myriarch as a whole is **alpha**. The level of a single component can be higher.
 |---|---|
 | `myriarchd` and the web UI | Alpha |
 | Server Helm chart `deploy/helm/myriarch` | Beta |
+| Docker Compose (production), `deploy/compose/production` | Beta |
 | Collector Helm chart `deploy/helm/myriarch-collector` | Experimental |
 | Linux hosts (systemd) | Beta |
 | Windows hosts | Experimental |
@@ -46,6 +47,14 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
 explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1 and v0.3.0 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).
+
+### Docker Compose
+
+| Setup | Test | Level |
+|---|---|---|
+| Docker Compose (production) on Ubuntu 24.04, amd64 | The job `first-host` of `host-e2e.yml` runs the commands of [First host in 15 minutes](../getting-started/first-host.md) unchanged: the setup of a release, the GitOps template, and one host in its fleet. It runs nightly and for every candidate. | Beta |
+
+The quickstart file `deploy/compose/quickstart.yaml` is a development server for an evaluation and is not covered by this level.
 
 ### Kubernetes
 

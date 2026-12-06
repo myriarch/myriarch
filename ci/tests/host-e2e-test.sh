@@ -683,4 +683,82 @@ else
   if [ "${CI:-}" = true ]; then fail "pwsh is required in CI for the tests of windows.ps1"; fi
 fi
 
+# ---- the start page (first-host.sh runs the code blocks of docs/getting-started/first-host.md unchanged) --------------------------
+FHPAGE="${ROOT}/docs/getting-started/first-host.md"
+FHSCRIPT="${HE}/first-host.sh"
+cat > "${W}/page.md" <<'EOF_MD'
+Text.
+
+```bash
+unmarked block
+```
+
+<!-- first-host: one -->
+Some text between the marker and the block.
+
+```bash
+echo one
+echo two
+```
+
+<!-- first-host: two -->
+```bash
+echo "${TWO}"
+```
+
+<!-- first-host: empty -->
+No block follows.
+EOF_MD
+# shellcheck disable=SC1090  # LIB is scripts/host-e2e/lib.sh
+t_block() { ( . "${LIB}"; he_page_block "$1" "$2" ); }
+[ "$(t_block "${W}/page.md" one)" = "$(printf 'echo one\necho two')" ] && ok "he_page_block takes the block after the marker, with its text between, and no other" || fail "he_page_block one"
+[ "$(t_block "${W}/page.md" two)" = 'echo "${TWO}"' ] && ok "he_page_block takes a block that follows the marker at once" || fail "he_page_block two"
+t_nomarker() { t_block "${W}/page.md" empty || { echo "no block"; return 1; }; }
+expect_fail "he_page_block fails for a marker without a block" "no block" t_nomarker
+t_noname() { t_block "${W}/page.md" missing || { echo "no marker"; return 1; }; }
+expect_fail "he_page_block fails for a name without a marker" "no marker" t_noname
+FH_LIST="$(sed -n 's/^FH_BLOCKS="\(.*\)"$/\1/p' "${FHSCRIPT}")"
+[ -n "${FH_LIST}" ] && ok "first-host.sh lists the blocks of the page that it runs" || fail "first-host.sh has no FH_BLOCKS"
+FH_MARKERS="$(sed -n 's/^<!-- first-host: \([a-z-]*\) -->$/\1/p' "${FHPAGE}" | tr '\n' ' ' | sed 's/ $//')"
+[ "${FH_MARKERS}" = "${FH_LIST}" ] && ok "the markers of the page are the blocks of the script, in the same order" || fail "markers '${FH_MARKERS}' differ from FH_BLOCKS '${FH_LIST}'"
+t_blocks_nonempty() { local n; for n in ${FH_LIST}; do [ -n "$(t_block "${FHPAGE}" "${n}")" ] || { echo "empty: ${n}"; return 1; }; done; }
+expect_ok "every marked block of the page has code" t_blocks_nonempty
+# the blocks use only the variables of the table of the page (and what a block assigns itself)
+t_variables() {
+  local n v used documented own
+  documented="$(sed -n 's/^| \(`[A-Z_`, ]*`\) |.*/\1/p' "${FHPAGE}" | grep -o '[A-Z][A-Z_]*' | sort -u)"
+  for n in ${FH_LIST}; do
+    own="$(t_block "${FHPAGE}" "${n}" | sed -n 's/^\([A-Z][A-Z_]*\)=.*/\1/p')"
+    used="$(t_block "${FHPAGE}" "${n}" | grep -o '\${[A-Z][A-Z_]*' | tr -d '${' | sort -u)"
+    for v in ${used}; do
+      printf '%s\n%s\n' "${documented}" "${own}" | grep -qx "${v}" || { echo "${n}: ${v} is not a variable of the page"; return 1; }
+    done
+  done
+}
+expect_ok "the blocks use only the variables that the page documents" t_variables
+for v in MYRIARCH_VERSION MYRIARCH_HOST MYRIARCH_ADMIN_PASSWORD GITOPS_URL GITOPS_BRANCH GITOPS_PATH; do
+  grep -q "${v}=" "${FHSCRIPT}" && grep -q "\`${v}\`" "${FHPAGE}" && ok "${v} is set by first-host.sh and documented on the page" || fail "${v} is not in both first-host.sh and the page"
+done
+
+
+# ---- registered secret files, and the functions that the scenarios call ---------------------------------------------------------------
+mkdir -p "${UP}"; printf 'pw-%s\n' "0123456789abcdef" > "${HOST_E2E_DIR}/extra-secret"; cp "${HOST_E2E_DIR}/extra-secret" "${UP}/copy.txt"
+assert_extra() { bash -c ". '${LIB}'; HE_DIR='${HOST_E2E_DIR}/manual'; HE_SECRET_FILES='${HOST_E2E_DIR}/extra-secret'; he_assert_no_secrets '${UP}'"; }
+expect_fail "a copy of a registered secret file in the upload directory is found" "secret was found in the upload directory" assert_extra
+[ ! -e "${UP}" ] && ok "... and the upload directory is gone" || fail "the upload directory is still there after a registered secret"
+mkdir -p "${UP}"; printf 'clean\n' > "${UP}/clean.txt"
+expect_ok "a registered secret file that is not in the directory passes" assert_extra
+# every he_ and fh_ function that first-host.sh or linux.sh calls is defined in lib.sh or in the script itself
+t_functions_defined() {
+  local script called name rc=0
+  for script in "${FHSCRIPT}" "$(dirname "${LIB}")/linux.sh"; do
+    called="$(grep -o '\b\(he\|fh\)_[a-z_0-9]*' "${script}" | sort -u)"
+    for name in ${called}; do
+      grep -qE "^${name}\(\)|^function ${name}\b" "${LIB}" "${script}" || { echo "${script##*/}: ${name} is not defined in lib.sh or in the script"; rc=1; }
+    done
+  done
+  return "${rc}"
+}
+expect_ok "every he_ and fh_ function that first-host.sh and linux.sh call is defined" t_functions_defined
+
 finish_tests "host-e2e-test"

@@ -5,7 +5,8 @@ description: "Tutorials: run myriarch, an open-source OpAMP server for OpenTelem
 ---
 
 These pages are the tutorials of the documentation. They teach by doing: you follow the steps in order and end with a
-working system. Three paths lead to it. With Docker Compose, one file starts the server, PostgreSQL and the simulator from the
+working system. For a real installation, start with [First host in 15 minutes](first-host.md): the production Compose setup, your own
+GitOps repository and one host in its fleet. To try Myriarch first, three paths lead to a working system. With Docker Compose, one file starts the server, PostgreSQL and the simulator from the
 release images; you need only Docker. On Kubernetes, one script starts a kind cluster with the Helm charts of the server and of
 the collector. From source, Myriarch runs on a development machine without a container runtime and without external services:
 `myriarchd dev` starts the server with an embedded PostgreSQL, the example GitOps repository and well-known development logins,
@@ -13,6 +14,7 @@ and `myriarch-sim` connects simulated collectors to it.
 
 | Page | What you get |
 |---|---|
+| [First host in 15 minutes](first-host.md) | The production Compose setup (PostgreSQL, TLS on the server, secrets as files), the GitOps template in your own repository and one Linux host in its fleet. CI runs its commands. |
 | [Docker Compose](docker-compose.md) | The server, PostgreSQL and 200 simulated collectors on one machine from the release images, for an evaluation; your own GitOps directory, reset. |
 | [Kubernetes on kind](kubernetes-kind.md) | A kind cluster with the server chart and the collector chart (a gateway and a node agent), the sign-in to the UI, a first configuration rollout and a first version rollout, in about ten minutes (measured in CI). |
 | [Local development](local-dev.md) | From the source code to a running server with a sample fleet: build, start, sign in, change the GitOps repository, call the REST API, validate and render configuration with `myrctl`. |

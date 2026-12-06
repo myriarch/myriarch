@@ -1137,6 +1137,15 @@ back to nothing. `scripts/host-e2e/linux.sh` does: on a fresh Ubuntu runner VM o
 again. It runs in CI only, in `.github/workflows/host-e2e.yml`: every night, for pull requests that touch the installer, the updater,
 the templates of a host or the harness, and on a manual run. It is not part of `ci-ok`.
 
+The job `first-host` is the test of the start page [First host in 15 minutes](getting-started/first-host.md) and of the production
+Compose setup. `scripts/host-e2e/first-host.sh` extracts the code blocks that follow a marker `<!-- first-host: NAME -->` in the page and
+runs them unchanged, with the variables that the page documents (`MYRIARCH_VERSION`, `MYRIARCH_HOST`, `MYRIARCH_ADMIN_PASSWORD`,
+`GITOPS_URL`, `GITOPS_BRANCH` and `GITOPS_PATH`). The steps that need a person are replaced by the calls of the web UI: the sign-in of the
+bootstrap admin, an enrollment token and `POST /api/v1/install/commands`, whose command the script runs as it stands. The Git source is the
+public repository of the project (`gitops-template/config`, read anonymously). The job tests the newest published release, or the release
+in `release_tag`, and skips while the newest release has no `deploy/compose/production`. Its summary shows the time to the healthy host. When
+you change a marked block, change the page and nothing else: `ci/tests/host-e2e-test.sh` keeps the markers, the script and the variables in step.
+
 The job `windows` of the same workflow does the same for Windows with `scripts/host-e2e/windows.ps1`; it has its own subsection
 ([Windows](#windows)) below, and everything that follows in this section about the artifacts, the guard and the structure holds for it
 as well, unless that subsection says otherwise.

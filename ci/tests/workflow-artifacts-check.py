@@ -61,6 +61,12 @@ POLICY = {
             ".cache/host-e2e/upload/one-command/diag/events-myriarch-updater.txt",
             ".cache/host-e2e/upload/one-command/diag/acl.txt",
             ".cache/host-e2e/upload/one-command/diag/updater-log.txt",
+            # the start page (scripts/host-e2e/first-host.sh)
+            ".cache/host-e2e/upload/first-host/results.txt",
+            ".cache/host-e2e/upload/first-host/myriarchd.log",
+            ".cache/host-e2e/upload/first-host/install-command.log",
+            ".cache/host-e2e/upload/first-host/install-page-secrets.log",
+            ".cache/host-e2e/upload/first-host/diag/journal-otelcol-supervisor.txt",
         ],
         "must_not_match": [
             ".cache/host-e2e/manual/enrollment-token",
@@ -90,6 +96,20 @@ POLICY = {
             ".cache/host-e2e/upload/one-command/command.sh",
             ".cache/host-e2e/upload/one-command/commands-response.json",
             ".cache/host-e2e/upload/one-command/enrollment-token",
+            # the start page keeps the secrets of the Compose setup, the password of the admin and the blocks it runs in its work directory
+            ".cache/host-e2e/first-host/myriarch/secrets/admin-password-hash",
+            ".cache/host-e2e/first-host/myriarch/secrets/tls.key",
+            ".cache/host-e2e/first-host/myriarch/myriarchd.yaml",
+            ".cache/host-e2e/first-host/admin-password",
+            ".cache/host-e2e/first-host/enrollment-token",
+            ".cache/host-e2e/first-host/command.sh",
+            ".cache/host-e2e/first-host/commands-response.json",
+            ".cache/host-e2e/first-host/block-secrets.sh",
+            ".cache/host-e2e/upload/first-host/myriarch/secrets/admin-password-hash",
+            ".cache/host-e2e/upload/first-host/myriarch/secrets/database-dsn",
+            ".cache/host-e2e/upload/first-host/command.sh",
+            ".cache/host-e2e/upload/first-host/commands-response.json",
+            ".cache/host-e2e/upload/first-host/enrollment-token",
             "bin/myriarchd.exe",
             # a stray secret that gets into the upload directory is not matched either (the second line of defence)
             ".cache/host-e2e/upload/manual/cookies",
@@ -419,7 +439,7 @@ def check_host(text, findings):
         if not re.search(r"^[ \t]+HOST_E2E: '1'$", "\n".join(lines), re.M):
             findings.append("%s: a step that runs a scenario must set HOST_E2E: '1'" % name)
     jobs = dict(job_blocks(text))
-    for job in ("linux", "windows"):
+    for job in ("linux", "windows", "first-host"):
         if job not in jobs:
             findings.append("%s: the job %s is missing" % (name, job))
     # every job that runs a scenario has the timeouts of its steps below its own
@@ -432,6 +452,12 @@ def check_host(text, findings):
     for runner in ("ubuntu-24.04", "ubuntu-24.04-arm"):
         if runner not in jobs.get("linux", ""):
             findings.append("%s: the matrix of the job linux must contain %s" % (name, runner))
+    first_host = jobs.get("first-host", "")
+    if first_host:
+        if not re.search(r"^    runs-on: ubuntu-24\.04$", first_host, re.M):
+            findings.append("%s: the job first-host runs on ubuntu-24.04 (a fixed image, no matrix)" % name)
+        if not re.search(r"^[ \t]+run: scripts/host-e2e/first-host\.sh$", first_host, re.M):
+            findings.append("%s: the job first-host must call the script by name: scripts/host-e2e/first-host.sh" % name)
     windows = jobs.get("windows", "")
     if windows:
         if not re.search(r"^    runs-on: windows-\d{4}$", windows, re.M):

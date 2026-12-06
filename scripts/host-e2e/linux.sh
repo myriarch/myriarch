@@ -69,7 +69,6 @@ EOF
 # ---- predicates for he_wait_for ------------------------------------------------------------------------------------------
 he_gitops_ok() { [ "$(he_api GET /gitops/status | jq -r .state)" = ok ]; }
 he_collector_registered() { [ -n "$(he_agent_id site.id "$1")" ]; }
-he_updater_linked() { [ -n "$(he_updater_id "$1")" ]; }
 he_update_component_ended() { # updater-agent-id: the updater has ended its attempt
   local st
   st="$(he_api GET "/agents/$1" | jq -r --arg c "$(he_brand UpdateHealthComponent)" '.agent.health.components[$c].status // empty')"
