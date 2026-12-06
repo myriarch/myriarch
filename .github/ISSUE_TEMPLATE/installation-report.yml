@@ -1,0 +1,74 @@
+name: Installation report
+description: Tell us how your installation went, whether it worked or not
+title: "[Installation]: "
+labels: ["installation-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Myriarch. A short report helps us more than you may think, and it does not have to be a bug.
+
+        **Do not report security vulnerabilities here.** Use [private vulnerability reporting](https://github.com/myriarch/myriarch/security/advisories/new) instead, see SECURITY.md.
+
+        **Do not paste secrets.** Remove tokens, passwords, private keys and signed URLs from anything you add.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `myriarchd version`, or the release tag.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: path
+    attributes:
+      label: Installation path
+      description: How did you install it?
+      options:
+        - Docker Compose
+        - Helm chart
+        - Hosts (Linux or Windows installer)
+        - From source
+        - other
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, CPU architecture, Kubernetes version if relevant, and PostgreSQL version.
+      placeholder: "Linux amd64, Kubernetes 1.31, PostgreSQL 17"
+    validations:
+      required: true
+  - type: input
+    id: collectors
+    attributes:
+      label: Number of collectors
+      description: How many collectors are connected, roughly?
+      placeholder: "about 50"
+  - type: textarea
+    id: failed
+    attributes:
+      label: What failed?
+      description: What did not work, or what was unclear? Write "nothing" if it all worked.
+  - type: dropdown
+    id: data-loss
+    attributes:
+      label: Did you lose data?
+      description: Telemetry or configuration that was lost because of Myriarch.
+      options:
+        - "No"
+        - "Yes"
+        - I do not know
+    validations:
+      required: true
+  - type: dropdown
+    id: adopters
+    attributes:
+      label: May we list you in ADOPTERS.md?
+      description: If yes, a maintainer adds a row for your organization; you do not need a pull request. Say in the text above how we should name you and what to write as the use case.
+      options:
+        - "No"
+        - "Yes"
+    validations:
+      required: true

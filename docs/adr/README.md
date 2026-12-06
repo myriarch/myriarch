@@ -18,7 +18,7 @@ This directory records significant decisions about myriarch in MADR style. Each 
 
 ## Records
 
-The records 0001 to 0014 were written during early development, in German, inside the former architecture document. They were migrated to this directory with their original numbers and rewritten in English. Their date is 2026-10-07, the earliest date for which a record is available; the decisions themselves were taken before. The records 0015 and later were written as separate files. The numbers 0039 to 0045 and 0047 are not used, and numbers are never reused.
+The records 0001 to 0014 were written during early development, in German, inside the former architecture document. They were migrated to this directory with their original numbers and rewritten in English. Their date is 2026-10-07, the earliest date for which a record is available; the decisions themselves were taken before. The records 0015 and later were written as separate files. The numbers 0039 to 0045 and 0047 are not used, and numbers are never reused: a gap is not filled, and a new record takes the number after the highest.
 
 Some early operational decisions were not kept as separate records. They are described in the reference text instead: one outbound proxy and CA setting for all connections, the layout of an artifact mirror without a URL template, Sigstore trust through a proxy or a TUF mirror, and configuration validation without starting the server are covered in the [security model](../security/model.md) and the [architecture](../architecture.md#artifact-cache-and-mirror-layout). The early decision to sign releases with a long-lived key is superseded by [ADR-0023](0023-keyless-release-signing.md).
 
@@ -53,7 +53,7 @@ Some early operational decisions were not kept as separate records. They are des
 | [0027](0027-mcp-principles.md) | Model Context Protocol (MCP) access: principles | Accepted, superseded in part by [0029](0029-host-under-the-myriarch-organization.md) |
 | [0028](0028-relationship-to-opentelemetry-and-foundation-path.md) | Relationship to OpenTelemetry and path towards a foundation | Accepted, superseded in part by [0029](0029-host-under-the-myriarch-organization.md) |
 | [0029](0029-host-under-the-myriarch-organization.md) | Host the project in the GitHub organization "myriarch" from the start | Accepted |
-| [0030](0030-reuse-compliance-and-third-party-notices.md) | REUSE compliance and third-party notices | Accepted, amended by [ADR-0053](0053-the-agent-skill-is-apache-2-0.md) |
+| [0030](0030-reuse-compliance-and-third-party-notices.md) | REUSE compliance and third-party notices | Accepted, amended by [0053](0053-the-agent-skill-is-apache-2-0.md) |
 | [0031](0031-website-with-hugo-and-docsy.md) | Project website myriarch.dev with Hugo and Docsy, built from the repository and served as static files | Accepted |
 | [0032](0032-continuous-integration-on-github-actions.md) | Continuous integration on GitHub Actions with GitHub-owned, SHA-pinned actions and one aggregate check | Accepted, amended by [0033](0033-openssf-scorecard-as-the-only-third-party-action.md) |
 | [0033](0033-openssf-scorecard-as-the-only-third-party-action.md) | OpenSSF Scorecard as the only third-party action, and policy rules for the Scorecard and release workflows | Accepted |

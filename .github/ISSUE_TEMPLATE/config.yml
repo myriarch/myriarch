@@ -6,3 +6,6 @@ contact_links:
   - name: Documentation
     url: https://github.com/myriarch/myriarch/tree/main/docs
     about: Read the concepts, task guides and reference before you open an issue.
+  - name: Installation report
+    url: https://github.com/myriarch/myriarch/issues/new?template=installation-report.yml
+    about: Tell us how your installation went, whether it worked or not.
