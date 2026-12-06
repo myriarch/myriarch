@@ -70,7 +70,7 @@ config/                        <- gitops.path of the myriarchd configuration
    The runner must be able to reach your registry and pull the `myrctl` image you built.
 5. **Read-only token for myriarchd**: create a deploy token with the scope **`read_repository`** only. User name and
    token belong into the myriarchd configuration (`gitops.auth.username` and the Secret key `git-token`, see
-   the [configuration reference](../docs/reference/configuration.md) and the Helm guide of the Myriarch documentation). Never write the token into this repository.
+   `docs/reference/configuration.md` of the Myriarch repository and the Helm guide of the Myriarch documentation). Never write the token into this repository.
 6. Check in myriarchd: `GET /api/v1/gitops/status` shows `state: ok` and the fleets appear in the UI under *Fleets*.
 
 ## Sync: webhook, CI job, polling

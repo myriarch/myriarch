@@ -11,7 +11,7 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
 ### Upgrade notes
 
 - **From v0.3.0 only the version changes on the server.** There is no database migration (the schema and its compatibility level are those of v0.3.0, so a rolling update and `helm rollback` to v0.3.0 work), no new or changed setting and no new chart value. The pods of the collector chart restart once. Upgrades are tested from v0.3.0; from v0.1.0 or v0.2.x, upgrade to v0.3.0 first.
-- **Copied install commands name the version of the server.** A mirror needs `checksums.txt`, its Sigstore bundle and the updater archives under `<base>/v0.4.0/` before the update; a command copied before the update fails with HTTP 404.
+- **Copied install commands name the version of the server.** A mirror needs `checksums.txt`, its Sigstore bundle and the updater archives under `<base>/v<version>/` of the new server before the update (`<base>/v0.4.0/`; for a candidate its tag, such as `<base>/v0.4.0-rc.1/`); a command copied before the update fails with HTTP 404.
 - **The GitOps webhook syncs only for a push event of the configured repository and branch.** A delivery needs the event header (`X-GitHub-Event: push` or `X-Gitlab-Event: Push Hook`), a repository URL with the host and path of `gitops.repoUrl` and the ref `refs/heads/<gitops.branch>`; any other delivery gets 202 `ignored: ...` without a sync. A push whose body is neither JSON nor GitHub's form encoding gets 415, unreadable JSON gets 400. The job `notify-myriarchd` of the v0.3.0 GitOps template sends no event header and no project URL, so it still passes but no longer triggers a sync: copy the job from `gitops-template/.gitlab-ci.yml` ([Push webhook](docs/operations/install-helm.md#push-webhook)).
 - **`POST /api/v1/gitops/actions/sync` answers 412** while `gitops.enabled` is `false`, and a missing `gitops.path` is reported as `path_not_found` instead of `yaml_syntax`.
 - **`deploy/examples/production/` is removed.** Use `deploy/helm/myriarch/examples/production.yaml` (Helm) or `deploy/compose/production/` (Compose); the alert rules come from the chart ([Monitoring](docs/operations/monitoring.md)); the gateway overlay moved to `contrib/legacy-kubernetes-collector/production-overlay/`.
@@ -47,6 +47,8 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
 ### Security
 
 - **The `gitops-pr` executor keeps the link of a request only with the scheme of the API URL.** The host check accepts the API host and the web host, and treats an explicit default port like no port ([security model](docs/security/model.md)).
+- **The GitOps webhook acts only on a push of the configured repository and branch.** After the secret check, other events, repositories and branches are acknowledged with 202 without a sync, a body that is neither JSON nor GitHub's form encoding is refused with 415, and every outcome, a ping included, is audited ([security model](docs/security/model.md)). The upgrade notes say what the GitOps template needs.
+- **The ACL check of the Windows installer counts an entry that disappears during the check as checked.** `install-windows.ps1` lists the data tree (`C:\ProgramData\Myriarch`) and then checks the owner and the access rules of each entry; a file that the running supervisor removed in between stopped the installation with `unexpected_error`. An entry that still exists, and every other error, still stops the installation ([security model](docs/security/model.md)).
 
 ## [0.3.0] - 2026-12-05
 

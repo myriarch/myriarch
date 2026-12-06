@@ -151,7 +151,7 @@ and press Enter. The prompt is the only line of its block, so that a shell that 
 take the next line as input:
 
 ```bash
-read -rs -p 'Connection string of the database: ' DSN; echo
+printf 'Connection string of the database: '; read -rs DSN; echo
 ```
 
 Run the next block after the prompt has returned:
@@ -213,7 +213,7 @@ existing keys. The token is read without echo and goes through a temporary file 
 command line argument or your shell history. The prompt has a block of its own:
 
 ```bash
-read -rs -p 'Git token: ' TOKEN; echo
+printf 'Git token: '; read -rs TOKEN; echo
 ```
 
 Run the next block after the prompt has returned:

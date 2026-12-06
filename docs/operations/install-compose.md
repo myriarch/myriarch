@@ -85,12 +85,10 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=myriarch.example.
 cp secrets/tls.crt secrets/tls-ca.crt
 ```
 
-Then set the owner and mode. The `sudo` lines are the last lines of the block, so that a password prompt cannot take a line that you
-paste after them:
+Then set the owner and mode. The two commands are one line, the only one of the block, so that the password prompt of `sudo` cannot take a line that you paste:
 
 ```bash
-sudo chown 65532:65532 secrets/*
-sudo chmod 0400 secrets/*
+sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
 ```
 
 Run the next block after the `sudo` prompt has returned, and start:
