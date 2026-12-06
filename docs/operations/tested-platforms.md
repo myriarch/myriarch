@@ -73,16 +73,18 @@ A **real host** is a machine, or a virtual machine that is kept between runs, ou
 
 Linux hosts are in scope for the beta condition in the [roadmap](../../ROADMAP.md#from-alpha-to-beta): the condition holds when the beta candidate passed the protocol on two distributions, one of them from the RHEL family (for example Rocky Linux or AlmaLinux 9) with SELinux enforcing. Windows hosts stay experimental until their files are signed; a run on a real Windows machine is recorded here but is not a condition.
 
-The protocol takes about two hours on one host. A maintainer runs it by hand:
+The protocol takes about two hours on one host. A maintainer runs it by hand. Steps 1 to 4 start from a server and an installer of the release that is pinned in `hack/kind/versions.env`; from step 5 on, the server and the installer are those of the version under test:
 
-1. Install with the one-command installer that the server shows under Add host. The installer finishes without an error, and the services of `myriarch-updater` and the collector run.
-2. Register: the host appears in the inventory, connected, with the right attributes.
-3. Roll out a configuration through a commit to the GitOps repository and check that the host reports it as applied.
-4. Update the collector version with the updater, through a version rollout, and check the reported version.
-5. Break an update on purpose (for example an artifact with a wrong checksum) and check that the host rolls back and reports the old version.
-6. Reboot the host. Both services start without a manual step and the host connects again.
-7. Upgrade the server to the version under test with the host still attached, and check that the host stays connected and a further rollout works.
-8. Uninstall the host with the uninstall command, and check that no service, file or user of the installation is left.
+1. Install with the one-command installer that the server shows under Add host. The installer finishes without an error, the services of `myriarch-updater` and the collector run, and the host appears on the page Agents, connected, with the right attributes.
+2. Roll out a configuration through a commit to the GitOps repository and check that the host reports it as applied.
+3. Roll out a collector version in two waves with an approval, using the updater, and check that the host reports the new version.
+4. Reboot the host. Both services start without a manual step and the host connects again.
+5. Upgrade the server to the version under test with the host still attached, check that the host stays connected, and run the installer of the version under test on the host again. The services keep running and a further rollout works.
+6. Back up the database as described in [Backup and restore](backup-restore.md), restore it, and check that the host connects again and the page Agents shows it.
+7. Uninstall the host with `--uninstall --purge` and check that no service, file, data directory or service user of the installation is left.
+8. Search the logs of the host and of the server for the token prefixes in `internal/brand` (`myra_`, `myre_`). The search finds no token.
+
+Each minor version has one run on one Linux host from its first release candidate (v0.4.0-rc.1 for v0.4.0). The first host is a RHEL-family 9 (for example Rocky Linux or AlmaLinux) with SELinux enforcing, the next minor version uses Debian or Raspberry Pi OS on arm64, and the two hosts alternate. The beta candidate runs on both hosts.
 
 Record the distribution and its version, the architecture, the SELinux mode, the result of every step with the output of a failed one, and the release or commit under test. Report the run as an "Installation report" issue or in a discussion; the maintainers add a passed run to the table. A report from a tester that covers the protocol counts as a run.
 
