@@ -87,8 +87,7 @@ Going back to v0.1.0 is not supported: it does not check the schema. Restore the
 - The scenario `upgrade` of the workflow `host-e2e` installs a Linux host with the installer bundle of the previous release against
   the server of the commit, runs the install command again with the bundle of the commit and updates the collector through the new
   updater.
-- The job `charts` of the workflow `e2e-kind` runs `helm upgrade` from the chart of the tag v0.1.0 to the chart of the commit
-  (`ci/kind-chart-test.sh`, stage 7).
+- The job `charts` of the workflow `e2e-kind` installs both charts and the production profile on two Kubernetes versions; it does not upgrade.
 - The migrations are applied up and down in the tests of `internal/store/migrations`, and the headers of the migrations are checked
   against their effect on the compatibility level.
 

@@ -50,8 +50,7 @@ Compose and Helm: the default is deny. You write the `roleMapping` when you enab
 
 Why: a secret in the configuration file, an environment variable or a world-readable file ends up in backups, process listings and
 logs. The server reads secrets from the `*File` settings and warns about files that others can read.
-Check: `find secrets -type f ! -perm 0400` in the directory of the Compose files prints nothing, and `myriarchd config validate
---config myriarchd.yaml` shows no warning about secret files.
+Check: `find secrets -type f ! -perm 0400` in the directory of the Compose files prints nothing, and the server log after a start has no warning that a credential file is accessible to other users (`docker compose logs myriarchd`, or `kubectl logs` with the chart).
 Compose: yes, mode `0400`. Helm: Kubernetes Secrets mounted with mode `0440`, readable by the pod group only.
 
 ### 6. Expose only the ports that are needed
