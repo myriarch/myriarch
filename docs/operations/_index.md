@@ -1,7 +1,7 @@
 ---
 title: "Administrator manual"
 weight: 50
-description: "The administrator manual: install Myriarch with Docker Compose or Helm and run it in production: authentication, hardening, upgrades, backup, monitoring, high availability, air-gapped use and troubleshooting."
+description: "The administrator manual: install Myriarch with Docker Compose or Helm and run it: authentication, hardening, upgrades, backup, monitoring, HA, air-gapped use."
 ---
 
 This is the administrator manual. It is for the people who install and run a Myriarch server: installation with Docker Compose

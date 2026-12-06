@@ -1,7 +1,7 @@
 ---
 title: "Getting started"
 weight: 10
-description: "Start here: run Myriarch, an open-source OpAMP server for OpenTelemetry Collectors, in production on one host, try it with Docker Compose, or develop with it on kind or from source."
+description: "Start here: run Myriarch, an OpAMP server for OpenTelemetry Collectors, on one host, try it with Docker Compose, or develop with it on kind or from source."
 ---
 
 Two pages are the way in. To run Myriarch for real, start with [First host in 15 minutes](first-host.md): the production

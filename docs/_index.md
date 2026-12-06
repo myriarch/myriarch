@@ -1,7 +1,7 @@
 ---
 title: "Documentation"
 weight: 1
-description: "Documentation of myriarch, an open-source OpAMP server and fleet manager for OpenTelemetry Collectors: getting started, a user manual, an administrator manual, concepts and reference."
+description: "Documentation of Myriarch, an open-source OpAMP fleet manager for OpenTelemetry Collectors: getting started, user and administrator manual, concepts, reference."
 ---
 
 Myriarch manages fleets of OpenTelemetry Collectors over OpAMP. Git holds the declared state, the web UI and the REST API
