@@ -224,7 +224,7 @@ describe('Add host dialog: states and errors', () => {
     expect(JSON.parse(bodies[0]!)).toMatchObject({
       variant: 'token_file',
       tokenFiles: { linux: '/etc/myriarch/token', windows: 'C:\\Secrets\\token.txt' },
-      attributes: { 'site.type': 'edge', 'site.id': 'site-1' },
+      attributes: { 'site.type': 'datacenter', 'site.id': 'site-1' },
     });
     expect(within(dialog).queryByTestId('add-host-warning')).toBeNull();
     // Copy works without any token.
@@ -348,5 +348,79 @@ describe('Add host dialog: states and errors', () => {
   it('notes that installation with mutual TLS but without a token is not supported', async () => {
     const { dialog } = await openDialog('admin');
     expect(within(dialog).getByText(/mutual TLS but without an enrollment token/)).toBeTruthy();
+  });
+});
+
+describe('Add host dialog: first-run defaults', () => {
+  it('defaults the site type to datacenter, which the example fleets select', async () => {
+    const { dialog } = await openDialog('admin');
+    expect((within(dialog).getByLabelText(/Site type/) as HTMLInputElement).value).toBe(
+      'datacenter',
+    );
+  });
+
+  it('sends the CA file of a Linux host as caFile', async () => {
+    const bodies = recordRenderBodies();
+    const { user, dialog } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await user.type(
+      within(dialog).getByLabelText(/CA file on the host/),
+      '/etc/ssl/myriarch-ca.pem',
+    );
+    await showCommands(user);
+    await screen.findByTestId('add-host-commands');
+    expect(JSON.parse(bodies[0]!).caFile).toBe('/etc/ssl/myriarch-ca.pem');
+  });
+
+  it('sends no caFile when the field is empty', async () => {
+    const bodies = recordRenderBodies();
+    const { user } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await showCommands(user);
+    await screen.findByTestId('add-host-commands');
+    expect(JSON.parse(bodies[0]!)).not.toHaveProperty('caFile');
+  });
+
+  it('asks which fleet the host joins and explains a missing fleet next to the commands', async () => {
+    const bodies = recordRenderBodies();
+    server.use(
+      http.post('/api/v1/fleets/match', () =>
+        HttpResponse.json({ candidates: [], error: 'no fleet selector matches' }),
+      ),
+    );
+    const { user } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await showCommands(user);
+    const warn = await screen.findByTestId('add-host-no-fleet');
+    expect(warn.textContent).toMatch(/No fleet matches some of the platforms/);
+    expect(warn.textContent).toMatch(/Add a fleet with a matching selector/);
+    expect(warn.textContent).toMatch(/deselect the platform/);
+    expect(await screen.findByTestId('add-host-commands')).toBeTruthy();
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('sends the architecture of every platform to the fleet check', async () => {
+    const seen: string[] = [];
+    server.use(
+      http.post('/api/v1/fleets/match', async ({ request }) => {
+        const body = (await request.json()) as { attributes: Record<string, string> };
+        seen.push(`${body.attributes['os.type']}/${body.attributes['host.arch']}`);
+        return HttpResponse.json({ candidates: [{ name: 'linux-hosts' }] });
+      }),
+    );
+    const { user } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await showCommands(user);
+    await screen.findByTestId('add-host-commands');
+    expect(seen).toContain('linux/amd64');
+    expect(seen.every((x) => !x.endsWith('/undefined'))).toBe(true);
+  });
+
+  it('still renders when the match request fails', async () => {
+    server.use(http.post('/api/v1/fleets/match', () => problem(500, 'internal')));
+    const { user } = await openDialog('admin');
+    await chooseTokenFiles(user);
+    await showCommands(user);
+    expect(await screen.findByTestId('add-host-commands')).toBeTruthy();
   });
 });

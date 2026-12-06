@@ -18,7 +18,11 @@ export interface AddHostForm {
   environment: string;
   linuxTokenFile: string;
   windowsTokenFile: string;
+  caFile: string;
 }
+
+/** The site type that the example fleets of the quickstart and of the GitOps template select. */
+export const DEFAULT_SITE_TYPE = 'datacenter';
 
 export const platformOf = (b: Pick<InstallBundle, 'os' | 'arch'>) => `${b.os}/${b.arch}`;
 
@@ -43,6 +47,8 @@ export function buildRequest(f: AddHostForm): InstallCommandsRequest {
   for (const [k, v] of Object.entries(optional)) if (v.trim()) attributes[k] = v.trim();
   const req: InstallCommandsRequest = { variant: f.variant, platforms: f.platforms, attributes };
   if (f.fleet.trim()) req.fleet = f.fleet.trim();
+  if (f.caFile.trim() && f.platforms.some((p) => !p.startsWith('windows/')))
+    req.caFile = f.caFile.trim();
   if (f.variant === 'token_file') {
     const tokenFiles: { linux?: string; windows?: string } = {};
     const windows = f.platforms.some((p) => p.startsWith('windows/'));

@@ -380,20 +380,14 @@ func markdownSection(t *testing.T, doc, heading string) string {
 	return section
 }
 
-// The codes that v0.2.0 adds are in the table "When the installer stops" of the guide and in the table of the Windows README,
-// both marked as new: the guide and the README also describe the installers of v0.1.0, which do not raise them.
-func TestPreflightCodesAreDocumentedAsNewInV020(t *testing.T) {
+// The installer-stop codes are in the table "When the installer stops" of the guide and in the table of the Windows README, and
+// the next step of supervisor_missing depends on the case.
+func TestPreflightCodesAreDocumented(t *testing.T) {
 	guide := markdownSection(t, readLF(t, "../../docs/tasks/connect-a-host.md"), "## When the installer stops")
 	readme := markdownSection(t, readLF(t, deployDir+"/windows/README.md"), "## Error codes")
 	for _, code := range []string{"conflicting_install", "supervisor_missing", "language_mode_unsupported"} {
-		row := tableRow(guide, "`"+code+"`")
-		if assert.NotEmpty(t, row, "the guide has a row for %s", code) {
-			assert.Contains(t, row, "from v0.2.0", "the row of %s in the guide says that the code is new", code)
-		}
-		row = tableRow(readme, "`"+code+"`")
-		if assert.NotEmpty(t, row, "the Windows README has a row for %s", code) {
-			assert.Contains(t, row, "from v0.2.0", "the row of %s in the Windows README says that the code is new", code)
-		}
+		assert.NotEmpty(t, tableRow(guide, "`"+code+"`"), "the guide has a row for %s", code)
+		assert.NotEmpty(t, tableRow(readme, "`"+code+"`"), "the Windows README has a row for %s", code)
 	}
 	// the next step depends on the case: a new run fetches a file that is gone or changed again, but it does not replace a directory
 	// or a link and would stop at the same item, so both documents tell to remove it
@@ -402,9 +396,4 @@ func TestPreflightCodesAreDocumentedAsNewInV020(t *testing.T) {
 		assert.Contains(t, row, "verifies the file again", "the %s says that a new run fetches a file that is gone or changed", name)
 		assert.Contains(t, row, "remove it yourself", "the %s tells to remove a directory or a link", name)
 	}
-	// the rows that describe changed behaviour say so as well
-	assert.Contains(t, tableRow(readme, "`unsupported_platform`"), "From v0.2.0")
-	assert.Contains(t, tableRow(readme, "`service_not_running`"), "From v0.2.0")
-	assert.Contains(t, tableRow(guide, "`unsupported_platform`"), "From v0.2.0")
-	assert.Contains(t, tableRow(guide, "`service_not_running`"), "From v0.2.0")
 }

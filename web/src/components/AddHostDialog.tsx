@@ -24,6 +24,7 @@ import { IconAlertTriangle, IconInfoCircle, IconKey } from '@tabler/icons-react'
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCreateEnrollmentToken } from '@/api/hooks/admin';
+import { useMatchFleets } from '@/api/hooks/fleets';
 import { useInstallBundles, useRenderInstallCommands } from '@/api/hooks/install';
 import { isApiError } from '@/api/errors';
 import type { InstallBundle, InstallCommands } from '@/api/types';
@@ -33,6 +34,7 @@ import { ErrorAlert, ErrorState } from './states';
 import { CopyTextButton } from './CopyButton';
 import {
   buildRequest,
+  DEFAULT_SITE_TYPE,
   insertToken,
   looksLikeToken,
   maskedToken,
@@ -84,12 +86,13 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const bundles = useInstallBundles();
   const render = useRenderInstallCommands();
   const create = useCreateEnrollmentToken({ discard: true });
+  const match = useMatchFleets();
 
   const [form, setForm] = useState<AddHostForm>({
     variant: freshToken || canCreate ? 'token_inline' : 'token_file',
     platforms: [],
     fleet: '',
-    siteType: 'edge',
+    siteType: DEFAULT_SITE_TYPE,
     siteId: '',
     siteName: '',
     siteCountry: '',
@@ -98,6 +101,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
     environment: '',
     linuxTokenFile: '',
     windowsTokenFile: '',
+    caFile: '',
   });
   const [platformsTouched, setPlatformsTouched] = useState(false);
   const [more, setMore] = useState(false);
@@ -109,6 +113,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const [pasted, setPasted] = useState('');
   const [rendered, setRendered] = useState<{ key: string; data: InstallCommands } | null>(null);
   const [lastKey, setLastKey] = useState<string | null>(null);
+  const [noFleet, setNoFleet] = useState<{ key: string; platforms: string[] } | null>(null);
 
   const set = <K extends keyof AddHostForm>(k: K, v: AddHostForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -134,8 +139,28 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const ready =
     form.siteType.trim() !== '' && form.siteId.trim() !== '' && selected.length > 0 && filesOk;
 
-  const submit = () => {
+  const submit = async () => {
     setLastKey(key);
+    setNoFleet(null);
+    // Ask which fleet the host will land in. The answer is advice: the commands are shown in any case, and a
+    // failed request or a platform without a candidate does not stop them. The server decides again when the
+    // host asks for its plan, with the arch, the labels of the token and the host name, which the dialog cannot
+    // know completely.
+    const unmatched: string[] = [];
+    for (const platform of selected) {
+      const [osName, arch] = platform.split('/');
+      const res = await match
+        .mutateAsync({
+          attributes: {
+            ...request.attributes,
+            'os.type': osName === 'windows' ? 'windows' : 'linux',
+            ...(arch ? { 'host.arch': arch } : {}),
+          },
+        })
+        .catch(() => null);
+      if (res && res.candidates.length === 0) unmatched.push(platform);
+    }
+    if (unmatched.length > 0) setNoFleet({ key, platforms: unmatched });
     render.mutate(request, { onSuccess: (data) => setRendered({ key, data }) });
   };
   const createToken = () =>
@@ -152,6 +177,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
   const noBundles = bundles.data && bundles.data.source === 'none';
   const disabled = isApiError(bundles.error) && bundles.error.status === 404;
   const shown = rendered && rendered.key === key ? rendered.data : null;
+  const showNoFleet = noFleet && noFleet.key === key ? noFleet : null;
   const showError = render.error && lastKey === key ? render.error : null;
 
   let body;
@@ -390,6 +416,16 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
           </Group>
         )}
 
+        {needsLinuxFile && (
+          <TextInput
+            label={t('addHost.caFile')}
+            description={t('addHost.caFileHint')}
+            placeholder="/etc/ssl/myriarch-ca.pem"
+            value={form.caFile}
+            onChange={(e) => set('caFile', e.currentTarget.value)}
+          />
+        )}
+
         {inline && (
           <Alert
             color="yellow"
@@ -424,15 +460,34 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
 
         <Group>
           <Button
-            onClick={submit}
-            loading={render.isPending}
+            onClick={() => void submit()}
+            loading={render.isPending || match.isPending}
             disabled={!ready || (inline && !tokenOk)}
           >
             {t('addHost.show')}
           </Button>
         </Group>
 
-        {showError && <RenderError error={showError} onRetry={submit} />}
+        {showNoFleet && (
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconAlertTriangle size={18} />}
+            title={t('addHost.noFleet.title')}
+            data-testid="add-host-no-fleet"
+          >
+            <Text fz="sm">
+              {t('addHost.noFleet.text', {
+                platforms: showNoFleet.platforms.map((p) => platformLabel(p)).join(', '),
+                siteType: form.siteType.trim(),
+              })}
+            </Text>
+            <Text fz="sm" fw={500} mt={4}>
+              {t('addHost.noFleet.next')}
+            </Text>
+          </Alert>
+        )}
+        {showError && <RenderError error={showError} onRetry={() => void submit()} />}
         {shown && <Commands data={shown} token={inline && tokenOk ? token : ''} />}
       </Stack>
     );

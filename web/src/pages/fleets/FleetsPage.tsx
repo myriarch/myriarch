@@ -1,7 +1,18 @@
 // Copyright The Myriarch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Alert, Anchor, Badge, Group, Progress, Table, Tabs, Text, Tooltip } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Progress,
+  Table,
+  Tabs,
+  Text,
+  Tooltip,
+} from '@mantine/core';
 import {
   IconAlertTriangle,
   IconGitBranch,
@@ -13,6 +24,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useExecutors, useFleets, useRolloutPolicies } from '@/api/hooks/fleets';
+import { useSystemInfo } from '@/api/hooks/overview';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
 import { SelectorView } from '@/components/misc';
@@ -30,6 +42,7 @@ function FleetsTab() {
   const { t } = useTranslation();
   const lang = useLang();
   const { data, isPending, error, refetch } = useFleets();
+  const system = useSystemInfo();
   if (isPending)
     return (
       <SectionCard padded={false}>
@@ -43,7 +56,18 @@ function FleetsTab() {
         <EmptyState
           icon={<IconHierarchy2 size={28} />}
           title={t('fleets.empty')}
-          text={t('fleets.emptyHint')}
+          text={
+            system.data?.features.gitops === false
+              ? t('fleets.emptyGitopsOff')
+              : t('fleets.emptyHint')
+          }
+          action={
+            system.data?.features.gitops === false ? (
+              <Button component={Link} to="/gitops" variant="light" size="xs">
+                {t('fleets.connectGit')}
+              </Button>
+            ) : undefined
+          }
         />
       </SectionCard>
     );
