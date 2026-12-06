@@ -21,8 +21,10 @@ Any other YAML file below `config/` makes the whole state invalid. A fleet witho
 
 ## Skeletons
 
-Fleet (assigns agents to a blueprint, an update executor and policies). Without `spec.collector.version` the version is
-not managed; set it to the version that your collectors run, in a merge request without any configuration change:
+Fleet (assigns agents to a blueprint, an update executor and policies). `spec.collector.version` is the version that Git
+manages. Hosts installed from the server (*Add host*) need it, so set it to the version that your collectors run. Add
+`spec.update` (an executor, and `selection`, the frame within which the UI may choose another version) when you manage
+versions, in a merge request without any configuration change:
 
 ```yaml
 apiVersion: myriarch.dev/v1alpha1
@@ -34,12 +36,31 @@ spec:
   selector:
     matchAttributes:
       os.type: linux
+    matchExpressions:
+      - key: site.type
+        operator: In
+        values: [datacenter, office]
   blueprint: linux-host
   parameters:
     gatewayEndpoint: gateway.example.com:4317
+  collector:
+    version: 0.162.0
+  update:
+    executor: updater
+    selection:
+      enabled: true
+      versionRange: ">=0.161.0, <=0.162.0"
+      requireReason: true
   rollout:
     configPolicy: canary-then-all
+    versionPolicy: version-canary-then-all
 ```
+
+A change of `selector`, `priority` or an Inventory entry can move hosts to another fleet: a moved host gets the
+configuration of its new fleet at once, without waves. Count them before the merge request, for example
+`GET /api/v1/agents/facets?attr=site.type=office` (`total`; `fleets` shows where they are now).
+
+RolloutPolicy and Inventory (canary waves, approvals, maintenance windows): [rollout-policies.md](rollout-policies.md).
 
 Blueprint (the collector configuration with parameters; `[[ ... ]]` is the template syntax, and a value that starts with
 `[[` goes in quotes):

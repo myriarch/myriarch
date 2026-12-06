@@ -109,8 +109,10 @@ Some tests and scripts use fixed ports, a shared local cluster or the machine it
   - Keep `docs/reference/gitops-schema.md` complete: every kind, field and option of the GitOps format is documented there,
     and a test fails otherwise.
   - Run `pnpm gen:api` in `web/` after a change of `api/openapi.yaml` (and `make docs-gen`, see above) and commit `web/src/api/schema.d.ts`.
-  - A change of a user-facing command, flag, GitOps field, installer option or documentation URL that the skill in `plugins/myriarch/`
-    names updates the skill in the same pull request.
+  - A user-facing task, page or action that a pull request adds or changes has its place in the agent skill (`plugins/myriarch/`)
+    in the same pull request. A command, flag, setting or chart value needs a line only where a task of the skill uses it, and a
+    change of one that the skill names updates the skill. `go test ./internal/skilldoc/` checks API actions, pages, anchors,
+    labels, request bodies and GitOps blocks.
 - **Documentation rules** are in [docs/development.md](docs/development.md#documentation): front matter, relative `.md` links,
   sections that start at H2.
 - **Security-relevant changes** (authentication, authorization, outbound connections, parsing of untrusted input) need tests for

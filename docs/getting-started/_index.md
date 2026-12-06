@@ -33,8 +33,9 @@ and the [production checklist](../operations/production-checklist.md).
 
 ## With an AI coding agent
 
-The agent skill `myriarch` leads you through a first trial, a GitOps repository, connecting hosts, rollouts and
-troubleshooting, and follows the pages of <https://myriarch.dev>. It is for users of Myriarch, not for contributors. Install it
+The agent skill `myriarch` leads you from a first trial to day-2 operations: a production installation, a GitOps repository,
+hosts, collector version updates, rollouts, finding and inspecting hosts, server upgrades and backups, and troubleshooting. It
+follows the pages of <https://myriarch.dev>. It is for users of Myriarch, not for contributors. Install it
 with npx:
 
 ```bash
@@ -53,6 +54,7 @@ it with `/myriarch:myriarch` (installed as a plugin) or `/myriarch` (installed w
 request matches. To update, run `claude plugin update myriarch@myriarch` (third-party marketplaces do not update by themselves
 by default) or `npx skills update`.
 
-The skill asks before it runs a command that starts or deletes containers, clusters or installers, and it keeps development
-mode on the local machine. `npx skills` is a third-party tool that collects anonymous telemetry unless you set
+The skill asks before every change, such as a command that starts or deletes containers, clusters or installers, a version
+choice, a rollout action, a restart or a token; it never asks for a secret in the chat, and it keeps development mode on the
+local machine. `npx skills` is a third-party tool that collects anonymous telemetry unless you set
 `DISABLE_TELEMETRY=1`.

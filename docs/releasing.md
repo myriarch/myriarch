@@ -420,6 +420,10 @@ read as part of the release as well.
    or change the sentence in the pull request that prepares the release. The gate knows only these two phrases (with or without
    "the", "release", "version" or "of" and Markdown or HTML around the version, but not "v0.2", "v0.2.x" or a range): step 1 still applies. It reports the file and the line; a false alarm is solved by rewording ("before v1.2.3
    ..." for the past), not by an exception list.
+7. **The agent skill covers the release.** Every "Added" and "Changed" bullet of the "Unreleased" section that adds or changes
+   a user-facing task, page or action has its place in `plugins/myriarch/skills/myriarch/` (`SKILL.md` or a guide in
+   `references/`); a new UI page, tab or read call has its place too. `go test ./internal/skilldoc/` passes. A function that the
+   previous minor release lacks is marked "Available from vX.Y.Z"; remove the marks that name an earlier release.
 
 ## After every publication
 

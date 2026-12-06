@@ -788,13 +788,17 @@ list and cannot be set through environment variables; `${VAR}` expansion works i
 
 ### 6.3 Rotation
 
-Rotate without a gap by running two entries side by side:
+An agent is bound to the token of its first registration. Run two entries side by side; the agents are offline from the
+revocation of the old token until they connect with the new one:
 
 1. Add a second entry (`sites-2027-b`) with a new token file and roll out the server configuration.
-2. Switch the agents to the new token (their `MYRIARCH_ENROLLMENT_TOKEN` or token file).
-3. Remove the old entry from the configuration, then revoke the old token in the UI (Settings, Tokens) or with
-   `DELETE /api/v1/enrollment-tokens/{id}`. Agents that stay connected keep their connection; reconnects with the
-   revoked token fail.
+2. Give the hosts the new token (their `MYRIARCH_ENROLLMENT_TOKEN` or token file). While the old token is valid, the server
+   refuses an agent that presents the new one: "the instance uid is bound to another credential".
+3. Remove the old entry from the configuration, then revoke the old token in the UI (*Settings*, tab *Tokens*, section
+   *Enrollment tokens*) or with `DELETE /api/v1/enrollment-tokens/{id}`. Revoking closes the connections of its agents at
+   once (audit `agent.disconnect`). With `opamp.autoRebindOnTokenRotation: true`, an agent that then connects with the new
+   token is moved to it (audit `agent.rebind`); without it, an administrator releases the binding of each agent with
+   `POST /api/v1/agents/{id}/actions/reenroll`.
 
 ### 6.4 Helm chart
 

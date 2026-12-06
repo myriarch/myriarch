@@ -127,7 +127,7 @@ api localhost:8080/api/v1/agents/facets | jq '.configSync'
 ```
 
 Calls that change state need the CSRF token in the header `X-CSRF-Token`. An API token (`Authorization: Bearer myra_...`,
-created under *Settings*, tab *API tokens*) needs no CSRF header, which makes it the right credential for scripts and CI.
+created under *Settings*, tab *Tokens*, section *API tokens*) needs no CSRF header, which makes it the right credential for scripts and CI.
 The `api` function defined above is used again on the task pages.
 
 ## Validate and render with myrctl

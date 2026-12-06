@@ -159,7 +159,7 @@ The status shows `"state": "ok"` and no issues, and the fleet list is `["linux-h
 ## Create an enrollment token
 
 Collectors present an enrollment token when they connect. Create a token named `lab` with the label `environment=lab`,
-either in the UI (*Settings*, tab *Enrollment tokens*, button *Create token*; the secret is shown once) or with the API:
+either in the UI (*Settings*, tab *Tokens*, section *Enrollment tokens*, button *Create token*; the secret is shown once) or with the API:
 
 ```bash
 api -X POST -d '{"name":"lab","labels":{"environment":"lab"}}' localhost:8080/api/v1/enrollment-tokens | jq -r .secret
