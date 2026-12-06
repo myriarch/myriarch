@@ -132,8 +132,11 @@ scenario_first_host() {
   GITOPS_PATH='gitops-template/config'
   export MYRIARCH_HOST MYRIARCH_ADMIN_PASSWORD GITOPS_URL GITOPS_BRANCH GITOPS_PATH
 
-  # What a person does before the first block: a directory, and a name that resolves.
-  ( umask 077; mkdir -p "${FH_DIR}/secrets" "${HE_TLS}" )
+  # What a person does before the first block: a directory, and a name that resolves. The page makes secrets with
+  # the usual umask 022 (mode 0755): the image user 65532 enters it through the bind mount, and the files in it get
+  # owner 65532 and mode 0400 in the secrets block.
+  ( umask 022; mkdir -p "${FH_DIR}/secrets" )
+  ( umask 077; mkdir -p "${HE_TLS}" )
   printf '127.0.0.1 %s\n' "${FH_HOST}" | he_sudo tee -a /etc/hosts > /dev/null || { he_fail "name ${FH_HOST} added to /etc/hosts"; return 1; }
 
   he_section "1. the files, the certificate, the secrets, start and sign-in"

@@ -754,6 +754,11 @@ expect_ok "the blocks use only the variables that the page documents" t_variable
 for v in MYRIARCH_VERSION MYRIARCH_HOST MYRIARCH_ADMIN_PASSWORD GITOPS_URL GITOPS_BRANCH GITOPS_PATH; do
   grep -q "${v}=" "${FHSCRIPT}" && grep -q "\`${v}\`" "${FHPAGE}" && ok "${v} is set by first-host.sh and documented on the page" || fail "${v} is not in both first-host.sh and the page"
 done
+# the image user 65532 enters secrets through the bind mount, so the directory needs the mode that the page gives it
+# (mkdir under the usual umask 022); under umask 077 it would be 0700 and the server could not read its secret files
+grep -qE '^ +\( umask 022; mkdir -p "\$\{FH_DIR\}/secrets" \)$' "${FHSCRIPT}" \
+  && ok "first-host.sh makes the secrets directory under umask 022, as the page does" \
+  || fail "first-host.sh does not make \${FH_DIR}/secrets under umask 022"
 
 
 # ---- registered secret files, and the functions that the scenarios call ---------------------------------------------------------------
