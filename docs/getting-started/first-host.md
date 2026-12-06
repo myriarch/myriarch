@@ -10,7 +10,7 @@ as files. The goal is about 15 minutes. The job `first-host` of the workflow `ho
 on a fresh runner every night and reports the time it took in its summary. The steps that need a person (creating a repository, a token,
 typing a password, clicking in the web UI) are replaced there by the calls that the web UI makes.
 
-Until v0.4.0 is released, the files and the template of this page are not part of a release. To use them now, take them from the `main` branch (use `main` instead of `v${MYRIARCH_VERSION}` in the download URLs, and `myriarch-main` instead of `myriarch-${MYRIARCH_VERSION}` in the template command) and set `MYRIARCH_VERSION=0.3.0` for the image (the files need no new key).
+Until v0.4.0 is released, the files and the template of this page are not part of a release, and the 0.3.0 image has no *CA file on the host (optional)* field in the Add host dialog and no dialog *Connect repository*. To use the page now, take the files from the `main` branch (use `main` instead of `v${MYRIARCH_VERSION}` in the file URLs, `refs/heads/main` instead of `refs/tags/v${MYRIARCH_VERSION}` and `myriarch-main` instead of `myriarch-${MYRIARCH_VERSION}` in the template command) and set `MYRIARCH_VERSION=0.3.0` for the image (the files need no new key). With that image, use a certificate that the host already trusts, or put `secrets/tls-ca.crt` into the trust store of the host before Add host; the GitOps block of this page is written by hand anyway. Otherwise wait for v0.4.0.
 
 To try Myriarch first, without a certificate and a repository, use the [Docker Compose tutorial](docker-compose.md). The server of that
 tutorial is a development server and not a place for a real host.
@@ -79,9 +79,9 @@ umask 077
 openssl rand -hex 24 | tr -d '\n' > secrets/postgres-password
 printf 'postgres://myriarch:%s@postgres:5432/myriarch?sslmode=disable' "$(cat secrets/postgres-password)" > secrets/database-dsn
 printf '%s' "${MYRIARCH_ADMIN_PASSWORD}" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd \
-  "ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION}" auth hash-password > secrets/admin-password-hash \
-  && sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
+  "ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION}" auth hash-password > secrets/admin-password-hash; rc=$?
 unset MYRIARCH_ADMIN_PASSWORD
+[ "${rc}" = 0 ] && sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
 ```
 
 ## Start and sign in
