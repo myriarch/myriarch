@@ -74,6 +74,7 @@ Every state-changing action is audited: *Audit log*, or `GET /api/v1/audit?targe
 
 | Path | Choose it when | Details |
 |---|---|---|
+| First host in 15 minutes | A Linux server with Docker, a Git repository and about 15 minutes (Available from v0.4.0) | https://myriarch.dev/docs/getting-started/first-host/ |
 | Docker Compose (first and recommended) | Only Docker is available | https://myriarch.dev/docs/getting-started/docker-compose/ |
 | kind quickstart | Docker with at least 6 GiB of memory and 4 CPUs for its VM, and Go | https://myriarch.dev/docs/getting-started/kubernetes-kind/ |
 | From source | Go, Node.js and pnpm are available, or the user writes fleets | https://myriarch.dev/docs/getting-started/local-dev/ |

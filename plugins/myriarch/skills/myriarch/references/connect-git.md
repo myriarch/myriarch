@@ -27,6 +27,12 @@ Changing the server configuration and restarting, *Sync now*.
    v0.4.0 only a push to the configured repository and branch syncs; other events are answered as ignored. *Sync now* or
    `POST /api/v1/gitops/actions/sync` syncs at once; it answers 412 while GitOps is off (Available from v0.4.0).
 
+**The dialog (Available from v0.4.0).** *GitOps* has the button *Connect repository* (the Overview card *Get started*, step
+*Connect Git*, has it too). The dialog *Connect a Git repository* takes *Repository URL* (https only, no user name or password),
+*Branch* and *Path (optional)*, and for a host other than github.com or gitlab.com *Type of Git server*. It links the page for
+the token and generates the Helm values (*Kubernetes (Helm)*) or the `gitops` block of `myriarchd.yaml` (*Docker Compose*), and
+the commands that store the token. It sends nothing to the server and has no token field. The user runs the commands.
+
 ## Verify
 
 `GET /api/v1/gitops/status` shows `state: ok`. `GET /api/v1/gitops/syncs` and `GET /api/v1/gitops/objects`. *GitOps*:
