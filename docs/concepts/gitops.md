@@ -94,7 +94,7 @@ fleet are not used for matching; templates can read them as `.fleet.labels`. All
    is rate limited. Only a push event of the configured repository and branch requests a sync. The body is JSON or, as
    GitHub sends it by default, `application/x-www-form-urlencoded` with the JSON in the field `payload`; other content
    types are refused. Other events, repositories and branches are acknowledged without a sync, and pings are
-   acknowledged too. A source of the form `dir:` or `file://` never matches a webhook delivery. Every delivery is audited as `gitops.webhook`. `POST /api/v1/gitops/actions/sync` answers 412
+   acknowledged too. A source of the form `dir:` or `file://` never matches a webhook delivery. Every delivery that passes the rate limit and the body limit is audited as `gitops.webhook`, including one with a wrong secret. `POST /api/v1/gitops/actions/sync` answers 412
    while `gitops.enabled` is `false`.
 2. **Validate the whole revision.** The parser reads all files, checks the schema, references between objects, extends
    chains, parameters, templates, selectors, policies and executors, and renders every fleet for every matching sample
