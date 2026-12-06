@@ -15,6 +15,7 @@ type S = components['schemas'];
 export type Problem = S['Problem'];
 export type Issue = S['Issue'];
 export type IssueSeverity = S['IssueSeverity'];
+export type IssueReason = NonNullable<S['Issue']['reason']>;
 export type SourceRef = S['SourceRef'];
 export type FacetValue = S['FacetValue'];
 export type ActionAccepted = S['ActionAccepted'];

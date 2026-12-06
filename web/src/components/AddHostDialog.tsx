@@ -483,7 +483,7 @@ function AddHostModal({ onClose, freshToken }: { onClose: () => void; freshToken
               })}
             </Text>
             <Text fz="sm" fw={500} mt={4}>
-              {t('addHost.noFleet.next')}
+              {t('errors.next.no_fleet')}
             </Text>
           </Alert>
         )}

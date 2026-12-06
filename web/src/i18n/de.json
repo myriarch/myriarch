@@ -160,10 +160,7 @@
     "notFoundTitle": "Seite nicht gefunden",
     "notFoundHint": "Die angeforderte Seite existiert nicht oder wurde verschoben.",
     "next": {
-      "no_fleet": "Legen Sie im GitOps-Repository eine Fleet an, deren Selektor zum Host passt (zum Beispiel der Standorttyp), oder ändern Sie den Standorttyp des Hosts.",
-      "fleet_ambiguous": "Geben Sie den Fleets, die zum Host passen, unterschiedliche Prioritäten oder schränken Sie ihre Selektoren ein.",
-      "fleet_mismatch": "Lassen Sie die Fleet leer oder nutzen Sie die Fleet, die die Selektoren diesem Host zuweisen.",
-      "rollout_blocking": "Warten Sie, bis das laufende Rollout beendet ist, oder pausieren beziehungsweise brechen Sie es ab, und versuchen Sie es erneut.",
+      "no_fleet": "Legen Sie im GitOps-Repository eine Fleet an, deren Selektor zum Host passt (die Vorlage enthält linux-hosts, windows-hosts und k8s-gateway), ändern Sie den Standorttyp oder wählen Sie die Plattform ab.",
       "unauthorized": "Melden Sie sich erneut an. Bei einem Token prüfen Sie, ob es abgelaufen oder widerrufen ist.",
       "csrf_failed": "Laden Sie die Seite neu und versuchen Sie es erneut."
     }
@@ -573,7 +570,84 @@
     "changed": "Geändert",
     "removed": "Entfernt",
     "allKinds": "Alle Arten",
-    "noObjects": "Keine Objekte"
+    "noObjects": "Keine Objekte",
+    "off": {
+      "title": "GitOps ist auf diesem Server aus",
+      "text": "Git ist die Quelle der Wahrheit für Blueprints, Fleets und Rollout-Richtlinien. Verbinden Sie ein Repository, um GitOps einzuschalten."
+    },
+    "connect": {
+      "action": "Repository verbinden",
+      "title": "Git-Repository verbinden",
+      "intro": "Geben Sie das Repository an. Der Dialog erzeugt die Einstellungen und die Befehle in Ihrem Browser. Er sendet nichts an den Server und speichert nichts.",
+      "url": "Adresse des Repositorys",
+      "urlHint": "Eine https-Adresse ohne Benutzername und Passwort. Das Token steht nie in der Adresse.",
+      "urlError": {
+        "notHttps": "Verwenden Sie eine Adresse mit https://.",
+        "credentials": "Die Adresse darf keinen Benutzernamen und kein Passwort enthalten.",
+        "invalid": "Das ist keine gültige Adresse."
+      },
+      "credentialsCleared": "Die Adresse enthielt einen Benutzernamen oder ein Passwort und wurde aus dem Feld entfernt. Das Token kommt mit dem Befehl unten in ein Secret, nie in die Adresse.",
+      "branch": "Branch",
+      "branchInvalid": "Ein Branch-Name besteht nur aus Buchstaben, Ziffern und . _ - /.",
+      "path": "Pfad (optional)",
+      "pathHint": "Das Verzeichnis des GitOps-Baums. Leer ist die Wurzel des Repositorys.",
+      "pathInvalid": "Ein relatives Verzeichnis ohne .. und ohne führendes /.",
+      "kind": "Art des Git-Servers",
+      "kindHint": "Nur github.com und gitlab.com erkennt der Dialog an der Adresse.",
+      "kindPlaceholder": "Art wählen",
+      "kinds": {
+        "ghes": "GitHub Enterprise Server",
+        "gitlabSelfManaged": "GitLab self-managed",
+        "other": "Anderer Git-Server über HTTPS"
+      },
+      "tokenTitle": "Token erstellen",
+      "tokenPage": "Seite für das Token öffnen",
+      "token": {
+        "github": "Erstellen Sie ein feingranulares Personal Access Token nur für dieses Repository: Berechtigung Contents nur lesend und ein Ablaufdatum.",
+        "ghes": "Erstellen Sie ein feingranulares Personal Access Token nur für dieses Repository: Berechtigung Contents nur lesend und ein Ablaufdatum.",
+        "gitlab": "Erstellen Sie ein Deploy-Token für das Projekt mit dem Scope read_repository und tragen Sie unten dessen Benutzernamen ein.",
+        "gitlabSelfManaged": "Erstellen Sie ein Deploy-Token für das Projekt mit dem Scope read_repository und tragen Sie unten dessen Benutzernamen ein.",
+        "other": "Erstellen Sie auf Ihrem Git-Server ein Token für das Repository, das nur lesen darf."
+      },
+      "username": "Benutzername des Tokens",
+      "usernameHint": {
+        "gitlab": "Der Benutzername des Deploy-Tokens, den GitLab beim Erstellen anzeigt.",
+        "other": "Der Benutzername, den Ihr Git-Server zu einem Token erwartet. Viele Server nehmen jeden Namen."
+      },
+      "usernameInvalid": "Nur Buchstaben, Ziffern und . _ + -.",
+      "hints": {
+        "title": "Für diesen Git-Server",
+        "cidrs": "Ein Server auf einer privaten Adresse braucht seinen Adressbereich in outbound.allowedCidrs.",
+        "ca": "Ein Server, dessen Zertifikat von einer privaten CA stammt, braucht gitops.auth.caFile (oder outbound.caFile) mit der CA als PEM-Datei.",
+        "port": "Bei Kubernetes und einem anderen Port als 443 gehört der Port in networkPolicy.egress.extraPorts."
+      },
+      "target": {
+        "kubernetes": "Kubernetes (Helm)",
+        "compose": "Docker Compose"
+      },
+      "step1": "1. Token ablegen (es wird von der Tastatur gelesen, nicht aus der Befehlszeile)",
+      "stepValues": "2. Diese Werte in Ihre Helm-Values-Datei aufnehmen",
+      "stepBlock": "2. Den Block gitops in myriarchd.yaml durch diesen ersetzen",
+      "kubernetesSecretHint": "Der Befehl ändert das vorhandene Secret und legt nie eines an. Das Secret ist das existingSecret des Charts; es enthält auch database-dsn.",
+      "kubernetesNext": "Führen Sie danach helm upgrade mit der Values-Datei aus. Der Server verbindet sich, sobald die Pods neu gestartet sind.",
+      "composeNext": "Führen Sie danach docker compose up -d aus. Der Server verbindet sich, sobald er neu gestartet ist."
+    },
+    "webhook": {
+      "title": "Webhook",
+      "hint": "Optional: Der Git-Server meldet einen Push sofort, damit der Server nicht auf die nächste Abfrage wartet.",
+      "secretSet": "Ein Webhook-Secret ist gesetzt",
+      "secretMissing": "Es ist kein Webhook-Secret gesetzt, der Webhook ist also aus und der Server antwortet mit 404. Setzen Sie gitops.webhookSecretFile, um ihn einzuschalten. Der Server fragt das Repository in jedem Fall regelmäßig ab."
+    },
+    "next": {
+      "auth_failed": "Der Git-Server hat das Token abgelehnt. Erstellen Sie ein neues Token nur mit Leserecht, schreiben Sie es in die Datei von gitops.auth.tokenFile und prüfen Sie gitops.auth.username. Die Datei wird bei jedem Abruf gelesen, ein Neustart ist nicht nötig.",
+      "access_denied": "Das Token ist gültig, sieht aber unter dieser Adresse kein Repository. Vergleichen Sie gitops.repoUrl mit der Clone-Adresse, geben Sie dem Token Lesezugriff auf das Repository und lassen Sie das Token von einem Besitzer der Organisation freigeben, wenn der Git-Server das verlangt.",
+      "outbound_denied": "Die Outbound-Richtlinie sperrt den Git-Server. Tragen Sie seinen Adressbereich in outbound.allowedCidrs ein.",
+      "unknown_ca": "Das Zertifikat des Git-Servers stammt von einer CA, die dieser Server nicht kennt. Setzen Sie gitops.auth.caFile (oder outbound.caFile) auf eine PEM-Datei mit der CA.",
+      "timeout": "Der Git-Server hat nicht rechtzeitig geantwortet. Prüfen Sie Host und Port von gitops.repoUrl sowie die Egress-Regeln (Firewall, Proxy, NetworkPolicy).",
+      "branch_not_found": "Der Branch existiert im Repository nicht. Setzen Sie gitops.branch auf einen vorhandenen Branch.",
+      "repo_too_large": "Das Repository ist größer als gitops.maxRepoBytes. Entfernen Sie große Dateien aus dem Repository oder erhöhen Sie das Limit.",
+      "path_not_found": "gitops.path ist kein Verzeichnis des Repositorys. Setzen Sie es auf ein vorhandenes Verzeichnis oder legen Sie das Verzeichnis in Git an."
+    }
   },
   "releases": {
     "acknowledge": "Bestätigen",
@@ -1073,7 +1147,7 @@
       "noFleetHint": "Kein Selektor trifft auf diese Attribute zu.",
       "candidates": "Passende Fleets (nach Priorität)",
       "inventoryLabels": "Labels aus dem Inventar",
-      "priorityHint": "Bei mehreren Treffern gewinnt die höchste Priorität; bei Gleichstand der Name."
+      "priorityHint": "Bei mehreren Treffern gewinnt die höchste Priorität. Haben zwei Fleets dieselbe höchste Priorität, bleibt der Host ohne Fleet, bis Sie eine Priorität oder einen Selektor ändern."
     },
     "gitVersion": "Git-Zielversion",
     "emptyGitopsOff": "GitOps ist auf diesem Server aus. Verbinden Sie ein Git-Repository: Die Fleets werden daraus gelesen.",
@@ -1296,7 +1370,7 @@
       "revoke": "Widerrufen",
       "revokeTitle": "Token widerrufen?",
       "revokeApiText": "Das API-Token „{{name}}“ funktioniert danach nicht mehr.",
-      "revokeEnrollmentText": "„{{name}}“ wird widerrufen. Verbundene Agents bleiben verbunden, Neuverbindungen mit diesem Token schlagen fehl.",
+      "revokeEnrollmentText": "„{{name}}“ wird widerrufen. Agents, die sich mit diesem Token verbunden haben, werden sofort getrennt, und Neuverbindungen mit diesem Token schlagen fehl.",
       "apiEmpty": "Keine API-Tokens",
       "enrollmentEmpty": "Keine Enrollment-Tokens",
       "enrollmentEmptyHint": "Erstellen Sie ein Token, um Collectors anzubinden.",
@@ -1470,14 +1544,14 @@
   },
   "addHost": {
     "title": "Host hinzufügen",
-    "intro": "Kopiere je Plattform einen Befehl und führe ihn auf dem Host aus. Der Installer lädt alles von diesem Server und prüft es auf dem Host.",
+    "intro": "Kopieren Sie je Plattform einen Befehl und führen Sie ihn auf dem Host aus. Der Installer lädt alles von diesem Server und prüft es auf dem Host.",
     "platforms": "Plattformen",
     "platformsHint": "Ein Befehl je gewählter Plattform.",
     "siteType": "Standorttyp",
     "siteId": "Standort-ID",
     "siteIdHint": "Fleets wählen Hosts über ihre Standortattribute aus.",
     "fleet": "Fleet (optional)",
-    "fleetHint": "Die Fleet, die du erwartest. Der Server lehnt den Host ab, wenn er ihn einer anderen Fleet zuordnet.",
+    "fleetHint": "Die Fleet, die Sie erwarten. Der Server lehnt den Host ab, wenn er ihn einer anderen Fleet zuordnet.",
     "moreSite": "Weitere Standortattribute",
     "lessSite": "Weniger Standortattribute",
     "siteName": "Standortname",
@@ -1489,7 +1563,7 @@
     "variantInline": "Token im Befehl",
     "variantFile": "Token aus Datei",
     "variantInlineHint": "Am schnellsten für einen Host: Der Befehl schreibt das Token in eine private Datei und löscht sie nach dem Lauf.",
-    "variantFileHint": "Für Produktion, Automatisierung und Hosts, die Eingaben aufzeichnen: Der Befehl enthält das Token nicht, sondern liest es aus einer Datei, die du auf dem Host ablegst.",
+    "variantFileHint": "Für Produktion, Automatisierung und Hosts, die Eingaben aufzeichnen: Der Befehl enthält das Token nicht, sondern liest es aus einer Datei, die Sie auf dem Host ablegen.",
     "tokenFileLinux": "Token-Datei unter Linux",
     "tokenFileWindows": "Token-Datei unter Windows",
     "mtlsNote": "Installation mit mTLS ohne Enrollment-Token wird nicht unterstützt. Ein Server, der Client-Zertifikate verlangt (opamp.requireClientCert), kann keine Install-Befehle liefern.",
@@ -1516,18 +1590,18 @@
       "paste": "Enrollment-Token",
       "pasteHint": "Wird im Browser in die Befehle eingesetzt. Dieser Dialog schickt es nie an den Server.",
       "invalid": "Das sieht nicht wie ein Enrollment-Token aus (myre_ und keine Leerzeichen).",
-      "noPermission": "Deine Rolle darf keine Enrollment-Tokens erzeugen (Recht enrollment:manage). Füge ein Token ein, das dir ein Administrator gegeben hat, oder wähle „Token aus Datei“ und lege das Token in einer Datei auf dem Host ab."
+      "noPermission": "Ihre Rolle darf keine Enrollment-Tokens erzeugen (Recht enrollment:manage). Fügen Sie ein Token ein, das Ihnen ein Administrator gegeben hat, oder wählen Sie „Token aus Datei“ und legen Sie das Token in einer Datei auf dem Host ab."
     },
     "warning": {
       "title": "Der Befehl enthält das Token",
       "text": "Alles, was Eingaben oder Einfügen aufzeichnet, behält das Token:",
       "clipboard": "die Zwischenablage",
-      "history": "die History deiner Shell",
+      "history": "die History Ihrer Shell",
       "psreadline": "die History-Datei von PSReadLine (Windows PowerShell 5.1)",
       "transcription": "die PowerShell-Transkription",
       "scriptblock": "das PowerShell Script Block Logging (Ereignis 4104)",
       "recording": "die Aufzeichnung einer Terminalsitzung",
-      "leaked": "Ein Token, das eines davon festgehalten hat, gilt als offengelegt: widerrufe es. Auf einem Host, der Eingaben aufzeichnet, nimm „Token aus Datei“."
+      "leaked": "Ein Token, das eines davon festgehalten hat, gilt als offengelegt: Widerrufen Sie es. Auf einem Host, der Eingaben aufzeichnet, nehmen Sie „Token aus Datei“."
     },
     "bundleState": {
       "pending": "wartet",
@@ -1538,61 +1612,60 @@
     "state": {
       "disabled": "Die Installation von Hosts vom Server ist auf diesem Server ausgeschaltet (install.enabled).",
       "noBundleTitle": "Dieser Server hat keine Installer-Bundles",
-      "noBundleText": "Er ist ein lokaler Build und kein Release des Projekts. Installiere den Host über den manuellen Weg oder betreibe ein Release von myriarchd."
+      "noBundleText": "Er ist ein lokaler Build und kein Release des Projekts. Installieren Sie den Host über den manuellen Weg oder betreiben Sie ein Release von myriarchd."
     },
     "error": {
       "localBuild": {
         "title": "Dieser Server ist ein lokaler Build",
         "text": "Ein lokaler Build hat kein Installer-Bundle und kann deshalb keine Install-Befehle liefern.",
-        "next": "Nimm den manuellen Weg der Anleitung „Connect a host“ oder betreibe ein Release von myriarchd."
+        "next": "Nehmen Sie den manuellen Weg der Anleitung „Connect a host“ oder betreiben Sie ein Release von myriarchd."
       },
       "serverSettings": {
         "title": "Der Server kann keine Install-Befehle liefern",
         "text": "Der Server hat die Anfrage wegen seiner eigenen Einstellungen abgelehnt. Häufig verlangt er Client-Zertifikate (opamp.requireClientCert; Installation mit mTLS ohne Token wird nicht unterstützt). Es kann auch sein, dass server.publicUrl fehlt, keine https-Adresse ist oder Zugangsdaten, eine Query oder Zeichen enthält, die ein Befehl nicht tragen kann.",
-        "next": "Lies die Meldung des Servers unten, bitte den Betrieb, die Einstellung zu korrigieren, oder nimm den manuellen Weg der Anleitung „Connect a host“."
+        "next": "Lesen Sie die Meldung des Servers unten, bitten Sie den Betrieb, die Einstellung zu korrigieren, oder nehmen Sie den manuellen Weg der Anleitung „Connect a host“."
       },
       "preparing": {
         "title": "Die Installer-Bundles werden vorbereitet",
         "text": "Der Server lädt und prüft gerade die Installer-Bundles seines Releases.",
-        "next": "Warte einen Moment und versuche es erneut."
+        "next": "Warten Sie einen Moment und versuchen Sie es erneut."
       },
       "bundleFailed": {
         "title": "Ein Installer-Bundle ist fehlgeschlagen",
         "text": "Der Server konnte das Bundle nicht vorbereiten. Er versucht es nach einer Minute erneut.",
-        "next": "Versuche es später erneut oder bitte den Betrieb, die Verbindung zu install.bundleSourceBaseUrl zu prüfen."
+        "next": "Versuchen Sie es später erneut oder bitten Sie den Betrieb, die Verbindung zu install.bundleSourceBaseUrl zu prüfen."
       },
       "platformNotSupported": {
         "title": "Eine Plattform wird nicht unterstützt",
         "text": "Dieser Server bietet für eine der gewählten Plattformen keinen Installer an.",
-        "next": "Wähle diese Plattform ab und versuche es erneut."
+        "next": "Wählen Sie diese Plattform ab und versuchen Sie es erneut."
       },
       "variantNotAvailable": {
         "title": "Diese Variante ist nicht verfügbar",
         "text": "Die Variante „lab“ (einfaches http) gibt es nur auf Entwicklungsservern.",
-        "next": "Wähle „Token im Befehl“ oder „Token aus Datei“."
+        "next": "Wählen Sie „Token im Befehl“ oder „Token aus Datei“."
       },
       "disabled": {
         "title": "Die Installation von Hosts vom Server ist ausgeschaltet",
         "text": "Der Server liefert keine Install-Befehle (install.enabled ist false).",
-        "next": "Nimm den manuellen Weg der Anleitung „Connect a host“."
+        "next": "Nehmen Sie den manuellen Weg der Anleitung „Connect a host“."
       },
       "conflict": {
         "title": "Die Anfrage widerspricht dem Zustand des Servers",
-        "text": "Der Zustand des Servers hat sich während deiner Arbeit geändert.",
-        "next": "Schließe den Dialog, öffne ihn neu und wiederhole die Schritte."
+        "text": "Der Zustand des Servers hat sich während Ihrer Arbeit geändert.",
+        "next": "Schließen Sie den Dialog, öffnen Sie ihn neu und wiederholen Sie die Schritte."
       }
     },
     "caFile": "CA-Datei auf dem Host (optional)",
     "caFileHint": "Nur Linux: die PEM-Datei mit der CA dieses Servers, falls der Host dessen Zertifikat noch nicht vertraut. Windows nutzt den Zertifikatspeicher des Rechners.",
     "noFleet": {
       "title": "Für einige Plattformen passt keine Fleet",
-      "text": "Keine Fleet wählt einen Host von {{platforms}} mit dem Standorttyp „{{siteType}}“ aus, deshalb würde der Server einen solchen Host abweisen. Die Prüfung berücksichtigt weder die Labels des Tokens noch den Hostnamen.",
-      "next": "Legen Sie im GitOps-Repository eine Fleet mit passendem Selektor an (die Vorlage enthält linux-hosts, windows-hosts und k8s-gateway), ändern Sie den Standorttyp oder wählen Sie die Plattform ab. Die Befehle darunter werden trotzdem angezeigt."
+      "text": "Keine Fleet wählt einen Host von {{platforms}} mit dem Standorttyp „{{siteType}}“ aus, deshalb würde der Server einen solchen Host abweisen. Die Prüfung berücksichtigt weder die Labels des Tokens noch den Hostnamen. Die Befehle darunter werden trotzdem angezeigt."
     }
   },
   "getStarted": {
     "title": "Erste Schritte",
-    "subtitle": "Vier Schritte von der ersten Anmeldung bis zum ersten verbundenen Host.",
+    "subtitle": "Von der ersten Anmeldung bis zum ersten verbundenen Host.",
     "dismiss": "Ausblenden",
     "done": "Erledigt",
     "open": "Offen",
@@ -1605,7 +1678,7 @@
     "connectGit": {
       "title": "Git verbinden",
       "text": "Git enthält Blueprints, Fleets und Rollout-Richtlinien. Verbinden Sie das Repository, mit dem Sie starten.",
-      "action": "GitOps öffnen"
+      "action": "Repository verbinden"
     },
     "fleet": {
       "title": "Eine Fleet existiert",

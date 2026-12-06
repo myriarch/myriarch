@@ -5,6 +5,7 @@ import { Code, Group, Stack, Table, Text } from '@mantine/core';
 import { IconCircleCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Issue } from '@/api/types';
+import { issueNextKey } from '@/lib/problem';
 import { SeverityBadge } from './StatusBadge';
 import { EmptyState } from './states';
 
@@ -50,6 +51,11 @@ export function IssueList({
                   <Code fz="xs" style={{ width: 'fit-content' }}>
                     {i.code}
                   </Code>
+                  {issueNextKey(i) && (
+                    <Text fz="xs" fw={500} data-testid="issue-next">
+                      {t(issueNextKey(i)!)}
+                    </Text>
+                  )}
                 </Stack>
               </Table.Td>
               <Table.Td>

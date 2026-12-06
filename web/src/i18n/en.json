@@ -160,10 +160,7 @@
     "notFoundTitle": "Page not found",
     "notFoundHint": "The requested page does not exist or has been moved.",
     "next": {
-      "no_fleet": "Add a fleet whose selector matches the host (for example the site type) to the GitOps repository, or change the site type of the host.",
-      "fleet_ambiguous": "Give the fleets that match the host different priorities, or narrow their selectors.",
-      "fleet_mismatch": "Leave the fleet empty, or use the fleet that the selectors assign to this host.",
-      "rollout_blocking": "Wait until the running rollout is over, or pause or cancel it, and try again.",
+      "no_fleet": "Add a fleet whose selector matches the host to the GitOps repository (the template has linux-hosts, windows-hosts and k8s-gateway), change the site type, or deselect the platform.",
       "unauthorized": "Sign in again. For a token, check that it has not expired or been revoked.",
       "csrf_failed": "Reload the page and try again."
     }
@@ -573,7 +570,84 @@
     "changed": "Changed",
     "removed": "Removed",
     "allKinds": "All kinds",
-    "noObjects": "No objects"
+    "noObjects": "No objects",
+    "off": {
+      "title": "GitOps is off on this server",
+      "text": "Git is the source of truth for blueprints, fleets and rollout policies. Connect a repository to turn GitOps on."
+    },
+    "connect": {
+      "action": "Connect repository",
+      "title": "Connect a Git repository",
+      "intro": "Enter the repository. The dialog generates the settings and the commands in your browser. It sends nothing to the server and stores nothing.",
+      "url": "Repository URL",
+      "urlHint": "An https address without a user name or password. The token never goes into the URL.",
+      "urlError": {
+        "notHttps": "Use an https:// address.",
+        "credentials": "The address must not contain a user name or password.",
+        "invalid": "This is not a valid address."
+      },
+      "credentialsCleared": "The address had a user name or password and was removed from the field. The token goes into a Secret with the command below, never into the URL.",
+      "branch": "Branch",
+      "branchInvalid": "A branch name has letters, digits and . _ - / only.",
+      "path": "Path (optional)",
+      "pathHint": "The directory of the GitOps tree. Empty is the root of the repository.",
+      "pathInvalid": "A relative directory without .. and without a leading /.",
+      "kind": "Type of Git server",
+      "kindHint": "Only github.com and gitlab.com are known by their address.",
+      "kindPlaceholder": "Choose the type",
+      "kinds": {
+        "ghes": "GitHub Enterprise Server",
+        "gitlabSelfManaged": "GitLab self-managed",
+        "other": "Other HTTPS Git server"
+      },
+      "tokenTitle": "Create the token",
+      "tokenPage": "Open the page for the token",
+      "token": {
+        "github": "Create a fine-grained personal access token for this repository only: permission Contents read-only, and an expiry date.",
+        "ghes": "Create a fine-grained personal access token for this repository only: permission Contents read-only, and an expiry date.",
+        "gitlab": "Create a deploy token for the project with the scope read_repository, and enter its username below.",
+        "gitlabSelfManaged": "Create a deploy token for the project with the scope read_repository, and enter its username below.",
+        "other": "Create a read-only token for the repository on your Git server."
+      },
+      "username": "Token user name",
+      "usernameHint": {
+        "gitlab": "The user name of the deploy token, shown when you create it.",
+        "other": "The user name that your Git server expects with a token. Many servers accept any name."
+      },
+      "usernameInvalid": "Letters, digits and . _ + - only.",
+      "hints": {
+        "title": "For this Git server",
+        "cidrs": "A server on a private address needs its address range in outbound.allowedCidrs.",
+        "ca": "A server whose certificate comes from a private CA needs gitops.auth.caFile (or outbound.caFile) with the CA as a PEM file.",
+        "port": "With Kubernetes and a port other than 443, add the port to networkPolicy.egress.extraPorts."
+      },
+      "target": {
+        "kubernetes": "Kubernetes (Helm)",
+        "compose": "Docker Compose"
+      },
+      "step1": "1. Store the token (it is read from the keyboard, not from the command line)",
+      "stepValues": "2. Add these values to your Helm values file",
+      "stepBlock": "2. Replace the gitops block of myriarchd.yaml with this",
+      "kubernetesSecretHint": "The command changes the existing Secret and never creates one. The Secret is the existingSecret of the chart; it also holds database-dsn.",
+      "kubernetesNext": "Then run helm upgrade with the values file. The server connects when the pods have restarted.",
+      "composeNext": "Then run docker compose up -d. The server connects when it has restarted."
+    },
+    "webhook": {
+      "title": "Webhook",
+      "hint": "Optional: the Git server tells the server about a push at once, so it does not wait for the next poll.",
+      "secretSet": "A webhook secret is set",
+      "secretMissing": "No webhook secret is set, so the webhook is off and the server answers 404. Set gitops.webhookSecretFile to turn it on. The server polls the repository in any case."
+    },
+    "next": {
+      "auth_failed": "The Git server rejected the token. Create a new read-only token, write it into the file of gitops.auth.tokenFile and check gitops.auth.username. The file is read on every fetch, so no restart is needed.",
+      "access_denied": "The token is valid but does not see a repository at this address. Compare gitops.repoUrl with the clone URL, give the token read access to the repository, and have an organization owner approve the token if the Git server asks for it.",
+      "outbound_denied": "The outbound policy blocks the Git server. Add its address range to outbound.allowedCidrs.",
+      "unknown_ca": "The certificate of the Git server comes from a CA that this server does not know. Set gitops.auth.caFile (or outbound.caFile) to a PEM file with the CA.",
+      "timeout": "The Git server did not answer in time. Check the host and the port of gitops.repoUrl and the egress rules (firewall, proxy, NetworkPolicy).",
+      "branch_not_found": "The branch does not exist in the repository. Set gitops.branch to an existing branch.",
+      "repo_too_large": "The repository is larger than gitops.maxRepoBytes. Remove large files from the repository or raise the limit.",
+      "path_not_found": "gitops.path is not a directory of the repository. Set it to an existing directory, or add the directory in Git."
+    }
   },
   "releases": {
     "acknowledge": "Acknowledge",
@@ -1073,7 +1147,7 @@
       "noFleetHint": "No selector matches these attributes.",
       "candidates": "Matching fleets (by priority)",
       "inventoryLabels": "Labels from inventory",
-      "priorityHint": "With several matches the highest priority wins; ties are broken by name."
+      "priorityHint": "With several matches the highest priority wins. If two fleets tie on the highest priority, the host stays unassigned until you change a priority or a selector."
     },
     "gitVersion": "Git target version",
     "emptyGitopsOff": "GitOps is off on this server. Connect a Git repository: the fleets are read from it.",
@@ -1296,7 +1370,7 @@
       "revoke": "Revoke",
       "revokeTitle": "Revoke token?",
       "revokeApiText": "The API token “{{name}}” stops working afterwards.",
-      "revokeEnrollmentText": "“{{name}}” is revoked. Connected agents stay connected, reconnects with this token fail.",
+      "revokeEnrollmentText": "“{{name}}” is revoked. Agents that connected with this token are disconnected at once, and reconnects with it fail.",
       "apiEmpty": "No API tokens",
       "enrollmentEmpty": "No enrollment tokens",
       "enrollmentEmptyHint": "Create a token to onboard collectors.",
@@ -1586,13 +1660,12 @@
     "caFileHint": "Linux only: the PEM file with the CA of this server, for a server whose certificate the host does not trust yet. Windows uses the certificate store of the machine.",
     "noFleet": {
       "title": "No fleet matches some of the platforms",
-      "text": "No fleet selects a host of {{platforms}} with the site type “{{siteType}}”, so the server would refuse such a host. The check does not cover the labels of the token or the host name.",
-      "next": "Add a fleet with a matching selector to the GitOps repository (the template has linux-hosts, windows-hosts and k8s-gateway), change the site type, or deselect the platform. The commands below are shown anyway."
+      "text": "No fleet selects a host of {{platforms}} with the site type “{{siteType}}”, so the server would refuse such a host. The check does not cover the labels of the token or the host name. The commands below are shown anyway."
     }
   },
   "getStarted": {
     "title": "Get started",
-    "subtitle": "Four steps from the first sign-in to the first connected host.",
+    "subtitle": "From the first sign-in to the first connected host.",
     "dismiss": "Dismiss",
     "done": "Done",
     "open": "Open",
@@ -1605,7 +1678,7 @@
     "connectGit": {
       "title": "Connect Git",
       "text": "Git holds blueprints, fleets and rollout policies. Connect the repository that you start from.",
-      "action": "Open GitOps"
+      "action": "Connect repository"
     },
     "fleet": {
       "title": "A fleet exists",

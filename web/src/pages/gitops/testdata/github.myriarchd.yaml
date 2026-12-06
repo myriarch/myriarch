@@ -1,0 +1,8 @@
+gitops:
+  enabled: true
+  repoUrl: https://github.com/example/gitops.git
+  branch: main
+  cloneDir: /var/lib/myriarchd/gitops
+  auth:
+    username: oauth2
+    tokenFile: /etc/myriarchd/secrets/git-token

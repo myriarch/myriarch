@@ -40,10 +40,22 @@ describe('Get started card', () => {
     }
     // The session did not come from the one-time token.
     expect(screen.queryByTestId('get-started-keepAccess')).toBeNull();
-    const git = await step('connectGit');
-    expect(within(git).getByRole('link', { name: 'Open GitOps' }).getAttribute('href')).toBe(
-      '/gitops',
+  });
+
+  it('announces the state of a step', async () => {
+    emptyServer();
+    renderApp({ route: '/' });
+    expect(within(await step('fleet')).getByRole('img', { name: 'Open' })).toBeTruthy();
+  });
+
+  it('opens the Connect repository dialog from the first step', async () => {
+    emptyServer();
+    renderApp({ route: '/' });
+    const user = userEvent.setup();
+    await user.click(
+      within(await step('connectGit')).getByRole('button', { name: 'Connect repository' }),
     );
+    expect(await screen.findByRole('dialog', { name: 'Connect a Git repository' })).toBeTruthy();
   });
 
   it('marks the steps that are done', async () => {

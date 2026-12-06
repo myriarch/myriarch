@@ -5,17 +5,17 @@ import { Anchor, Button, Code, Group, List, Stack, Text, ThemeIcon } from '@mant
 import { IconCheck, IconCircle } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { useFleets } from '@/api/hooks/fleets';
 import type { OverviewStats } from '@/api/types';
 import { useAuth } from '@/auth/useAuth';
 import { AddHostDialog } from '@/components/AddHostDialog';
 import { SectionCard } from '@/components/SectionCard';
+import { ConnectRepositoryDialog } from '@/pages/gitops/ConnectRepositoryDialog';
 import { SERVER_BINARY, STORAGE_KEY_PREFIX, WEBSITE } from '@/brand';
 import { readStorage, writeStorage } from '@/lib/storage';
 
 const DISMISSED_KEY = STORAGE_KEY_PREFIX + 'getStarted.dismissed';
-const TEMPLATE_URL = `${WEBSITE}/docs/tasks/validate-a-gitops-repository/`;
+const TEMPLATE_URL = `${WEBSITE}/docs/tasks/manage-many-collectors/`;
 const AUTH_GUIDE_URL = `${WEBSITE}/docs/operations/authentication/`;
 
 interface Step {
@@ -36,6 +36,7 @@ export function GetStarted({ stats }: { stats: OverviewStats }) {
   const fleets = useFleets();
   const [dismissed, setDismissed] = useState(() => readStorage(DISMISSED_KEY) === '1');
   const [addHostOpen, setAddHostOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
 
   if (dismissed || me?.role !== 'admin' || !fleets.data) return null;
 
@@ -86,7 +87,7 @@ export function GetStarted({ stats }: { stats: OverviewStats }) {
         </Text>
       ),
       action: (
-        <Button component={Link} to="/gitops" size="xs" variant="light">
+        <Button size="xs" variant="light" onClick={() => setConnectOpen(true)}>
           {t('getStarted.connectGit.action')}
         </Button>
       ),
@@ -155,6 +156,7 @@ export function GetStarted({ stats }: { stats: OverviewStats }) {
               radius="xl"
               variant="light"
               color={s.done ? 'teal' : 'gray'}
+              role="img"
               aria-label={s.done ? t('getStarted.done') : t('getStarted.open')}
             >
               {s.done ? <IconCheck size={14} /> : <IconCircle size={14} />}
@@ -169,6 +171,7 @@ export function GetStarted({ stats }: { stats: OverviewStats }) {
           </Group>
         ))}
       </Stack>
+      <ConnectRepositoryDialog opened={connectOpen} onClose={() => setConnectOpen(false)} />
       <AddHostDialog opened={addHostOpen} onClose={() => setAddHostOpen(false)} />
     </SectionCard>
   );
