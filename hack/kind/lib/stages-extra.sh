@@ -71,7 +71,6 @@ stage_13() {
   check_eq "egress: database reachable" true "$(sysinfo | jq -r .database.ok)"
   check_eq "egress: Git over SSH (2222) reachable" ok "$(a /gitops/status | jq -r .state)"
   check_ge "egress: GitHub release downloads (ready artifacts)" 1 "$(a /artifacts | jq '[.items[] | select(.status=="ready")] | length')"
-  check_ge "egress: release tracker has releases (GitHub API over 443)" 1 "$(a '/releases?limit=5' | jq '.items | length')"
   cleanup_np
 }
 

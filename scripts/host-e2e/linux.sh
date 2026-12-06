@@ -429,6 +429,9 @@ scenario_one_command() {
 # The host of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env) against the server of this commit, then the
 # command run again with the bundle of this commit (or of HOST_E2E_RELEASE_TAG). Only the host side is upgraded: myriarchd is not a
 # host service, and the kind probe covers the upgrade of the server.
+# The digest of a file that holds a secret is compared and never printed: the evidence is the word unchanged or changed.
+he_file_digest() { he_sudo sha256sum "$1" | awk '{print $1}'; }
+he_digest_state() { if [ "$1" = "$2" ]; then printf 'unchanged'; else printf 'changed'; fi; }
 he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | join(",")'; }
 
 scenario_upgrade() {
@@ -497,8 +500,8 @@ scenario_upgrade() {
   ids_before="$(he_agent_ids)"
   he_check_eq "two agents: the collector and the updater" 2 "$(printf '%s' "${ids_before}" | tr ',' '\n' | grep -c .)"
   upd_sha_before="$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
-  env_before="$(he_sudo sha256sum /etc/myriarch/myriarch.env | awk '{print $1}')"
-  tok_before="$(he_sudo sha256sum /etc/myriarch/enrollment-token | awk '{print $1}')"
+  env_before="$(he_file_digest /etc/myriarch/myriarch.env)"
+  tok_before="$(he_file_digest /etc/myriarch/enrollment-token)"
 
   # ---- 4. the bundle of this commit, the same command again
   he_section "4. the bundle of this commit${HE_RELEASE_TAG:+ (the release ${HE_RELEASE_TAG})} replaces the old one, and the command runs again"
@@ -550,8 +553,8 @@ scenario_upgrade() {
   yaml="$(he_sudo cat /etc/myriarch/updater.yaml)"
   he_check_contains "updater.yaml is the template of the new bundle again (the waits of the operator are gone)" "healthTimeout: 120s" "${yaml}"
   he_check_not_contains "... without the shortened waits" "healthTimeout: 40s" "${yaml}"
-  he_check_eq "myriarch.env is unchanged" "${env_before}" "$(he_sudo sha256sum /etc/myriarch/myriarch.env | awk '{print $1}')"
-  he_check_eq "the enrollment token file is unchanged" "${tok_before}" "$(he_sudo sha256sum /etc/myriarch/enrollment-token | awk '{print $1}')"
+  he_check_eq "myriarch.env is unchanged" unchanged "$(he_digest_state "${env_before}" "$(he_file_digest /etc/myriarch/myriarch.env)")"
+  he_check_eq "the enrollment token file is unchanged" unchanged "$(he_digest_state "${tok_before}" "$(he_file_digest /etc/myriarch/enrollment-token)")"
 
   # ---- 6. a version update through the new updater
   if he_tune_installed_updater; then he_pass "waits of the installed updater shortened again"; else he_fail "waits of the installed updater shortened again"; return 1; fi

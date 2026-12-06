@@ -321,7 +321,7 @@ func TestGitOpsPRLateCloseResultIsApplied(t *testing.T) {
 				}
 			}
 			return true
-		}, 5*time.Second, 20*time.Millisecond)
+		}, 30*time.Second, 20*time.Millisecond) // the close is slow by design (300 ms); the bound only caps a hung run on a loaded machine
 		assert.Equal(t, "closed", p.d.Requests()[0].State)
 	})
 }

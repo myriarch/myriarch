@@ -28,6 +28,10 @@ unset GITHUB_STEP_SUMMARY
 REL="${ROOT}/ci/release"
 SCRIPT_AH="${REL}/push-artifacthub.sh"
 WORKFLOW="${ROOT}/.github/workflows/artifacthub.yml"
+# the pinned references of the workflow (commit and release), read from it so that a Dependabot bump does not break the cases below
+pinned() { grep -oE "actions/$1@[0-9a-f]{40} # v[0-9][^[:space:]]*" "${WORKFLOW}" | sort -u | head -n 1; }
+DL_REF="$(pinned download-artifact)"; GO_REF="$(pinned setup-go)"
+[ -n "${DL_REF}" ] && [ -n "${GO_REF}" ] || { echo "test setup: no pinned download-artifact or setup-go in ${WORKFLOW}" >&2; exit 1; }
 W="${TEST_TMP}"
 ID=123e4567-e89b-42d3-a456-426614174000
 CHART=ghcr.io/myriarch/charts/myriarch
@@ -324,16 +328,14 @@ check([tx(n) for n in ls(mp(jobs.get("publish")).get("needs"))] == ["tools"], "p
 check(tx(mp(jobs.get("publish")).get("environment")) == "release", "publish: the environment is release")
 check("environment" not in mp(jobs.get("tools")) and "packages" not in {k for k in mp(mp(jobs.get("tools")).get("permissions"))}, "tools: no environment and no packages scope")
 
-PINS = {
-    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
-    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
-}
+# The allowed actions are a design constant; the commit of each comes from the workflow, so that a Dependabot bump does not break this test.
+ALLOWED = {"actions/checkout", "actions/setup-go", "actions/upload-artifact", "actions/download-artifact"}
 for jid, job_node in jobs.items():
     for s in [mp(x) for x in ls(mp(job_node).get("steps"))]:
         name = tx(s.get("name")) or "?"
         u = tx(s.get("uses"))
         if u:
-            check(u in PINS, "job %s, step '%s': %s is not one of the pinned actions" % (jid, name, u))
+            check(u.split("@")[0] in ALLOWED and re.fullmatch(r"[a-z-]+/[a-z-]+@[0-9a-f]{40}", u), "job %s, step '%s': %s is not one of the pinned actions" % (jid, name, u))
             if u.startswith("actions/checkout@"):
                 check(tx(mp(s.get("with")).get("persist-credentials")) == "false", "job %s, step '%s': checkout without persist-credentials: false" % (jid, name))
             if jid == "publish":
@@ -400,7 +402,7 @@ mut "a pull_request_target trigger is refused (R4)" "R4" 'on:
   workflow_dispatch:' 'on:
   pull_request_target:
   workflow_dispatch:'
-mut "an unpinned action is refused (R1)" "R1" 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2' 'actions/download-artifact@v8'
+mut "an unpinned action is refused (R1)" "R1" "${DL_REF}" 'actions/download-artifact@v8'
 mut "a job without a timeout is refused (R6)" "R6" '    timeout-minutes: 10
 ' ''
 mut "a write scope that is not listed is refused (R3)" "R3" '      packages: write # write' '      packages: write # write
@@ -443,12 +445,12 @@ mutwf "id-token is refused" "id-token" '      packages: write # write the tag' '
       packages: write # write the tag'
 mutwf "a cancelling concurrency is refused" "never cancel" 'cancel-in-progress: false' 'cancel-in-progress: true'
 mutwf "Go in the privileged job is refused" "no Go or Node setup" '      - name: Download signing-tools
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: '"${DL_REF}"'
         with:
           artifact-ids: ${{ needs.tools.outputs.artifact-id }}' '      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: '"${GO_REF}"'
       - name: Download signing-tools
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: '"${DL_REF}"'
         with:
           artifact-ids: ${{ needs.tools.outputs.artifact-id }}'
 mutwf "the input in a with: is refused" "outside env" 'cache: false' 'cache: false

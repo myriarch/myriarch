@@ -106,11 +106,18 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
-      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
-      # The harness starts myriarchd as the runner user, so it uses this
-      # user cache directory.
-      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. The harness starts
+      # myriarchd as the runner user, so it uses this user cache directory. The X64 leg only restores the entry that db-matrix writes
+      # on main (same path and key). Nothing else writes the ARM64 entry, so the ARM64 leg saves it on main.
+      - name: Restore the embedded PostgreSQL binaries
+        if: runner.arch == 'X64' || github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
       - name: Cache the embedded PostgreSQL binaries
+        if: runner.arch == 'ARM64' && github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
@@ -197,11 +204,18 @@ jobs:
           persist-credentials: false
       - name: Set up the toolchain
         uses: ./.github/actions/setup
-      # The embedded PostgreSQL binaries come from Maven Central; a throttled answer fails the job ("no version found matching").
-      # The harness starts myriarchd as the runner user (%LocalAppData%).
-      # The entry is keyed like the one of db-matrix and shared with it (same path), so the entries written on main serve this job.
+      # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. The harness starts
+      # myriarchd as the runner user (%LocalAppData%). No other job uses this entry (Windows path and key); this job saves it on main.
       - name: Cache the embedded PostgreSQL binaries
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/AppData/Local/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore the embedded PostgreSQL binaries
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/AppData/Local/myriarch/embedded-postgres
           key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}

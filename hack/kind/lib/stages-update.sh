@@ -105,7 +105,7 @@ stage_9() {
   check_eq "rollout paused after the failed target (onFailure pause)" paused "$(a "/rollouts/${r1}" | jq -r .status)"
   if [ "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.162.0" and .os=="linux" and .status=="ready")] | length')" -ge 1 ]; then
     pass "the 0.162.0 artifact is ready (GitHub download, SHA-256 and Sigstore verified by myriarchd)" "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.162.0" and .os=="linux") | "\(.arch)/\(.status)"] | join(",")')"
-  else fail "the 0.162.0 artifact is ready" "$(a "/artifacts" | jq -c '[.items[] | {version, os, arch, status}]' | head -c 300)"; fi
+  else fail "the 0.162.0 artifact is ready" "$(a "/artifacts" | jq -c '[.items[] | {version, os, arch, status, error}]' | head -c 600)"; fi
   wait_until 60 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.161.0 ]" 2
   # The engine keeps following the updater after it failed the target. It derives the final phase on its next tick after
   # the updater's last report (docs/design/version-selection.md, Target progress > Derivation); that tick runs about

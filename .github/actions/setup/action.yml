@@ -5,7 +5,8 @@
 # pinned tools of ci/install-tools.sh. Used by every job of .github/workflows (ADR-0032).
 #
 # Policy (checked by ci/check-workflows.py): only GitHub-owned actions, each pinned to a commit SHA. Caches are written by
-# actions/cache only; a cache that a pull request writes is scoped to that pull request and never restored on main.
+# actions/cache only, and only by runs on main: every other run restores the entries of main with actions/cache/restore and
+# saves nothing, so a pull request cannot evict them.
 name: Set up the toolchain
 description: Go, optionally Node.js with pnpm, and the pinned CI tools
 
@@ -50,7 +51,19 @@ runs:
         echo "build=$(go env GOCACHE)" >> "${GITHUB_OUTPUT}"
 
     - name: Cache the Go modules and the build cache
+      if: github.ref == 'refs/heads/main'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ steps.gocache.outputs.mod }}
+          ${{ steps.gocache.outputs.build }}
+        key: go-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolset.outputs.hash }}-${{ hashFiles('go.mod', 'go.sum', 'ci/tools/*/go.sum', 'website/go.sum') }}
+        restore-keys: |
+          go-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Cache the Go modules and the build cache (restore only)
+      if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ${{ steps.gocache.outputs.mod }}
@@ -75,7 +88,7 @@ runs:
         echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-store" >> "${GITHUB_ENV}"
 
     - name: Cache the pnpm store
-      if: inputs.node == 'true'
+      if: inputs.node == 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/pnpm-store
@@ -83,8 +96,33 @@ runs:
         restore-keys: |
           pnpm-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
+    - name: Cache the pnpm store (restore only)
+      if: inputs.node == 'true' && github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/pnpm-store
+        key: pnpm-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('web/pnpm-lock.yaml', 'website/pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+
     - name: Cache the CI tools
+      if: github.ref == 'refs/heads/main'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .cache/bin
+          .cache/pwsh
+          .cache/reuse
+          .cache/dart-sass
+          .cache/hugo
+          .cache/kubeconform
+        key: tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolset.outputs.hash }}-${{ hashFiles('ci/versions.env', 'ci/install-tools.sh', 'ci/tools/**/go.mod', 'ci/tools/**/go.sum', 'ci/tools/reuse/*.txt') }}
+        restore-keys: |
+          tools-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Cache the CI tools (restore only)
+      if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           .cache/bin

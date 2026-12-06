@@ -67,6 +67,17 @@ if text.count(old) != count:
 open(path, "w").write(text.replace(old, new))
 ' "$1" "$2" "$3" "${4:-1}"
 }
+edit_upgrade() { # file old new: replaces the text once, in the job upgrade (the last job) only
+  python3 -I -c '
+import sys
+path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(path).read()
+head, sep, tail = text.partition("\n  upgrade:\n")
+if not sep or tail.count(old) != 1:
+    sys.exit("edit_upgrade: %r not found exactly once in the job upgrade of %s" % (old, path))
+open(path, "w").write(head + sep + tail.replace(old, new))
+' "$1" "$2" "$3"
+}
 removed_line() { # file text [count]: removes the lines that contain the text, exactly count of them (default 1)
   python3 -I -c '
 import sys
@@ -229,7 +240,7 @@ bites "e2e-kind: an extra path to the kubeconfig after the exclusions is found" 
 fresh_tree; edit "${KIND}" '            .cache/kind/results.txt
 ' '' 4
 bites "e2e-kind: an allow-list that lacks the result list is found" 'does not match \.cache/kind/results\.txt'
-fresh_tree; edit "${KIND}" 'if: failure()' 'if: always()' 5
+fresh_tree; edit "${KIND}" 'if: failure()' 'if: always()' 6
 bites "e2e-kind: an upload for every run is found" 'must run only for a failed job'
 fresh_tree; edit "${KIND}" 'image-var: KIND_NODE_IMAGE' 'image-var: KIND_NODE_IMAGE_OLDEST' 3
 bites "e2e-kind: a matrix entry whose pin does not exist is found" 'is no pin of hack/kind/versions\.env'
@@ -274,7 +285,7 @@ bites "e2e-kind: a charts job that does not run the test is found" 'the charts j
 fresh_tree; removed_line "${KIND}" "      - 'ci/kind-chart-test.sh'"
 bites "e2e-kind: a path filter without the chart test is found" 'path filter of pull requests lacks `ci/kind-chart-test.sh`'
 # the quickstart job: one timeout of its own for the step that runs the script of the page, and the demo policies in the path filter
-fresh_tree; removed_line "${KIND}" 'timeout-minutes: 45' 2
+fresh_tree; removed_line "${KIND}" 'timeout-minutes: 45'
 bites "e2e-kind: a quickstart step without a timeout of its own is found" 'e2e-kind.yml: the step `Run the Quickstart from the start to the end` needs a timeout-minutes of its own'
 fresh_tree; edit "${KIND}" 'make kind-quickstart-all' 'make kind-quickstart'
 bites "e2e-kind: a quickstart job that does not run the script of the page is found" 'the quickstart job runs make kind-quickstart-all'
@@ -283,7 +294,7 @@ bites "e2e-kind: a path filter without the demo policies of the Quickstart is fo
 # the upgrade job: it runs the script with a timeout of its own, and its allow-list holds no secret and no saved API answer
 fresh_tree; edit "${KIND}" 'hack/kind/upgrade.sh --fresh' 'hack/kind/up.sh'
 bites "e2e-kind: an upgrade job that does not run the upgrade test is found" 'the upgrade job runs hack/kind/upgrade\.sh'
-fresh_tree; edit "${KIND}" '        timeout-minutes: 45
+fresh_tree; edit "${KIND}" '        timeout-minutes: 20
         run: |
           KIND_NODE_IMAGE="$(sed -n "s/^KIND_NODE_IMAGE=//p" hack/kind/versions.env)"
           test -n "${KIND_NODE_IMAGE}" || { echo "hack/kind/versions.env has no pin KIND_NODE_IMAGE" >&2; exit 1; }
@@ -298,11 +309,37 @@ fresh_tree; edit "${KIND}" '            .cache/kind/upgrade.log
 ' '            .cache/kind/upgrade.log
             .cache/kind/upgrade/**
 '
-bites "e2e-kind: the saved API answers in the upload of the upgrade job are found" 'matches \.cache/kind/upgrade/before/agents\.json'
+bites "e2e-kind: the saved API answers in the upload of the upgrade job are found" 'matches \.cache/kind/upgrade/before/fleets\.json'
 fresh_tree; edit "${KIND}" '            .cache/kind/upgrade.log
 ' ''
 bites "e2e-kind: an upgrade allow-list that lacks upgrade.log is found" 'does not match \.cache/kind/upgrade\.log'
+# the same exclusions, taken away from the upload of the job upgrade alone
+fresh_tree; edit_upgrade "${KIND}" '            !.cache/kind/**/secrets/**
+' ''
+bites "e2e-kind: without the exclusion of secrets/ in the upgrade upload alone a secrets directory is found" 'matches \.cache/kind/diag/20261015T010101/secrets/x'
+fresh_tree; edit_upgrade "${KIND}" '            !.cache/kind/**/kubeconfig*
+' ''
+bites "e2e-kind: without the exclusion of kubeconfig in the upgrade upload alone a kubeconfig is found" 'matches \.cache/kind/diag/20261015T010101/kubeconfig'
+fresh_tree; edit_upgrade "${KIND}" '            !.cache/kind/**/cookies*
+' ''
+bites "e2e-kind: without the exclusion of cookie jars in the upgrade upload alone a jar is found" 'matches \.cache/kind/diag/20261015T010101/cookies-main'
+fresh_tree; edit_upgrade "${KIND}" '            !.cache/kind/**/*.pem
+' '            !.cache/kind/**/*.pem
+            .cache/kind/secrets/bootstrap.token
+'
+bites "e2e-kind: a secret path after the exclusions of the upgrade upload alone is found" 'matches \.cache/kind/secrets/bootstrap\.token'
+fresh_tree; edit_upgrade "${KIND}" '            .cache/kind/durations.txt
+' ''
+bites "e2e-kind: an upgrade allow-list that lacks the durations is found" 'does not match \.cache/kind/durations\.txt'
+# every job that runs a test has exactly one upload
+fresh_tree; edit_upgrade "${KIND}" '      - name: Upload the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@' '      - name: Upload nothing
+        uses: actions/something@'
+bites "e2e-kind: a job without an upload step is found" 'the job `upgrade` needs exactly one upload step'
 # the path filter of pull requests: a file that only the probe depends on must start it
+fresh_tree; removed_line "${KIND}" "      - 'internal/store/migrations/**'"
+bites "e2e-kind: a path filter without the database migrations is found" 'path filter of pull requests lacks `internal/store/migrations/\*\*`'
 fresh_tree; removed_line "${KIND}" "      - 'ci/versions.env'"
 bites "e2e-kind: a path filter without the pins of ci/versions.env is found" 'path filter of pull requests lacks `ci/versions.env`'
 fresh_tree; removed_line "${KIND}" "      - 'scripts/lib/image-common.sh'"
