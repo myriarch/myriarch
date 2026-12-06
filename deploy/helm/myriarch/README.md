@@ -25,7 +25,7 @@ kubectl -n myriarch create secret generic myriarch-secrets \
   --from-literal=database-dsn='postgres://myriarch:<password>@db.example.com:5432/myriarch?sslmode=verify-full'
 # from a checkout of the repository, or, from v0.2.0, from the signed OCI chart (verify it first, see "Signed OCI chart" below):
 helm install myriarch deploy/helm/myriarch -n myriarch --set config.server.publicUrl=https://fleet.example.com
-helm install myriarch oci://ghcr.io/myriarch/charts/myriarch --version 0.3.0 -n myriarch --set config.server.publicUrl=https://fleet.example.com
+helm install myriarch oci://ghcr.io/myriarch/charts/myriarch --version 0.4.0-rc.1 -n myriarch --set config.server.publicUrl=https://fleet.example.com
 ```
 
 The documented release name and namespace are both `myriarch`, so the Service, Deployment, ConfigMap and ServiceAccount
@@ -670,7 +670,7 @@ the `ruleSelector` of the Prometheus resource uses (`release: kube-prometheus-st
 
 The rules select the series of the server by `job` and `namespace`. The `job` label is the name of the Service, because the
 ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets no `jobLabel`; with another scrape configuration adapt the selectors. A cluster that applies rules with `kubectl` renders them with
-`helm template --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
+`helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
 metrics: [Metrics](../../../docs/reference/metrics.md).
 
 ## Production profile

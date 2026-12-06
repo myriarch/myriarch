@@ -25,8 +25,8 @@ These pages run the server in a laboratory setup or on a development machine. No
 | Page | What you get |
 |---|---|
 | [Kubernetes on kind](kubernetes-kind.md) | A kind cluster with the server chart and the collector chart (a gateway and a node agent), the sign-in to the UI, a first configuration rollout and a first version rollout, in about ten minutes (measured in CI). |
-| [Your first fleet and rollout](first-fleet-and-rollout.md) | A guided first session from source: write a fleet and a rollout policy, enroll ten simulated collectors with an enrollment token and roll out a change in two waves with an approval. |
 | [Local development](local-dev.md) | From the source code to a running server with a sample fleet: build, start, sign in, change the GitOps repository, call the REST API, validate and render configuration with `myrctl`. |
+| [Your first fleet and rollout](first-fleet-and-rollout.md) | A guided first session from source: write a fleet and a rollout policy, enroll ten simulated collectors with an enrollment token and roll out a change in two waves with an approval. |
 | [Simulate a fleet](../tasks/simulate-a-fleet.md) | Thousands of simulated supervisors and updaters with `myriarch-sim`. |
 | [Connect a real supervisor](../tasks/connect-a-real-supervisor.md) | The upstream OpAMP Supervisor and `otelcol-contrib` on your machine. |
 | [Run two replicas locally](../tasks/run-two-replicas-locally.md) | Leader election and failover with two `myriarchd` replicas. |

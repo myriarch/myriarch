@@ -1,10 +1,10 @@
 ---
 title: "Support levels and tested platforms"
 weight: 27
-description: "The support level of every component in v0.3.0 and the platforms of the automated tests: Linux and Windows hosts, and two Kubernetes versions on kind."
+description: "The support level of every component in v0.4.0 and the platforms of the automated tests: hosts, Docker Compose on one host and kind."
 ---
 
-This page says what the project supports in v0.3.0 and on which platforms its automated tests run. A platform that is not
+This page says what the project supports in v0.4.0 and on which platforms its automated tests run. A platform that is not
 listed may work; the project has not tested it.
 
 ## Support levels
@@ -28,7 +28,7 @@ Myriarch as a whole is **alpha**. The level of a single component can be higher.
 - **Experimental:** limited testing; it can change incompatibly or be removed.
 
 The levels of v0.1.0 were: container mode and Linux hosts beta, Windows hosts and the Helm chart experimental
-([ADR-0021](../adr/0021-publication-gates-and-v0-1-0-scope.md)). v0.2.0 raises the server chart to beta, and v0.3.0 adds the `gitops-pr` executor as experimental.
+([ADR-0021](../adr/0021-publication-gates-and-v0-1-0-scope.md)). v0.2.0 raises the server chart to beta, and v0.3.0 adds the `gitops-pr` executor as experimental, and v0.4.0 adds Docker Compose (production) as beta.
 
 ## Tested platforms
 
@@ -52,7 +52,7 @@ explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1 and v0.3.0 are not Authe
 
 | Setup | Test | Level |
 |---|---|---|
-| Docker Compose (production) on Ubuntu 24.04, amd64 | The job `first-host` of `host-e2e.yml` runs the commands of [First host in 15 minutes](../getting-started/first-host.md) unchanged: the setup of a release, the GitOps template, and one host in its fleet. It runs nightly and for every candidate. | Beta |
+| Docker Compose (production) on Ubuntu 24.04, amd64 | The job `first-host` of `host-e2e.yml` runs the commands of [First host in 15 minutes](../getting-started/first-host.md) unchanged: the setup of a release, the GitOps template, and one host in its fleet. It runs nightly against the newest final release (it skips a release that is older than v0.4.0) and for every candidate, started by hand with `release_tag` set. | Beta |
 
 The quickstart file `deploy/compose/quickstart.yaml` is a development server for an evaluation and is not covered by this level.
 

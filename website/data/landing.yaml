@@ -83,7 +83,7 @@ features:
 architecture:
   title: How it works with the Supervisor and the Collector
   lead: Collectors keep running under the upstream OpAMP Supervisor. myriarchd manages their configuration over OpAMP, and an exchangeable executor changes the collector binary, which the Supervisor cannot do.
-  caption: Git feeds the GitOps syncer of myriarchd. Operators work in the web UI and the REST API. The OpAMP endpoint talks to the Supervisor and Collector at every site. The rollout engine starts binary updates through the executors updater, webhook or AWX. myrctl checks the Git repository in CI, and several replicas share one PostgreSQL database.
+  caption: Git feeds the GitOps syncer of myriarchd. Operators work in the web UI and the REST API. The OpAMP endpoint talks to the Supervisor and Collector at every site. The rollout engine starts binary updates through the executors updater, webhook or AWX, or the experimental gitops-pr executor (a pull or merge request, for collectors on Kubernetes). myrctl checks the Git repository in CI, and several replicas share one PostgreSQL database.
   more_link: /docs/architecture.md
   more_label: Read the architecture
 

@@ -16,14 +16,14 @@ assets/brand/             logo files and the brand guide
 cmd/                      myriarchd, myrctl, myriarch-updater, myriarch-sim
 internal/                 all Go packages (see below)
 web/                      web UI: React, TypeScript, Vite
-deploy/                   Helm chart, Docker Compose, Kubernetes manifests, installers, systemd units, supervisor configs
+deploy/                   Helm charts, Docker Compose (quickstart and production), installers, systemd units, supervisor configs
 examples/quickstart/      a complete example GitOps repository
 examples/sim/             simulator profiles and the component list
 gitops-template/          template for your own GitOps repository (with CI)
 hack/kind/                Kubernetes probe on a local kind cluster
 scripts/                  end-to-end tests, image build scripts, the language guard
 ci/                       gate scripts, pinned tool versions (ci/versions.env), script tests
-contrib/                  optional operator tools (for example the offline mirror helpers)
+contrib/                  optional operator tools: offline mirror helpers, the deprecated Kustomize manifests for collectors in Kubernetes
 docs/                     documentation, design contracts and decision records
 website/                  project website (Hugo + Docsy): sources, checks and the build of myriarch.dev
 ```
@@ -1435,9 +1435,9 @@ project documents. The site structure follows these sections:
 |---|---|---|---|
 | `getting-started/` | Tutorials | start page, trial with Compose, and the laboratory and development setups | 10 |
 | `tasks/` | How-to guides (the user manual) | step-by-step guides for hosts, the Git repository, rollouts and versions | 20 |
+| `operations/` | Operations (the administrator manual) | installation, authentication, production checklist, troubleshooting | 25 |
 | `concepts/` | Concepts | how the system works | 30 |
 | `reference/` | Reference | GitOps schema, generated command-line reference, REST contract, Helm chart | 40 |
-| `operations/` | Operations (the administrator manual) | installation, authentication, production checklist, troubleshooting | 50 |
 | `security/` | Security | security model | 60 |
 | `architecture.md`, `adr/`, `design/`, `development.md`, `releasing.md` | Project | architecture, decision records, design contracts, this guide, versioning and release tags | 70, 80, 90, 100, 110 |
 

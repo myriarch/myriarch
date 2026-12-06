@@ -26,11 +26,12 @@ api/openapi.yaml          REST contract (OpenAPI 3.1)
 cmd/                      main packages of the four binaries
 internal/                 Go packages; internal/brand holds every product identifier
 web/                      React + TypeScript web UI (Vite, pnpm)
-deploy/                   Helm chart (deploy/helm/myriarch), Compose, Kubernetes manifests, installers
+deploy/                   Helm charts (deploy/helm/myriarch, deploy/helm/myriarch-collector), Compose, installers, systemd units
 examples/quickstart/      example GitOps repository; examples/sim/ holds simulator profiles
 gitops-template/          template for a GitOps repository
 hack/kind/                Kubernetes probe on kind
 scripts/, ci/             end-to-end tests, image scripts, gates and pinned tool versions
+contrib/                  optional operator tools: offline mirror helpers, the deprecated Kustomize manifests for collectors in Kubernetes
 docs/                     documentation, design contracts (docs/design), decision records (docs/adr)
 website/                  project website (Hugo + Docsy), built from docs/ and the root Markdown files; see website/README.md
 ```

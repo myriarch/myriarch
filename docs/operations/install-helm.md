@@ -147,11 +147,19 @@ The chart installs with its defaults once two things exist: a Secret with the da
 external URL of the server. Create the namespace and the Secret. The commands read the connection string without echo,
 so that it does not appear in your shell history or on the screen, and write it to a file that only you can read. Paste
 the string at the prompt (for example `postgres://myriarch:<password>@pg.example.com:5432/myriarch?sslmode=verify-full`)
-and press Enter:
+and press Enter. The prompt is the only line of its block, so that a shell that runs a pasted block line by line cannot
+take the next line as input:
+
+```bash
+printf 'Connection string of the database: '; read -rs DSN; echo
+```
+
+Run the next block after the prompt has returned:
 
 ```bash
 kubectl create namespace myriarch
-(umask 077; read -rs DSN; printf '%s' "$DSN" > database-dsn)
+(umask 077; printf '%s' "$DSN" > database-dsn)
+unset DSN
 kubectl -n myriarch create secret generic myriarch-secrets --from-file=database-dsn=database-dsn
 rm database-dsn
 ```
@@ -202,10 +210,17 @@ Git is the source of truth for blueprints, fleets and rollout policies. Start wi
 and fill it from the template, as described in [`gitops-template/README.md`](../../gitops-template/README.md). Create a
 read-only access token for the repository and add it to the Secret under the key `git-token`. The patch keeps the
 existing keys. The token is read without echo and goes through a temporary file that only you can read, instead of a
-command line argument or your shell history:
+command line argument or your shell history. The prompt has a block of its own:
 
 ```bash
-(umask 077; read -rs TOKEN; printf '{"stringData":{"git-token":"%s"}}' "$TOKEN" > git-token-patch.json)
+printf 'Git token: '; read -rs TOKEN; echo
+```
+
+Run the next block after the prompt has returned:
+
+```bash
+(umask 077; printf '{"stringData":{"git-token":"%s"}}' "$TOKEN" > git-token-patch.json)
+unset TOKEN
 kubectl -n myriarch patch secret myriarch-secrets --type merge --patch-file git-token-patch.json
 rm git-token-patch.json
 ```

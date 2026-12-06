@@ -58,7 +58,7 @@ services:
 
   myriarchd:
     <<: *hardening
-    image: ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION:?set MYRIARCH_VERSION to the release to run, for example 0.4.0}
+    image: ghcr.io/myriarch/myriarch:${MYRIARCH_VERSION:?set MYRIARCH_VERSION to the release to run, its tag without the leading v}
     restart: unless-stopped
     depends_on:
       postgres:

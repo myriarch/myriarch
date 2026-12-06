@@ -1,6 +1,6 @@
 ---
 title: "Administrator manual"
-weight: 50
+weight: 25
 description: "The administrator manual: install Myriarch with Docker Compose or Helm and run it: authentication, hardening, upgrades, backup, monitoring, HA, air-gapped use."
 ---
 
