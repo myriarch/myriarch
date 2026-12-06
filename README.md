@@ -55,7 +55,7 @@ Myriarch is **alpha**; the current release line is 0.3.x. Release candidates (`v
 (`myriarch.dev/v1alpha1`) can still change. Every release, release candidates included, is signed keyless and carries build
 provenance; [verify it](docs/security/verify-releases.md) before you run it.
 
-The support level of each component (the server and the web UI are alpha; the server chart, Linux hosts and the container mode are beta; Windows
+The support level of each component (the server and the web UI are alpha; the server chart, Docker Compose (production), Linux hosts and the container mode are beta; Windows
 hosts, the collector chart and the `gitops-pr` executor are experimental) and the tested platforms are in
 [Support levels and tested platforms](docs/operations/tested-platforms.md).
 Upgrades are described in [Upgrade myriarch](docs/operations/upgrade.md). Plans are in
