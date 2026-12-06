@@ -6,6 +6,7 @@ package configload
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -28,6 +29,9 @@ const (
 )
 
 func TestEnvironmentConfigFilesAreValid(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Compose files configure a Linux container; Windows does not treat their /etc paths as absolute")
+	}
 	files, err := filepath.Glob(composeConfigGlob)
 	if err != nil {
 		t.Fatal(err)
