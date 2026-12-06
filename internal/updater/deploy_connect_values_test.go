@@ -6,6 +6,7 @@ package updater
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,6 +41,9 @@ func TestConnectHelmValuesMatchTheSchema(t *testing.T) {
 // TestConnectServerBlockFitsTheComposeFile puts the generated block in place of the gitops block of the production file and loads
 // the result in production mode without reading the secret files.
 func TestConnectServerBlockFitsTheComposeFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Compose files configure a Linux container; Windows does not treat their /etc paths as absolute")
+	}
 	for _, name := range connectScenarios {
 		t.Run(name, func(t *testing.T) {
 			var file map[string]any
