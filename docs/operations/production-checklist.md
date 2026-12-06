@@ -217,6 +217,8 @@ Exit codes: `0` valid (warnings are allowed), `1` invalid (YAML syntax, an unkno
 ```text
 $ myriarchd config validate --config deploy/compose/production/myriarchd.yaml --skip-files
 OK: deploy/compose/production/myriarchd.yaml is valid
+WARNING: auth.bootstrapAdmin is the only login path: configure single sign-on (auth.oidc) and disable the bootstrap admin after the initial setup
+WARNING: server.trustedProxies is empty: behind an ingress all agents and users share the address of the proxy (per-IP rate limits, audit source addresses)
 $ myriarchd config validate --config broken.yaml --skip-files
 ERROR: auth: no login path is configured for serve mode: enable auth.oidc (single sign-on) or auth.bootstrapAdmin with passwordHashFile or tokenFile (break-glass administrator); the dev login exists only in "myriarchd dev"
 ```
