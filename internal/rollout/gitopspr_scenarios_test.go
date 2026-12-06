@@ -309,9 +309,11 @@ func TestGitOpsPRLateCloseResultIsApplied(t *testing.T) {
 		require.True(t, ok)
 		slow := &slowCloser{Executor: real, rt: real.(executor.RequestTracker), rc: real.(executor.RequestCloser), delay: 300 * time.Millisecond}
 		p.eng.deps.Executors = executor.MapRegistry{domain.ExecutorGitOpsPR: slow}
-		p.eng.execWait = 20 * time.Millisecond
 
 		r := p.start(spec(allWave()))
+		// The engine waits less than the close takes, so the abort returns before the close ends. The short wait is set
+		// only now: the tick of the start waits for the request to open, which can take more than 20 ms on a busy machine.
+		p.eng.execWait = 20 * time.Millisecond
 		_, err := p.eng.Action(p.ctx, r.ID, domain.ActionAbort, 0, "stop", operator)
 		require.NoError(t, err)
 		require.Eventually(t, func() bool {
