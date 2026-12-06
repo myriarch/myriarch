@@ -104,30 +104,30 @@ KIND="${T}/.github/workflows/e2e-kind.yml"
 
 fresh_tree; edit "${HOST}" '.cache/host-e2e/upload/**
 ' '.cache/host-e2e/**
-' 2
+' 3
 bites "host-e2e: an upload of the whole work directory is found" 'host-e2e.yml:[0-9]+: the upload matches \.cache/host-e2e/manual/enrollment-token'
 case "${OUT}" in *"tls/ca.key"*"data/postgres"* | *"data/postgres"*"tls/ca.key"*) ok "... together with the keys and the database" ;; *) printf '%s' "${OUT}" | grep -q 'ca.key' && printf '%s' "${OUT}" | grep -q 'PG_VERSION' && ok "... together with the keys and the database" || fail "the keys and the database are not named: ${OUT}" ;; esac
-fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/cookies*' 2
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/cookies*' 3
 bites "host-e2e: without the exclusion of cookie jars a stray jar in the upload directory is found" 'matches \.cache/host-e2e/upload/manual/cookies'
-fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/*token*' 2
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/*token*' 3
 bites "host-e2e: without the exclusion of token files a stray token file is found" 'matches \.cache/host-e2e/upload/manual/enrollment-token'
-fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/*.key' 2
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/*.key' 3
 bites "host-e2e: without the exclusion of keys a stray key is found" 'matches \.cache/host-e2e/upload/manual/ca\.key'
-fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/command.*' 2
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/command.*' 3
 bites "host-e2e: without the exclusion of the rendered command a stray command is found" 'matches \.cache/host-e2e/upload/one-command/command\.(sh|ps1)'
-fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/commands-response*' 2
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/commands-response*' 3
 bites "host-e2e: without the exclusion of the response that holds the command a stray response is found" 'matches \.cache/host-e2e/upload/one-command/commands-response\.json'
-fresh_tree; edit "${HOST}" 'if: failure()' 'if: always()' 2
+fresh_tree; edit "${HOST}" 'if: failure()' 'if: always()' 3
 bites "host-e2e: an upload for every run is found" 'must run only for a failed job'
-fresh_tree; removed_line "${HOST}" 'include-hidden-files: true' 2
+fresh_tree; removed_line "${HOST}" 'include-hidden-files: true' 3
 bites "host-e2e: an upload that skips the dot directory is found" 'include-hidden-files must be true'
-fresh_tree; edit "${HOST}" 'retention-days: 7' 'retention-days: 90' 2
+fresh_tree; edit "${HOST}" 'retention-days: 7' 'retention-days: 90' 3
 bites "host-e2e: a retention of 90 days is found" 'retention-days must be at most 7'
 fresh_tree; edit "${HOST}" "          HOST_E2E: '1'
         run: scripts/host-e2e/linux.sh manual" "        run: scripts/host-e2e/linux.sh manual"
 bites "host-e2e: the manual scenario step without HOST_E2E is found" "must set HOST_E2E: '1'"
 fresh_tree; edit "${HOST}" "          HOST_E2E: '1'
-          HOST_E2E_RELEASE_TAG" "          HOST_E2E_RELEASE_TAG" 3
+          HOST_E2E_RELEASE_TAG" "          HOST_E2E_RELEASE_TAG" 4
 bites "host-e2e: the one-command scenario step without HOST_E2E is found" "must set HOST_E2E: '1'"
 fresh_tree; edit "${HOST}" "  CI: 'true'
 " "  CI: 'true'
@@ -143,7 +143,7 @@ bites "host-e2e: a self-hosted runner is found" 'never a self-hosted runner'
 fresh_tree; edit "${HOST}" "      - '.github/workflows/host-e2e.yml'
 " ""
 bites "host-e2e: a path filter that does not name the workflow is found" 'path filter of pull requests must name the workflow itself'
-fresh_tree; edit "${HOST}" 'persist-credentials: false' 'persist-credentials: true' 2
+fresh_tree; edit "${HOST}" 'persist-credentials: false' 'persist-credentials: true' 3
 bites "host-e2e: a checkout that keeps its credentials is found" 'must not persist credentials'
 fresh_tree; edit "${HOST}" '          name: host-e2e-linux-${{ matrix.os }}' '          env:
             TOKEN: ${{ secrets.NAME }}
@@ -152,11 +152,11 @@ bites "host-e2e: a secret is found" 'must not use a secret'
 fresh_tree; edit "${HOST}" 'path: |
             .cache/host-e2e/upload/**' 'path: |
             .cache/host-e2e/upload/**
-            .cache/host-e2e/tls/ca.key' 2
+            .cache/host-e2e/tls/ca.key' 3
 bites "host-e2e: an extra path to a key is found" 'matches \.cache/host-e2e/tls/ca\.key'
 fresh_tree; edit "${HOST}" '.cache/host-e2e/upload/**
 ' '**
-' 2
+' 3
 bites "host-e2e: a path that matches everything is no allow-list" 'is not an allow-list'
 fresh_tree; rm "${HOST}"
 bites "host-e2e: a missing workflow is found" 'host-e2e.yml: the workflow does not exist'
@@ -180,8 +180,24 @@ fresh_tree; edit "${HOST}" "    steps:
         env:
           HOST_E2E: '1'
         run: scripts/host-e2e/linux.sh one-command
-" 2
+" 3
 bites "host-e2e: scenario steps whose timeouts together do not fit into the job are found" 'job linux\): the timeouts of the steps that run the test \(145 minutes together\)'
+
+# ---- the job first-host
+fresh_tree; removed_line "${HOST}" '!.cache/host-e2e/upload/**/secrets/**' 3
+bites "host-e2e: without the exclusion of the secrets a stray secret of the start page is found" 'matches \.cache/host-e2e/upload/first-host/myriarch/secrets/admin-password-hash'
+fresh_tree; edit "${HOST}" 'run: scripts/host-e2e/first-host.sh' 'run: echo skipped'
+bites "host-e2e: a first-host job that does not run the script is found" 'the job first-host must call the script by name'
+fresh_tree; edit "${HOST}" '    runs-on: ubuntu-24.04
+    timeout-minutes: 45' '    runs-on: ubuntu-latest
+    timeout-minutes: 45'
+bites "host-e2e: a floating image for first-host is found" 'the job first-host runs on ubuntu-24.04'
+fresh_tree; removed_line "${HOST}" '        timeout-minutes: 30'
+bites "host-e2e: the first-host step without a timeout of its own is found" 'job first-host\): the step `First host[^`]*` needs a timeout-minutes of its own'
+fresh_tree; edit "${HOST}" "          name: host-e2e-first-host" "          name: host-e2e-first-host
+          env:
+            TOKEN: \${{ secrets.NAME }}"
+bites "host-e2e: a secret in the first-host job is found" 'must not use a secret'
 
 # ---- the job windows
 fresh_tree; edit "${HOST}" 'runs-on: windows-2025' 'runs-on: windows-latest'

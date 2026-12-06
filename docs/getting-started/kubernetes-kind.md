@@ -133,8 +133,8 @@ rollout and the version rollout, approves the waves and measures the durations.
 
 The CI job `quickstart` in `.github/workflows/e2e-kind.yml` runs `hack/kind/quickstart.sh all` (the steps of this page) on
 every change of the charts, the updater or the script, and writes the duration of each step into the summary of the run. The
-numbers on this page come from these runs, which build the images from the commit: the job took about nine minutes on the
-commit of v0.2.0. A laptop needs more for the first run, because it downloads the images and the node image. The documented targets are under ten minutes for the installation and about a minute
+numbers on this page come from these runs, which build the images from the commit: the job took between nine and ten minutes
+in its recent runs (December 2026). A laptop needs more for the first run, because it downloads the images and the node image. The documented targets are under ten minutes for the installation and about a minute
 from the approval of the last wave to the completed version rollout (the script fails above four minutes).
 
 ## Start from a checkout

@@ -81,6 +81,11 @@ three example fleets `linux-hosts`, `windows-hosts` and `k8s-gateway`.
 
 Stop with `docker compose -f quickstart.yaml down`. More: [Docker Compose](docs/getting-started/docker-compose.md).
 
+### Your first host, for production
+
+[First host in 15 minutes](docs/getting-started/first-host.md) starts the production Compose setup (TLS, secrets as files), puts the
+GitOps template into your own repository and brings one Linux host into its fleet. CI runs its commands.
+
 ### With an AI coding agent
 
 An agent skill leads you through a first trial, a GitOps repository, connecting hosts and rollouts. Install it with

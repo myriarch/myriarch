@@ -326,7 +326,8 @@ release.
    with `release_tag` set to the tag. It runs the scenario `one-command` and, on Linux, the scenario `upgrade` from the release
    pinned in `hack/kind/versions.env` to the tag. The scenario `one-command` verifies the `checksums.txt` of the release keyless
    and installs from the published installer bundle of the release, on Ubuntu 24.04 (amd64 and arm64) and on Windows Server 2025 in
-   both PowerShell versions. A green run is the acceptance of the candidate on fresh CI hosts, which are throwaway runner VMs and not real hosts; a red one is
+   both PowerShell versions. The same run executes the job `first-host`, which runs the commands of [First host in 15 minutes](getting-started/first-host.md)
+   against the production Compose setup of the tag; it is the only running test of that setup and must pass on the candidate. A green run is the acceptance of the candidate on fresh CI hosts, which are throwaway runner VMs and not real hosts; a red one is
    fixed forward in the next candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
 10. **Publish the metadata of each chart on Artifact Hub** when the board wants the repository listed or verified: follow
     [Artifact Hub](#artifact-hub), once per chart (`myriarch`, `myriarch-collector`). It needs the published chart and runs on the tag.

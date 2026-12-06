@@ -476,6 +476,18 @@ he_token_create() { # name file
   he_mask_file "${file}"
 }
 
+# The code block that follows the marker line `<!-- first-host: NAME -->` in a page, without its fence (the scenario first-host runs the
+# blocks of docs/getting-started/first-host.md unchanged). Fails when there is no such marker or no block after it.
+he_page_block() { # page name
+  awk -v m="<!-- first-host: $2 -->" '
+    $0 == m { want = 1; next }
+    want && !inside && /^```/ { inside = 1; found = 1; next }
+    inside && /^```/ { exit }
+    inside { print }
+    END { if (!found) exit 1 }
+  ' "$1"
+}
+
 # ---- queries used by the scenarios
 he_agent_id() { # attribute-key attribute-value [kind]
   he_api GET "/agents?attr=$1%3D$2&kind=${3:-collector}" | jq -r '.items[0].id // empty'
@@ -658,12 +670,12 @@ he_bundle_updater_sha256() { # bundle-file
 # the dialog replaces in the browser), for the platform of this machine, with the fleet and the site of the scenario. Writes the response
 # to HE_DIR/commands-response.json (not in the allow-list of the artifacts: it holds the rendered command) and the command with the
 # token put in to a file (0600), which is never uploaded either. Prints nothing.
-he_command_render() { # fleet site-id token-file outfile
-  local fleet="$1" id="$2" tokenf="$3" out="$4" platform resp="${HE_DIR}/commands-response.json" body placeholder cmd token
+he_command_render() { # fleet site-id token-file outfile [site-type]
+  local fleet="$1" id="$2" tokenf="$3" out="$4" site_type="${5:-edge}" platform resp="${HE_DIR}/commands-response.json" body placeholder cmd token
   platform="linux/$(he_arch)"
-  body="$(jq -n --arg p "${platform}" --arg fleet "${fleet}" --arg id "${id}" --arg ca "${HE_TLS}/ca.pem" \
+  body="$(jq -n --arg p "${platform}" --arg fleet "${fleet}" --arg id "${id}" --arg ca "${HE_TLS}/ca.pem" --arg st "${site_type}" \
     '{variant: "token_inline", platforms: [$p], fleet: $fleet, caFile: $ca,
-      attributes: {"site.type": "edge", "site.id": $id, "site.name": "Host end-to-end test", "site.country": "NL", "site.timezone": "Europe/Amsterdam"}}')" || return 1
+      attributes: {"site.type": $st, "site.id": $id, "site.name": "Host end-to-end test", "site.country": "NL", "site.timezone": "Europe/Amsterdam"}}')" || return 1
   ( umask 077; he_api POST /install/commands "${body}" > "${resp}" ) || return 1
   placeholder="$(jq -r '.tokenPlaceholder // empty' "${resp}")"
   cmd="$(jq -r --arg p "${platform}" '[.commands[]? | select(.platform == $p)][0].command // empty' "${resp}")"

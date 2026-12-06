@@ -29,8 +29,15 @@
 # into the certificate store of the machine for the duration of the scenario (the command of the server has no CA option on Windows)
 # and takes it out again.
 #
-# Not part of ci-ok: a pull request starts it only when it touches the installer, the updater, the templates of a host or the
-# harness; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
+# The job first-host (scripts/host-e2e/first-host.sh) runs the commands of the start page docs/getting-started/first-host.md unchanged on
+# ubuntu-24.04: the production Compose setup of a release (deploy/compose/production), the GitOps template of the repository read
+# anonymously from GitHub, and one host that the command of the server brings into its fleet. It is the only running test of the
+# Compose setup, so the release runbook (docs/releasing.md) makes it a check of every candidate: run it with release_tag. Without
+# release_tag it tests the newest published release, and skips while that release has no deploy/compose/production. The summary of the
+# job shows the time from the start to the healthy host (the goal on the page is about 15 minutes).
+#
+# Not part of ci-ok: a pull request starts it only when it touches the installer, the updater, the templates of a host, the Compose
+# setup, the start page or the harness; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
 # that calls it by name, with a timeout of its own (together the steps stay below the timeout of the job, see the step below); its
 # logs go to .cache/host-e2e/upload/<scenario>/, which the upload step below already covers.
 #
@@ -51,6 +58,8 @@ on:
       - 'deploy/updater/linux/**'
       - 'deploy/updater/windows/**'
       - 'deploy/windows/**'
+      - 'deploy/compose/**'
+      - 'docs/getting-started/first-host.md'
       - 'deploy/systemd/**'
       - 'deploy/release/goreleaser.yaml'
       - 'cmd/myriarch-updater/**'
@@ -70,7 +79,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Install from the published installer bundle of this release (for example v0.2.0-rc.1) and run only the scenarios one-command (on Linux and on Windows) and upgrade (on Linux, the bundle to upgrade to); empty: the bundle of this commit'
+        description: 'Install from the published installer bundle of this release (for example v0.2.0-rc.1) and run only the scenarios one-command (on Linux and on Windows) and upgrade (on Linux, the bundle to upgrade to), and the job first-host with this release; empty: the bundle of this commit, and first-host with the newest published release'
         required: false
         default: ''
         type: string
@@ -163,6 +172,45 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: host-e2e-linux-${{ matrix.os }}
+          path: |
+            .cache/host-e2e/upload/**
+            !.cache/host-e2e/upload/**/cookies*
+            !.cache/host-e2e/upload/**/*token*
+            !.cache/host-e2e/upload/**/*.key
+            !.cache/host-e2e/upload/**/command.*
+            !.cache/host-e2e/upload/**/commands-response*
+            !.cache/host-e2e/upload/**/kubeconfig*
+            !.cache/host-e2e/upload/**/secrets/**
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ---- First host: the start page, run unchanged -------------------------------------------------------------------------------
+  # The job needs no toolchain and no build: it runs the release image and the installer bundle of the release that it tests, and the
+  # steps of the page. Docker, curl, jq and openssl are on the runner image. The step has a timeout of its own, below that of the job.
+  first-host:
+    name: first-host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # HOST_E2E=1 says that this machine is a throwaway VM; the script refuses to run without it. The release tag reaches the script
+      # through the environment and is checked there (vX.Y.Z or vX.Y.Z-rc.N), never pasted into code.
+      - name: 'First host: the start page, run unchanged'
+        timeout-minutes: 30
+        env:
+          HOST_E2E: '1'
+          HOST_E2E_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: scripts/host-e2e/first-host.sh
+      # The upload directory is assembled by the script from an allow-list of files and scrubbed; the exclusions are a second line.
+      - name: Upload the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-e2e-first-host
           path: |
             .cache/host-e2e/upload/**
             !.cache/host-e2e/upload/**/cookies*
