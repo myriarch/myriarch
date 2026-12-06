@@ -56,6 +56,7 @@ path = [
   "internal/blueprint/testdata/**",
   "internal/install/testdata/**",
   "internal/testdata/**",
+  "web/src/pages/gitops/testdata/**",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright The Myriarch Authors"

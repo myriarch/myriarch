@@ -393,7 +393,7 @@ describe('Add host dialog: first-run defaults', () => {
     await showCommands(user);
     const warn = await screen.findByTestId('add-host-no-fleet');
     expect(warn.textContent).toMatch(/No fleet matches some of the platforms/);
-    expect(warn.textContent).toMatch(/Add a fleet with a matching selector/);
+    expect(warn.textContent).toMatch(/Add a fleet whose selector matches the host/);
     expect(warn.textContent).toMatch(/deselect the platform/);
     expect(await screen.findByTestId('add-host-commands')).toBeTruthy();
     expect(bodies).toHaveLength(1);

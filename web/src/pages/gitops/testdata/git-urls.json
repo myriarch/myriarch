@@ -1,0 +1,45 @@
+[
+  { "url": "https://github.com/example/gitops.git", "ok": true },
+  { "url": "https://gitlab.com/example/platform/gitops.git", "ok": true },
+  { "url": "https://git.example.com/platform/gitops", "ok": true },
+  { "url": "https://git.example.com:8443/platform/gitops.git", "ok": true },
+  { "url": "https://[2001:db8::1]/platform/gitops.git", "ok": true },
+  { "url": "https://example.com", "ok": true },
+  { "url": "http://git.example.com/platform/gitops.git", "ok": false, "problem": "notHttps" },
+  { "url": "git://git.example.com/platform/gitops.git", "ok": false, "problem": "notHttps" },
+  {
+    "url": "ssh://git@git.example.com/platform/gitops.git",
+    "ok": false,
+    "problem": "notHttps",
+    "serverAccepts": true
+  },
+  {
+    "url": "git@git.example.com:platform/gitops.git",
+    "ok": false,
+    "problem": "notHttps",
+    "serverAccepts": true
+  },
+  { "url": "file:///srv/gitops", "ok": false, "problem": "notHttps" },
+  { "url": "dir:/srv/gitops", "ok": false, "problem": "notHttps" },
+  { "url": "/srv/gitops", "ok": false, "problem": "notHttps" },
+  { "url": "./gitops", "ok": false, "problem": "notHttps" },
+  {
+    "url": "https://user@git.example.com/platform/gitops.git",
+    "ok": false,
+    "problem": "credentials"
+  },
+  {
+    "url": "https://user:secret@git.example.com/platform/gitops.git",
+    "ok": false,
+    "problem": "credentials"
+  },
+  {
+    "url": "https://:secret@git.example.com/platform/gitops.git",
+    "ok": false,
+    "problem": "credentials"
+  },
+  { "url": "https://@git.example.com/platform/gitops.git", "ok": false, "problem": "credentials" },
+  { "url": "https://", "ok": false, "problem": "invalid" },
+  { "url": "https:///platform/gitops.git", "ok": false, "problem": "invalid" },
+  { "url": "https://git.example.com:port/gitops.git", "ok": false, "problem": "invalid" }
+]

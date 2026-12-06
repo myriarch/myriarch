@@ -86,6 +86,31 @@ fleet are not used for matching; templates can read them as `.fleet.labels`. All
   `gitops.maxYamlBytes` in total (default 64 MiB). Parsing and validating one revision has a time budget. The limits and
   their error codes are listed in the [schema reference](../reference/gitops-schema.md#limits).
 
+## Connect a repository
+
+The web UI connects a repository without YAML written by hand: the dialog **Connect repository** is on the page GitOps (the
+only content of the page while GitOps is off) and in the step "Connect Git" of the Get started card. You enter the
+https URL of the repository, the branch and, optionally, the directory (`gitops.path`). The dialog:
+
+- takes the provider from the host (`github.com` is GitHub, `gitlab.com` is GitLab) and asks once for the type of any
+  other server: GitHub Enterprise Server, GitLab self-managed or another HTTPS Git server;
+- refuses a URL that is not https or that has a user name or password, and clears the field at once when the URL has a user name or password. This is the
+  rule of `gitops.repoUrl` in production mode for https URLs; ssh URLs work in the configuration but not in the dialog;
+- links the page where you create the token: a fine-grained GitHub token with the permission Contents read-only and an expiry
+  date, a GitLab deploy token with the scope `read_repository` (and its user name), or a read-only token elsewhere;
+- generates the Helm values (`config.gitops`), the `gitops` block of `myriarchd.yaml` for
+  [Docker Compose](../operations/install-compose.md#connect-a-git-repository), and the command that stores the token. On
+  Kubernetes the command adds the key `git-token` to the existing Secret (`existingSecret`) with a merge patch from standard input and never
+  creates a Secret; with Compose it writes `secrets/git-token` with the mode `0400` for the user `65532`. Both read the token
+  from the keyboard, so the token is in no argument list and in no temporary file;
+- adds hints for a self-managed server: `outbound.allowedCidrs` for a private address, `gitops.auth.caFile` for a private CA
+  and the egress port of the NetworkPolicy.
+
+The dialog runs in the browser. It sends no request to the server, keeps the fields only while it is open (not in the URL,
+not in the browser storage), and has no field for the token. While GitOps is on, the page GitOps shows the address of the
+webhook (`server.publicUrl` plus `/api/v1/gitops/webhook`) and whether a webhook secret is set, and every sync problem
+with its next step.
+
 ## How a revision is read and applied
 
 1. **Fetch.** `myriarchd` polls the repository every `gitops.pollInterval` (default 60 seconds). A webhook at

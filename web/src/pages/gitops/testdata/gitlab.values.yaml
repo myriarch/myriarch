@@ -1,0 +1,9 @@
+config:
+  gitops:
+    enabled: true
+    repoUrl: https://gitlab.com/example/platform/gitops.git
+    branch: release/1
+    path: config
+    auth:
+      username: gitlab+deploy-token-1
+      tokenFile: /etc/myriarchd/secrets/git-token

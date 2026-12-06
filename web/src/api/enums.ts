@@ -12,6 +12,7 @@ import type {
   ConfigSyncState,
   ConnectionStatus,
   ExecutorType,
+  IssueReason,
   ObjectKind,
   PackageInstallStatus,
   ParameterType,
@@ -231,3 +232,14 @@ export const PROBLEM_CODES = enumOf<Problem['code']>()([
 ]);
 
 export const DISTRIBUTIONS = ['otelcol-contrib', 'opampsupervisor'] as const;
+
+/** `Issue.reason` values of a failed GitOps fetch (issue code `sync_failed`). */
+export const ISSUE_REASONS = enumOf<IssueReason>()([
+  'auth_failed',
+  'access_denied',
+  'outbound_denied',
+  'unknown_ca',
+  'timeout',
+  'branch_not_found',
+  'repo_too_large',
+]);

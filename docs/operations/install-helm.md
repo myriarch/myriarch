@@ -210,6 +210,8 @@ kubectl -n myriarch patch secret myriarch-secrets --type merge --patch-file git-
 rm git-token-patch.json
 ```
 
+The dialog **Connect repository** of the web UI generates the values and a command for your repository ([details](../concepts/gitops.md#connect-a-repository)).
+
 Then add the GitOps settings to `myriarch-values.yaml`:
 
 ```yaml

@@ -27,6 +27,7 @@ import {
   IconExternalLink,
   IconGitBranch,
   IconGitCommit,
+  IconPlugConnected,
   IconHistory,
   IconListDetails,
   IconRefresh,
@@ -36,6 +37,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { OBJECT_KINDS } from '@/api/enums';
+import { useSystemInfo } from '@/api/hooks/overview';
 import {
   useGitOpsObjects,
   useGitOpsStatus,
@@ -44,6 +46,7 @@ import {
 } from '@/api/hooks/gitops';
 import type { GitCommit, GitOpsSync, ObjectKind } from '@/api/types';
 import { Can } from '@/components/Can';
+import { CopyIconButton } from '@/components/CopyButton';
 import { IssueList } from '@/components/IssueList';
 import { KeyValue } from '@/components/misc';
 import { PageHeader } from '@/components/PageHeader';
@@ -53,6 +56,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { DateTime, TimeAgo } from '@/components/TimeAgo';
 import { blueprintLink, fleetLink, policyLink } from '@/lib/links';
+import { ConnectRepositoryDialog } from './ConnectRepositoryDialog';
 import type { Tone } from '@/theme/status';
 
 const stateTone: Record<string, Tone> = {
@@ -91,6 +95,34 @@ function Commit({ commit }: { commit: GitCommit | undefined }) {
         </Text>
       )}
     </Stack>
+  );
+}
+
+/** Where the Git server sends push events, and whether the server accepts them (a webhook secret is set). */
+function WebhookCard() {
+  const { t } = useTranslation();
+  const system = useSystemInfo();
+  if (!system.data) return null;
+  const secretSet = system.data.settings.gitopsWebhookSecret;
+  const url = `${system.data.publicUrl.replace(/\/+$/, '')}/api/v1/gitops/webhook`;
+  return (
+    <SectionCard title={t('gitops.webhook.title')} description={t('gitops.webhook.hint')}>
+      <Stack gap="xs" data-testid="gitops-webhook">
+        <Group gap="xs" wrap="nowrap">
+          <Code>{url}</Code>
+          <CopyIconButton text={url} size="xs" />
+        </Group>
+        {secretSet ? (
+          <Badge color="teal" variant="light" w="fit-content">
+            {t('gitops.webhook.secretSet')}
+          </Badge>
+        ) : (
+          <Text fz="sm" c="dimmed">
+            {t('gitops.webhook.secretMissing')}
+          </Text>
+        )}
+      </Stack>
+    </SectionCard>
   );
 }
 
@@ -188,28 +220,31 @@ function StatusTab() {
           </SectionCard>
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 5 }}>
-          <SectionCard title={t('gitops.objects')} description={t('gitops.objectsHint')}>
-            <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="sm">
-              {OBJECT_KINDS.map((k) => (
-                <Stack
-                  key={k}
-                  gap={0}
-                  p="sm"
-                  style={{
-                    border: '1px solid var(--myr-border)',
-                    borderRadius: 'var(--mantine-radius-md)',
-                  }}
-                >
-                  <Text fz={24} fw={700} className="myr-tabular" lh={1.2}>
-                    {data.objectCounts[k] ?? 0}
-                  </Text>
-                  <Text fz="xs" c="dimmed">
-                    {t(`enum.objectKind.${k}`)}
-                  </Text>
-                </Stack>
-              ))}
-            </SimpleGrid>
-          </SectionCard>
+          <Stack gap="md">
+            <SectionCard title={t('gitops.objects')} description={t('gitops.objectsHint')}>
+              <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="sm">
+                {OBJECT_KINDS.map((k) => (
+                  <Stack
+                    key={k}
+                    gap={0}
+                    p="sm"
+                    style={{
+                      border: '1px solid var(--myr-border)',
+                      borderRadius: 'var(--mantine-radius-md)',
+                    }}
+                  >
+                    <Text fz={24} fw={700} className="myr-tabular" lh={1.2}>
+                      {data.objectCounts[k] ?? 0}
+                    </Text>
+                    <Text fz="xs" c="dimmed">
+                      {t(`enum.objectKind.${k}`)}
+                    </Text>
+                  </Stack>
+                ))}
+              </SimpleGrid>
+            </SectionCard>
+            <WebhookCard />
+          </Stack>
         </Grid.Col>
       </Grid>
       <SectionCard
@@ -519,13 +554,53 @@ const TABS = ['status', 'history', 'objects'] as const;
 export default function GitOpsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
+  const system = useSystemInfo();
+  const [connectOpen, setConnectOpen] = useState(false);
+  const connect = (
+    <ConnectRepositoryDialog opened={connectOpen} onClose={() => setConnectOpen(false)} />
+  );
+  // While the server runs without GitOps there is nothing to sync: the page offers the way to connect a repository.
+  if (system.data?.features.gitops === false) {
+    return (
+      <>
+        <PageHeader title={t('gitops.title')} subtitle={t('gitops.subtitle')} />
+        <SectionCard>
+          <EmptyState
+            icon={<IconPlugConnected size={28} />}
+            title={t('gitops.off.title')}
+            text={t('gitops.off.text')}
+            action={
+              <Button onClick={() => setConnectOpen(true)} data-testid="gitops-connect">
+                {t('gitops.connect.action')}
+              </Button>
+            }
+          />
+        </SectionCard>
+        {connect}
+      </>
+    );
+  }
   const raw = params.get('tab');
   const tab = (TABS as readonly string[]).includes(raw ?? '')
     ? (raw as (typeof TABS)[number])
     : 'status';
   return (
     <>
-      <PageHeader title={t('gitops.title')} subtitle={t('gitops.subtitle')} />
+      <PageHeader
+        title={t('gitops.title')}
+        subtitle={t('gitops.subtitle')}
+        actions={
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconPlugConnected size={14} />}
+            onClick={() => setConnectOpen(true)}
+          >
+            {t('gitops.connect.action')}
+          </Button>
+        }
+      />
+      {connect}
       <Tabs
         value={tab}
         onChange={(v) => setParams(v && v !== 'status' ? { tab: v } : {}, { replace: true })}
