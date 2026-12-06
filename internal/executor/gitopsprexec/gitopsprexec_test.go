@@ -551,13 +551,22 @@ func TestStartOtherErrorsStillFail(t *testing.T) {
 }
 
 // The URL of a request comes from an API answer. It is kept only if it is an
-// http(s) URL on the web host of the provider.
+// URL with the scheme of the API URL on the API host or the web host of the
+// provider; an explicit default port equals no port.
 func TestRequestURLMustBeOnTheWebHost(t *testing.T) {
 	cases := []struct{ raw, api, want string }{
 		{"https://github.com/o/r/pull/1", "https://api.github.com", "https://github.com/o/r/pull/1"},
 		{"https://ghe.example.com/o/r/pull/1", "https://ghe.example.com/api/v3", "https://ghe.example.com/o/r/pull/1"},
 		{"https://gitlab.example.com/o/r/-/merge_requests/1", "https://gitlab.example.com/api/v4", "https://gitlab.example.com/o/r/-/merge_requests/1"},
 		{"http://127.0.0.1:8080/x", "http://127.0.0.1:8080", "http://127.0.0.1:8080/x"},
+		{"https://api.github.com/repos/o/r/pulls/1", "https://api.github.com", "https://api.github.com/repos/o/r/pulls/1"},
+		{"https://GitHub.com:443/o/r/pull/1", "https://api.github.com", "https://GitHub.com:443/o/r/pull/1"},
+		{"https://github.com/o/r/pull/1", "https://api.github.com:443", "https://github.com/o/r/pull/1"},
+		{"http://127.0.0.1:80/x", "http://127.0.0.1", "http://127.0.0.1:80/x"},
+		{"http://github.com/o/r/pull/1", "https://api.github.com", ""},
+		{"https://127.0.0.1:8080/x", "http://127.0.0.1:8080", ""},
+		{"https://github.com:8443/o/r/pull/1", "https://api.github.com", ""},
+		{"http://github.com:443/o/r/pull/1", "https://api.github.com", ""},
 		{"javascript:alert(1)", "https://api.github.com", ""},
 		{"https://evil.example.net/o/r/pull/1", "https://api.github.com", ""},
 		{"https://github.com.evil.example.net/o/r/pull/1", "https://api.github.com", ""},

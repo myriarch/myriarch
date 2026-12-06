@@ -39,22 +39,39 @@ type provider interface {
 	deleteBranch(ctx context.Context, branch string) error
 }
 
-// safeRequestURL returns raw if it is an http(s) URL on the web host of the
-// provider, and an empty string otherwise. The URL comes from an API answer and
-// is shown to operators as a link, so it must not lead anywhere else than the
-// configured server. The web host is the host of the API URL, without a leading
-// "api." (github.com for api.github.com).
+// safeRequestURL returns raw if it is a URL with the scheme of the API URL on
+// the API host or on the web host of the provider, and an empty string
+// otherwise. The URL comes from an API answer and is shown to operators as a
+// link, so it must not lead anywhere else than the configured server. The web
+// host is the host of the API URL without a leading "api." (github.com for
+// api.github.com). Hosts are compared case-insensitively and an explicit
+// default port (80 for http, 443 for https) equals no port.
 func safeRequestURL(raw, apiBase string) string {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Host == "" {
 		return ""
 	}
 	b, err := url.Parse(apiBase)
-	if err != nil {
+	if err != nil || u.Scheme != b.Scheme {
 		return ""
 	}
-	if strings.EqualFold(u.Host, b.Host) || strings.EqualFold(u.Host, strings.TrimPrefix(b.Host, "api.")) {
+	host, port := hostPort(u)
+	apiHost, apiPort := hostPort(b)
+	if port == apiPort && (host == apiHost || host == strings.TrimPrefix(apiHost, "api.")) {
 		return u.String()
 	}
 	return ""
+}
+
+// hostPort returns the lower-case host name and the port of u, with the
+// default port of the scheme filled in.
+func hostPort(u *url.URL) (host, port string) {
+	port = u.Port()
+	if port == "" {
+		port = "80"
+		if u.Scheme == "https" {
+			port = "443"
+		}
+	}
+	return strings.ToLower(u.Hostname()), port
 }
