@@ -280,7 +280,7 @@ release.
      `upgrade` (Linux) upgrades a host that was installed with the release pinned in `hack/kind/versions.env`, using the bundle of
      the commit.
    - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions: the install with
-     the production profile, the uninstall and the upgrade from the chart of the tag v0.1.0) and the job `quickstart` (the Kubernetes
+     the production profile and the uninstall) and the job `quickstart` (the Kubernetes
      Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the release pinned in `hack/kind/versions.env`
      with `hack/kind/upgrade.sh`).
    A red row here is fixed before the tag: the smoke jobs after the publication cannot undo a release.
@@ -331,9 +331,10 @@ release.
 10. **Publish the metadata of each chart on Artifact Hub** when the board wants the repository listed or verified: follow
     [Artifact Hub](#artifact-hub), once per chart (`myriarch`, `myriarch-collector`). It needs the published chart and runs on the tag.
 11. **First candidate of every minor version only: run it on real hosts.** Follow the eight steps of the protocol in
-    [Real hosts](operations/tested-platforms.md#real-hosts) on real Linux hosts, with the files of the candidate; the section says
-    which distributions the beta condition needs. A real Windows host is recorded there too if the release claims it. A failure is
-    fixed forward in the next candidate.
+    [Real hosts](operations/tested-platforms.md#real-hosts) on real Linux hosts. Steps 1 to 4 start from a server and an installer of
+    the release pinned in `hack/kind/versions.env`; from step 5 on, the server and the installer are those of the candidate. The
+    section says which distributions the beta condition needs. A run on a real Windows machine is recorded but is not a condition. A
+    failure is fixed forward in the next candidate.
 12. **Update the status** in a pull request after the publication, see [After every publication](#after-every-publication), and
     decide about the [release post](#release-post).
 

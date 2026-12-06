@@ -958,7 +958,7 @@ variables and the pins: [`hack/kind/README.md`](../hack/kind/README.md#upgrade-t
 with the other kind tests: run one of them at a time.
 
 **In CI.** `.github/workflows/e2e-kind.yml` has two more jobs besides `kind` and `charts`. The job `quickstart` follows the
-[Kubernetes Quickstart](getting-started/kubernetes-kind.md) from a checkout to the end (`make kind-quickstart`), and the job `upgrade` runs
+[Kubernetes Quickstart](getting-started/kubernetes-kind.md) from a checkout to the end (`make kind-quickstart-all`), and the job `upgrade` runs
 `hack/kind/upgrade.sh --fresh` on the newest Kubernetes version of the matrix. Both start under the conditions of the probe, are no
 part of `ci-ok`, and upload the same kind of logs after a failure (artifacts `e2e-kind-quickstart` and `e2e-kind-upgrade`). The
 released migrations are pinned separately: `TestReleasedMigrationsAreUnchanged` in `internal/store/migrations/upgrade_test.go`
