@@ -6,7 +6,7 @@ description: "Exact descriptions of the GitOps objects, the command line tools a
 
 The reference pages list facts: fields, defaults, flags, codes and limits. They describe the system and do not explain or
 instruct. For explanations see the [concepts](../concepts/_index.md), for instructions the
-[how-to guides](../tasks/_index.md).
+[user manual](../tasks/_index.md).
 
 | Page | Content |
 |---|---|

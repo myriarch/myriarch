@@ -1,11 +1,14 @@
 ---
-title: "Operations"
+title: "Administrator manual"
 weight: 50
-description: "Run myriarchd in production: installation, authentication, upgrades, backup and restore, monitoring, security settings and troubleshooting."
+description: "The administrator manual: install Myriarch with Docker Compose or Helm and run it in production: authentication, hardening, upgrades, backup, monitoring, high availability, air-gapped use and troubleshooting."
 ---
 
-These pages are for the people who run a Myriarch installation. They are written for a reader who already knows the
-[concepts](../concepts/_index.md) and wants to operate the system reliably.
+This is the administrator manual. It is for the people who install and run a Myriarch server: installation with Docker Compose
+or Helm, authentication, hardening, upgrade, backup, monitoring, high availability, air-gapped use and troubleshooting. They
+are written for a reader who already knows the [concepts](../concepts/_index.md). Working with hosts, the GitOps repository and
+rollouts is in the [user manual](../tasks/_index.md); a first installation starts at
+[First host in 15 minutes](../getting-started/first-host.md).
 
 | Page | What it covers |
 |---|---|
@@ -13,7 +16,6 @@ These pages are for the people who run a Myriarch installation. They are written
 | [Install with Helm](install-helm.md) | The server on Kubernetes with the Helm chart, from the repository or as a signed OCI chart: image, database, first sign-in, GitOps repository, access for agents and enrollment tokens. |
 | [Authentication](authentication.md) | How people sign in (OpenID Connect, the bootstrap admin) and how agents enroll, with recipes for common identity providers. |
 | [High availability](high-availability.md) | The leader failover after a hard failure and the setting that bounds it, and how to size `shutdownTimeout` and `terminationGracePeriodSeconds`. |
-| [Upgrade from v0.1.0 to v0.2.0](upgrade-to-v0-2-0.md) | Migrations and the rolling update, new and changed settings, the Helm chart, the installers and the deprecated Kubernetes collector files. |
 | [Upgrade myriarch](upgrade.md) | What to check before a server upgrade, the rolling update, the installer bundles and the way back. |
 | [Backup and restore](backup-restore.md) | What to back up, how to restore the database and what the server does afterwards. |
 | [Monitoring](monitoring.md) | The metrics and health endpoints, the alert rules of the chart and what to watch. |

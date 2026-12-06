@@ -272,7 +272,7 @@ The steps of the maintainer. None of them needs a file in the repository.
    shows an empty `Disallow:` and the sitemap line; `curl -sI https://myriarch.dev/no-such-page/` answers 404, and the body is the page of
    `404.html`.
 5. **The GitHub repository,** before the announcement. Set the description "GitOps-governed fleet manager for OpenTelemetry Collectors, built
-   on OpAMP. Git sets the frame, the UI operates, every action is audited." and the website `https://myriarch.dev`. Use topics that
+   on OpAMP. Git sets the frame, the UI operates, every state-changing action is audited." and the website `https://myriarch.dev`. Use topics that
    describe the project, at least `opentelemetry`, `opentelemetry-collector`, `opamp`, `fleet-management`, `gitops`, `kubernetes` and
    `observability`, and never the abbreviation `otel` ([ADR-0016](../docs/adr/0016-trademark-usage-and-name-protection.md)). Upload
    `assets/brand/social-preview.png` as the social preview (Settings, General).

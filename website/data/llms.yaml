@@ -17,7 +17,7 @@
 # middle of a sentence, "Myriarch" at the start of a sentence. Write only what the documentation backs; the support levels and the release
 # status change, so name neither. A note carries the caveat of its page: a tutorial that runs the server in development mode says so,
 # because a reader of llms.txt does not open the page.
-summary: "Myriarch is an open-source OpAMP server and fleet manager for OpenTelemetry Collectors. Git is the source of truth for blueprints, fleets, rollout policies and the allowed collector versions; the web UI and the REST API operate within that frame, and every operator action is audited."
+summary: "Myriarch is an open-source OpAMP server and fleet manager for OpenTelemetry Collectors. Git is the source of truth for blueprints, fleets, rollout policies and the allowed collector versions; the web UI and the REST API operate within that frame, and every state-changing action is audited."
 
 details:
   - "What it does: collectors keep running under the upstream OpAMP Supervisor. The server myriarchd renders one configuration per collector from layered blueprints, offers it over OpAMP, rolls changes out in waves with approvals, health gates and rollback, and starts collector version updates through exchangeable executors, because the Supervisor cannot replace the collector binary."
@@ -47,7 +47,9 @@ sections:
   - title: Start here
     links:
       - page: /docs/getting-started/
-        note: "Tutorials that start a complete system on your own machine, from source, with Docker Compose or on a local kind cluster; the first two run the server in development mode, and none of them is a production setup; the page also describes the agent skill myriarch for AI coding agents."
+        note: "The way in: the production start page, a quick trial with Docker Compose, and tutorials for a local kind cluster or a build from source; the page also describes the agent skill myriarch for AI coding agents."
+      - page: /docs/getting-started/first-host/
+        note: "The production setup on one Linux host with Docker Compose (TLS, secrets as files), the GitOps template in your own repository and the first enrolled host."
       - page: /docs/getting-started/local-dev/
         note: "Build from source and run the server in development mode with an embedded database, the example GitOps repository and simulated collectors."
       - page: /docs/getting-started/first-fleet-and-rollout/
@@ -89,7 +91,7 @@ sections:
       - page: /docs/architecture/
         note: "Components, data flows, high availability, scaling and observability."
 
-  - title: How-to guides
+  - title: User manual
     links:
       - page: /docs/tasks/manage-many-collectors/
         note: "Set up the server, a GitOps repository, the hosts and the first rollout; the server in the tutorials runs in development mode."
@@ -125,7 +127,7 @@ sections:
       - page: /docs/reference/helm-chart-collector/
         note: "Modes, Pod Security, OpenShift, container mode and the configuration values of the collector Helm chart."
 
-  - title: Operations and security
+  - title: Administrator manual and security
     links:
       - page: /docs/operations/install-helm/
         note: "Install the server on Kubernetes with the Helm chart."
@@ -143,8 +145,6 @@ sections:
         note: "Metrics, health endpoints and the alert rules of the Helm chart."
       - page: /docs/operations/air-gapped/
         note: "Run the server without internet access: images, installer bundles, the mirror toolkit and the release tracker."
-      - page: /docs/operations/upgrade-to-v0-2-0/
-        note: "What to do before and after the upgrade from v0.1.0 to v0.2.0."
       - page: /docs/operations/production-checklist/
         note: "The settings that matter for security and what the server refuses at startup."
       - page: /docs/operations/troubleshooting/

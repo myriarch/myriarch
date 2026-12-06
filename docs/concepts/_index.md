@@ -7,7 +7,7 @@ description: "The ideas behind myriarch: OpAMP and the Supervisor, Git as the so
 These pages explain what the objects of a myriarch installation are and why they behave the way they do. They are
 written to be read in order, but each page stands on its own. For the exact field lists, defaults and error codes see
 the [GitOps schema reference](../reference/gitops-schema.md). For step-by-step instructions see the
-[how-to guides](../tasks/_index.md). The [architecture](../architecture.md) shows how the components fit together, and the
+[user manual](../tasks/_index.md). The [architecture](../architecture.md) shows how the components fit together, and the
 [security model](../security/model.md) describes the controls behind them. [OpAMP, the Supervisor and the Collector](opamp.md) comes first if OpAMP is new to you; for the whole path from an empty repository to the first rollout, follow [Manage many OpenTelemetry Collectors with OpAMP and Git](../tasks/manage-many-collectors.md).
 
 | Page | What it explains |

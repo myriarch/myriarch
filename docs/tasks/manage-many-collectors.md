@@ -11,7 +11,7 @@ waves, with approvals and rollback, and records every action in the audit log. T
 repository to the first rollout. It is designed for around 1,000 collectors, with headroom up to 5,000 (design targets, see the
 [architecture](../architecture.md#scaling)).
 
-Myriarch is alpha; the [README](../../README.md#status) lists the support level of each component. Read
+Myriarch is alpha; [Support levels and tested platforms](../operations/tested-platforms.md) lists the support level of each component. Read
 [OpAMP, the Supervisor and the Collector](../concepts/opamp.md) and the [concepts](../concepts/_index.md) first if OpAMP or the
 terms blueprint, fleet and rollout are new to you. The [comparison](../../website/content/project/comparison.md) shows when another
 option fits better.

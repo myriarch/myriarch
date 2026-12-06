@@ -6,9 +6,9 @@ Guidance for AI coding agents and for humans who work in this repository. Human 
 ## What this project is
 
 Myriarch is a fleet manager for OpenTelemetry Collectors, built on OpAMP. Git is the source of truth for blueprints, fleets,
-rollout policies and allowed collector versions; the web UI and the REST API operate within that frame, and every operator
+rollout policies and allowed collector versions; the web UI and the REST API operate within that frame, and every state-changing
 action is audited. Collectors run under the upstream OpAMP Supervisor, which cannot replace the collector binary, so version
-updates go through exchangeable executors (the host agent `myriarch-updater`, a webhook or an AWX call).
+updates go through exchangeable executors (the host agent `myriarch-updater`, a webhook, an AWX call or the experimental `gitops-pr`).
 
 | Binary | Purpose |
 |---|---|

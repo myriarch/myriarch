@@ -1,37 +1,39 @@
 ---
 title: "Getting started"
 weight: 10
-description: "Tutorials: run myriarch, an open-source OpAMP server for OpenTelemetry Collectors, on your own machine from source, with Docker Compose or on kind."
+description: "Start here: run Myriarch, an open-source OpAMP server for OpenTelemetry Collectors, in production on one host, try it with Docker Compose, or develop with it on kind or from source."
 ---
 
-These pages are the tutorials of the documentation. They teach by doing: you follow the steps in order and end with a
-working system. For a real installation, start with [First host in 15 minutes](first-host.md): the production Compose setup, your own
-GitOps repository and one host in its fleet. To try Myriarch first, three paths lead to a working system. With Docker Compose, one file starts the server, PostgreSQL and the simulator from the
-release images; you need only Docker. On Kubernetes, one script starts a kind cluster with the Helm charts of the server and of
-the collector. From source, Myriarch runs on a development machine without a container runtime and without external services:
-`myriarchd dev` starts the server with an embedded PostgreSQL, the example GitOps repository and well-known development logins,
-and `myriarch-sim` connects simulated collectors to it.
+Two pages are the way in. To run Myriarch for real, start with [First host in 15 minutes](first-host.md): the production
+Compose setup (TLS on the server, secrets as files), the GitOps template in your own repository and one Linux host in its
+fleet. To only try it, [Docker Compose](docker-compose.md) starts the server, PostgreSQL and 200 simulated collectors from
+the release images; you need Docker, `curl` and a POSIX shell. After that, the documentation has two manuals: the
+[user manual](../tasks/_index.md) for the people who work with hosts, the GitOps repository and rollouts, and the
+[administrator manual](../operations/_index.md) for the people who install and run the server. If you want to know first what
+Myriarch is and when it fits, read [What is Myriarch?](../../website/content/project/what-is-myriarch.md) and the
+[comparison](../../website/content/project/comparison.md).
 
 | Page | What you get |
 |---|---|
-| [First host in 15 minutes](first-host.md) | The production Compose setup (PostgreSQL, TLS on the server, secrets as files), the GitOps template in your own repository and one Linux host in its fleet. CI runs its commands. |
-| [Docker Compose](docker-compose.md) | The server, PostgreSQL and 200 simulated collectors on one machine from the release images, for an evaluation; your own GitOps directory, reset. |
+| [First host in 15 minutes](first-host.md) | For production: the production Compose setup (PostgreSQL, TLS on the server, secrets as files), the GitOps template in your own repository and one Linux host in its fleet. CI runs its commands. |
+| [Docker Compose](docker-compose.md) | To try it: the server, PostgreSQL and 200 simulated collectors on one machine from the release images, in development mode; your own GitOps directory, reset. |
+
+## Try and develop
+
+These pages run the server in a laboratory setup or on a development machine. None of them is a production installation.
+
+| Page | What you get |
+|---|---|
 | [Kubernetes on kind](kubernetes-kind.md) | A kind cluster with the server chart and the collector chart (a gateway and a node agent), the sign-in to the UI, a first configuration rollout and a first version rollout, in about ten minutes (measured in CI). |
-| [Local development](local-dev.md) | From the source code to a running server with a sample fleet: build, start, sign in, change the GitOps repository, call the REST API, validate and render configuration with `myrctl`. |
 | [Your first fleet and rollout](first-fleet-and-rollout.md) | A guided first session from source: write a fleet and a rollout policy, enroll ten simulated collectors with an enrollment token and roll out a change in two waves with an approval. |
+| [Local development](local-dev.md) | From the source code to a running server with a sample fleet: build, start, sign in, change the GitOps repository, call the REST API, validate and render configuration with `myrctl`. |
+| [Simulate a fleet](../tasks/simulate-a-fleet.md) | Thousands of simulated supervisors and updaters with `myriarch-sim`. |
+| [Connect a real supervisor](../tasks/connect-a-real-supervisor.md) | The upstream OpAMP Supervisor and `otelcol-contrib` on your machine. |
+| [Run two replicas locally](../tasks/run-two-replicas-locally.md) | Leader election and failover with two `myriarchd` replicas. |
 
-If you want to know first what myriarch is and when it fits, read [What is Myriarch?](../../website/content/project/what-is-myriarch.md) and the [comparison](../../website/content/project/comparison.md). [Manage many OpenTelemetry Collectors with OpAMP and Git](../tasks/manage-many-collectors.md) leads from the tutorials to a fleet of real hosts.
-
-The pages in [How-to guides](../tasks/_index.md) build on this setup. Start with [Simulate a fleet](../tasks/simulate-a-fleet.md)
-to fill the system with agents, then roll out a [configuration change](../tasks/roll-out-a-config-change.md) or a
-[collector version](../tasks/roll-out-a-collector-version.md).
-
-To try the whole system on Kubernetes, with the Helm charts, real server pods and real collectors, follow
-[Kubernetes on kind](kubernetes-kind.md). The kind probe in [hack/kind/README.md](../../hack/kind/README.md) builds the same kind
-of cluster from zero and runs numbered checks against it. All three tutorials use demo policies with a health wait of 30
-seconds, so a rollout takes about a minute after you approve its last wave; the pages say so. For a real installation read
-[Install with Helm](../operations/install-helm.md), [Install the collector with Helm](../operations/install-collector-helm.md)
-and the [production checklist](../operations/production-checklist.md).
+The demo policies of the tutorials use a health wait of 30 seconds, so a rollout takes about a minute after you approve its
+last wave. The kind probe in [hack/kind/README.md](../../hack/kind/README.md) builds the same kind of cluster from zero and
+runs numbered checks against it. For the development guide see [development.md](../development.md).
 
 ## With an AI coding agent
 

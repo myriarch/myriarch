@@ -70,7 +70,7 @@ Myriarch takes another route on Kubernetes: its Helm chart `myriarch-collector` 
 
 ## If you already use Ansible AWX or a deployment pipeline
 
-You can keep them. The `awx` executor of myriarch launches a job template of Ansible AWX or Ansible Automation Platform with the hosts of a wave as its limit, and the `webhook` executor calls a URL, for example a pipeline that changes an image tag. Myriarch decides which hosts update when, and a host counts as updated only when its collector reports the new version ([Executors](/docs/concepts/executors/)).
+You can keep them. The `awx` executor of myriarch launches a job template of Ansible AWX or Ansible Automation Platform with the hosts of a wave as its limit, and the `webhook` executor calls a URL, for example a pipeline that changes an image tag; for Kubernetes the experimental `gitops-pr` executor opens the pull or merge request instead. Myriarch decides which hosts update when, and a host counts as updated only when its collector reports the new version ([Executors](/docs/concepts/executors/)).
 
 ## When does what fit?
 
@@ -87,7 +87,7 @@ describes no hosted service.
 
 **Myriarch fits** when you run many collectors (it is designed for around 1,000, with headroom up to 5,000; these are design targets, not measured limits), want Git to be the
 source of truth, need changes to reach hosts in waves with approvals and rollback, need collector version updates that the
-supervisor cannot do, and want every operator action audited.
+supervisor cannot do, and want every state-changing action audited.
 
 ## When Myriarch is not the right choice
 
