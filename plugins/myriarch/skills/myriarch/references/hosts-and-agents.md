@@ -16,7 +16,7 @@ hosts to another fleet", "a cloned VM", "the instance uid is bound to another cr
 
 ## Ask before
 
-Creating a token. Revoking a token: name the agents that it disconnects (`enrollmentTokenId` of `GET /api/v1/agents/<id>`;
+Creating a token. Revoking a token: name the agents that it disconnects (`agent.enrollmentTokenId` of `GET /api/v1/agents/<id>`;
 the list does not carry it). Running an installer, `--uninstall` or `--purge`. Restarting or resyncing an agent: name the
 host. Re-enrolling or forgetting an agent. A change that moves hosts to another fleet: say how many; it applies the new
 configuration at once, without waves.

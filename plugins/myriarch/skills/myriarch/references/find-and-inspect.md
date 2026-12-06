@@ -23,7 +23,7 @@ Saving a filter with *Share with all users* (every user sees it), deleting a sav
    `GET /api/v1/agents`), and `DELETE /api/v1/saved-filters/<id>` (an own filter).
 3. **One host.** Its page has the tabs *Overview*, *Health*, *Configuration*, *Components*, *Events* and *Rollouts*.
    *Configuration* shows *Desired*, *Assigned* and *Effective (from agent)*, and *Compare with* in *Side by side* or
-   *Diff*. API: `GET /api/v1/agents/<id>` (`fleet`, `configSync`, `updater`, `enrollmentTokenId`);
+   *Diff*. API: `GET /api/v1/agents/<id>` (`agent.assignment.fleetName`, `configSync`, `agent.updater`, `agent.enrollmentTokenId`);
    `GET /api/v1/agents/<id>/desired-config?which=desired` (or `which=assigned`); `GET /api/v1/agents/<id>/effective-config`
    (what the collector reports, secrets redacted by the collector; 404 for an OpAMP Bridge);
    `GET /api/v1/agents/<id>/components`; `GET /api/v1/agents/<id>/events?limit=50` (newest first, `before` pages back).

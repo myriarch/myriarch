@@ -18,9 +18,10 @@ rollout actions; write access to the GitOps repository for the frame and the cle
 
 ## Ask before
 
-Acknowledging, refreshing, prefetching (it downloads the archive of every platform it names), pushing the frame or the
-cleanup, choosing (name the fleet, the version, `agentsToUpdate` and the policy), every rollout action, clearing a choice
-(the Git version can be a downgrade), deleting an artifact.
+Acknowledging, refreshing, prefetching (it downloads the archive of every platform it names), pushing the frame, a Git
+version change (name the fleet, the version and the collectors it updates), the component list or the cleanup, choosing
+(name the fleet, the version, `agentsToUpdate` and the policy), every rollout action, clearing a choice (the Git version can
+be a downgrade), deleting an artifact.
 
 ## Steps
 
@@ -103,9 +104,8 @@ becomes invalid and puts the fleet on hold. Check `status.versionTarget.source` 
   then select *Clear selection*. API: `POST /api/v1/fleets/<fleet>/actions/clear-version-selection` with
   `{"reason":"rolled back"}`. Without a reason, a frame with `requireReason` answers 422 `reason_required`. The Git version
   applies until a new choice. After a rollback the UI choice stays active: clear it this way.
-- *On hold*: *Select another version* or *Clear selection (Git target applies)*. Widening the frame does not bring the old
-  choice back.
-- The Git version can be a downgrade; the updater goes back one step only unless the host policy allows downgrades.
+- *On hold*: *Select another version* or *Clear selection (Git target applies)*; widening the frame does not bring the old
+  choice back. The Git version can be a downgrade; the updater goes back one step only unless the host policy allows it.
 - History: *History* on the fleet page, *Open in audit log*.
 
 ## Pages

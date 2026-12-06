@@ -47,7 +47,7 @@ API: `POST /api/v1/rollouts/<id>/actions/pause`, `POST /api/v1/rollouts/<id>/act
 | `paused` by a person | `resume` |
 | `pending` (the rollout) | `rollouts.autoStart` is off: `resume` starts it. A first wave with `requireApproval` goes to `waiting_approval` instead |
 | `failed` | The fleet is blocked: `abort`, `rollback` or `retry-failed`; a fleet removed from Git needs `abort` |
-| Targets stay `pending` while the rollout is `running` | The artifact still downloads or is verified (`GET /api/v1/artifacts?version=<version>`: `pending`, `downloading`, `failed`); targets `in_progress` or `verifying` fill `maxConcurrent`; an offline agent waits for `offlineGracePeriod`, then it is `skipped`. Nothing to resume |
+| Targets stay `pending` while the rollout is `running` | The artifact still downloads or is verified (`GET /api/v1/artifacts?version=<version>`: `pending` or `downloading`; a `failed` download fails the targets, "artifact ... is not available", and `onFailure` applies: fix the source, then `retry-failed`); targets `in_progress` or `verifying` fill `maxConcurrent`; an offline agent waits for `offlineGracePeriod`, then it is `skipped`. Nothing to resume while it downloads |
 | Targets in `waiting_window` (*Waiting for window*) | The maintenance window is closed; they wait without a deadline |
 | Target `skipped`, offline | Configuration catches up when the host is back; `retry-failed` also resets skipped targets |
 | Configuration target failed, "unhealthy during the health wait" | Often a version update on the same host: finish it, then `retry-failed` |

@@ -6,7 +6,9 @@ to test notifications.
 
 ## Ask before
 
-An upgrade, stopping the server, a restore, a key rotation, a test notification.
+An upgrade; a change of the server configuration or of chart values (monitoring, notification channels) and the restart;
+stopping the server; a restore, and after it each pause and each token revocation (name the rollouts and the agents); a key
+rotation; a test notification.
 
 ## Steps
 
