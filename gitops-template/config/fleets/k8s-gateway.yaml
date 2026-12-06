@@ -1,5 +1,5 @@
-# Gateway collectors in a Kubernetes cluster (namespace observability, StatefulSet otel-gateway; see the overlay in
-# deploy/examples/production/collector).
+# Gateway collectors in a Kubernetes cluster (namespace observability, StatefulSet otel-gateway; see the legacy overlay in
+# contrib/legacy-kubernetes-collector/production-overlay).
 # Executor "none": myriarchd manages only the configuration. The version changes through the image digest in the
 # kustomize overlay; collector.version must match it and serves display and outdated detection. No version rollouts
 # are created.

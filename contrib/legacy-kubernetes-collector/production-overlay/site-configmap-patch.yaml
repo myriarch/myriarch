@@ -1,5 +1,5 @@
 # Site values of the cluster (via envFrom in the gateway). Overrides ALL six keys of the base ConfigMap
-# myriarch-site (merge) so that no sample value of the base is left over; verify.sh checks that.
+# myriarch-site (merge) so that no sample value of the base is left over.
 # PLACEHOLDER: endpoint = publicUrl of myriarchd with wss://.
 apiVersion: v1
 kind: ConfigMap

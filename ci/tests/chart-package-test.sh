@@ -110,7 +110,7 @@ has() { case "$2" in *"$1"*) ok "$3" ;; *) fail "$3 (missing: $1)" ;; esac; }
 has "[High availability](${GH}/blob/v0.2.0/docs/operations/high-availability.md)" "${R0}" "package: a link into docs/ points to the tag"
 has "(${GH}/blob/v0.2.0/docs/security/verify-releases.md#verify-the-helm-chart)" "${R0}" "package: the anchor of a link is kept"
 has '[`values.schema.json`]('"${GH}"'/blob/v0.2.0/deploy/helm/myriarch/values.schema.json)' "${R0}" "package: a link to a file of the chart"
-has "[example for clusters without Helm](${GH}/blob/v0.2.0/deploy/examples/production/monitoring/prometheusrule.yaml)" "${R0}" "package: a link into deploy/examples"
+has "[Monitoring](${GH}/blob/v0.2.0/docs/operations/monitoring.md)" "${R0}" "package: the link of the alert rules into docs/"
 has "[Values schema](#values-schema)" "${R0}" "package: an in-page link stays"
 if printf '%s\n' "${R0}" | grep -qE '\]\((\.\./|values|examples/)'; then fail "package: a relative link is left"; else ok "package: no relative link is left"; fi
 has "${GH}/blob/v0.2.0-rc.1/" "$(tar -xzOf "${W}/rc/myriarch-0.2.0-rc.1.tgz" myriarch/README.md)" "package: a release candidate links its own tag"

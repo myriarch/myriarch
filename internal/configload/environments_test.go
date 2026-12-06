@@ -6,6 +6,7 @@ package configload
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -13,23 +14,30 @@ import (
 	"github.com/myriarch/myriarch/internal/config"
 )
 
-// FX-10: the configuration files of the deployment examples
-// (deploy/examples/<name>/) match the configuration contract: the same check
-// that "myriarchd config validate --skip-files" makes in CI, and the config:
-// section of the Helm values decodes without unknown keys.
+// FX-10: the configuration file of the Compose production profile
+// (deploy/compose/production/myriarchd.yaml) matches the configuration contract:
+// the same check that "myriarchd config validate --skip-files" makes in CI, and
+// the config: section of the Helm example values (deploy/helm/myriarch/examples/)
+// decodes without unknown keys.
 //
 // The tests fail when no example file is found, so a moved or deleted example
 // cannot silently disable them.
 
-const examplesGlob = "../../deploy/examples/*"
+const (
+	composeConfigGlob = "../../deploy/compose/*/myriarchd.yaml"
+	helmExamplesDir   = "../../deploy/helm/myriarch/examples"
+)
 
 func TestEnvironmentConfigFilesAreValid(t *testing.T) {
-	files, err := filepath.Glob(examplesGlob + "/myriarchd.yaml")
+	if runtime.GOOS == "windows" {
+		t.Skip("the Compose files configure a Linux container; Windows does not treat their /etc paths as absolute")
+	}
+	files, err := filepath.Glob(composeConfigGlob)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(files) == 0 {
-		t.Fatal("no deploy/examples/*/myriarchd.yaml found")
+		t.Fatal("no deploy/compose/*/myriarchd.yaml found")
 	}
 	for _, f := range files {
 		t.Run(filepath.Base(filepath.Dir(f)), func(t *testing.T) {
@@ -48,17 +56,12 @@ func TestEnvironmentConfigFilesAreValid(t *testing.T) {
 }
 
 func TestEnvironmentHelmValuesDecode(t *testing.T) {
-	files, err := filepath.Glob(examplesGlob + "/*values*.yaml")
+	files, err := filepath.Glob(helmExamplesDir + "/*.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	more, err := filepath.Glob(examplesGlob + "/*/*values*.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	files = append(files, more...)
 	if len(files) == 0 {
-		t.Fatal("no deploy/examples/**/*values*.yaml found")
+		t.Fatal("no deploy/helm/myriarch/examples/*.yaml found")
 	}
 	checked := 0
 	for _, f := range files {

@@ -1,0 +1,80 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Test input of ci/helm-conform.sh (case prod-options), applied on top of deploy/helm/myriarch/examples/production.yaml. It sets the
+# options that no shipped profile sets, so that their template branches are rendered, schema-checked and validated by
+# "myriarchd config validate": a private registry with a pull secret, optional secret environment, the internal CA mount,
+# the artifact mirror with its authentication, executors, a notification channel, release tracking and retention. Every
+# host name and address is a documentation placeholder.
+image:
+  repository: registry.example.com/myriarch/myriarch
+imagePullSecrets:
+  - name: registry-pull-secret
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeral-storage: 512Mi
+  limits:
+    memory: 1Gi
+    ephemeral-storage: 12Gi
+emptyDir:
+  sizeLimit: 10Gi
+secretEnv:
+  - name: MYRIARCH_EXEC_AWX_TOKEN
+    key: awx-token
+    optional: true
+extraVolumes:
+  - name: internal-ca
+    configMap:
+      name: internal-ca
+      items:
+        - key: ca.crt
+          path: ca.crt
+extraVolumeMounts:
+  - name: internal-ca
+    mountPath: /etc/myriarchd/ca
+    readOnly: true
+networkPolicy:
+  metrics:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+config:
+  releases:
+    enabled: true
+    tokenFile: /etc/myriarchd/secrets/github-token
+  artifacts:
+    dir: /var/lib/myriarchd/artifacts
+    sourceBaseUrl: https://mirror.example.com/otelcol-github-releases
+    sourceAuth:
+      tokenFile: /etc/myriarchd/secrets/mirror-token
+    allowedRedirectHosts:
+      - mirror.example.com
+    prefetchPlatforms: [linux/amd64]
+    maxCacheBytes: 8589934592
+    verify:
+      requireChecksum: true
+      requireSignature: true
+  outbound:
+    caFile: /etc/myriarchd/ca/ca.crt
+    allowedCidrs:
+      - 192.0.2.10/32
+      - 192.0.2.20/32
+      - 192.0.2.30/32
+  executors:
+    allowedWebhookHosts: [awx.example.com]
+    secretEnvHosts:
+      MYRIARCH_EXEC_AWX_TOKEN: [awx.example.com]
+  notifications:
+    channels:
+      - name: slack-fleet-alerts
+        type: slack
+        urlFile: /etc/myriarchd/secrets/slack-webhook-url
+        events: ["release.*", "rollout.*", "gitops.sync_failed"]
+        minSeverity: info
+  rollouts:
+    defaultTimezone: UTC
+  retention:
+    offlineAgents: 168h

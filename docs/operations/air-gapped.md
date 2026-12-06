@@ -73,7 +73,7 @@ digests are in the chart values. `global.imageRegistry` replaces the registry ho
 `global.imageRegistry=registry.example.com`, and `imagePullSecrets` names the pull secret. The charts are OCI artifacts as
 well: copy them with `helm pull oci://ghcr.io/myriarch/charts/myriarch --version <version>` and push them to your registry
 (`helm push`), and the same for `myriarch-collector`. A repository that starts with a
-host of its own is used unchanged. The [production example](../../deploy/examples/production/README.md) has a full values file.
+host of its own is used unchanged. The [production profile](../../deploy/helm/myriarch/examples/production.yaml) is a full values file.
 
 ## Sigstore without internet
 

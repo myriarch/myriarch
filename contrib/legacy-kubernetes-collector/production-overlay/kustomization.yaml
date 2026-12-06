@@ -1,15 +1,16 @@
-# Gateway collector of the production example (Kubernetes cluster, namespace observability).
+# Gateway collector overlay of the legacy Kubernetes collector (namespace observability). It leaves with the legacy
+# collector files in v0.6.0.
 #
-#   kubectl apply -k deploy/examples/production/collector
+#   kubectl apply -k contrib/legacy-kubernetes-collector/production-overlay
 #
-# Overlay on the unchanged base contrib/legacy-kubernetes-collector/kustomize (the base is checked by Go tests and stays the source of
+# Overlay on the unchanged base ../kustomize (the base is checked by Go tests and stays the source of
 # truth): only the StatefulSet otel-gateway (the DaemonSet otel-agent and its NetworkPolicy are removed), image from
 # your registry pinned by digest, site values of the cluster, CA bundle for wss://. A version change is made through
 # the image digest (images: below).
 #
-# Create first (create-secrets.example.sh): namespace, pull secret registry-pull-secret, ConfigMap internal-ca,
+# Create first: namespace, pull secret registry-pull-secret, ConfigMap internal-ca,
 # Secret myriarch-enrollment (key token: enrollment token) and Secret otel-collector-secrets (BACKEND_API_TOKEN,
-# a dummy value in this example).
+# a dummy value).
 #
 # Optional: host collectors send OTLP to the gateway -> uncomment the component:
 #   components:
@@ -19,13 +20,13 @@ kind: Kustomization
 namespace: observability
 
 resources:
-  - ../../../../contrib/legacy-kubernetes-collector/kustomize
+  - ../kustomize
 
 # components:
 #   - components/external-gateway
 
-# Image from your container registry (replace registry.example.com via IMAGE_REGISTRY, see README.md).
-# The digest is mandatory in this example: tags are mutable references. Take the digest of the signed release image
+# Image from your container registry (replace registry.example.com).
+# The digest is mandatory in this overlay: tags are mutable references. Take the digest of the signed release image
 # (COLLECTOR_DIGEST of the release pipeline) and enter it below; kustomize then renders name@sha256:... and ignores
 # any tag.
 images:
@@ -35,11 +36,11 @@ images:
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 
 patches:
-  # The node agent (DaemonSet) and its NetworkPolicy are removed: this example runs only the gateway.
+  # The node agent (DaemonSet) and its NetworkPolicy are removed: this overlay runs only the gateway.
   - path: delete-node-agent.yaml
   # Pull secret, SITE_* values, CA bundle in the StatefulSet
   - path: gateway-patch.yaml
   # Site values of the cluster (overrides all keys of the ConfigMap myriarch-site)
   - path: site-configmap-patch.yaml
-  # supervisor.yaml with server.tls.ca_file (otherwise identical to the base; verify.sh checks that)
+  # supervisor.yaml with server.tls.ca_file (otherwise identical to the base; a Go test checks that)
   - path: supervisor-configmap-patch.yaml

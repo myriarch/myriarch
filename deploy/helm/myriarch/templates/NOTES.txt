@@ -91,7 +91,7 @@ Check:
 Validate the configuration before deploying (no secrets, no network):
   helm template {{ .Release.Name }} <chart> -f <values> | yq 'select(.kind == "ConfigMap").data["myriarchd.yaml"]' > myriarchd.yaml
   myriarchd config validate --config myriarchd.yaml --skip-files
-Production example (values and a verification script): deploy/examples/production/README.md
+Production profile: deploy/helm/myriarch/examples/production.yaml
 Ingress variants, OpenShift and Dex quickstart: deploy/helm/myriarch/examples/
 Authentication: docs/operations/authentication.md
 
