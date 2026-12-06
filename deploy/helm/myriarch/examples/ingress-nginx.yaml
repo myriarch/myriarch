@@ -9,7 +9,8 @@
 # https://github.com/kubernetes/ingress-nginx).
 #
 # The file sets the annotations for long-lived WebSockets and the namespace of
-# the controller in the NetworkPolicy (ADJUST if it is named differently).
+# the controller in the NetworkPolicy (ADJUST if it is named differently), and the placeholders of the Ingress host and
+# the TLS Secret (ADJUST fleet.example.com and fleet-tls).
 # The HTTPRoute of the production profile is replaced by the Ingress.
 httpRoute:
   enabled: false

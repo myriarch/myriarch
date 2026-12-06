@@ -511,26 +511,45 @@ fi
 # ---------------------------------------------------------------------------------------------------------------------
 # production profile with the ingress and OpenShift overlays (they switch the HTTPRoute off)
 # ---------------------------------------------------------------------------------------------------------------------
-if [ -f "${values}" ]; then
-  run_case prod -f "${values}" || true
-  for f in "${examples}"/ingress-*.yaml; do
-    [ -f "${f}" ] || continue
-    v="$(basename "${f}" .yaml)"
-    v="${v#ingress-}"
-    if run_case "prod-${v}" -f "${values}" -f "${f}"; then
-      expect "prod-${v}" "Ingress with TLS" "1" "$(q "prod-${v}" 'select(.kind == "Ingress") | .spec.tls | length')"
-      expect "prod-${v}" "no HTTPRoute" "" "$(q "prod-${v}" 'select(.kind == "HTTPRoute") | .kind')"
-    fi
-  done
-  if [ -f "${examples}/openshift.yaml" ]; then
-    if run_case prod-openshift -f "${values}" -f "${examples}/openshift.yaml"; then
-      check_openshift_profile prod-openshift
-      expect prod-openshift "no Ingress" "" "$(q prod-openshift 'select(.kind == "Ingress") | .kind')"
-      expect prod-openshift "no HTTPRoute" "" "$(q prod-openshift 'select(.kind == "HTTPRoute") | .kind')"
-    fi
+for f in "${examples}"/ingress-*.yaml; do
+  [ -f "${f}" ] || continue
+  v="$(basename "${f}" .yaml)"
+  v="${v#ingress-}"
+  if run_case "prod-${v}" -f "${values}" -f "${f}"; then
+    expect "prod-${v}" "Ingress with TLS" "1" "$(q "prod-${v}" 'select(.kind == "Ingress") | .spec.tls | length')"
+    expect "prod-${v}" "no HTTPRoute" "" "$(q "prod-${v}" 'select(.kind == "HTTPRoute") | .kind')"
   fi
-else
-  warn "${values} is missing: skipping the production profile cases"
+done
+if [ -f "${examples}/openshift.yaml" ]; then
+  if run_case prod-openshift -f "${values}" -f "${examples}/openshift.yaml"; then
+    check_openshift_profile prod-openshift
+    expect prod-openshift "no Ingress" "" "$(q prod-openshift 'select(.kind == "Ingress") | .kind')"
+    expect prod-openshift "no HTTPRoute" "" "$(q prod-openshift 'select(.kind == "HTTPRoute") | .kind')"
+  fi
+fi
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the options that no shipped profile sets (fixture ci/tests/testdata/helm-options-values.yaml): pull secret, optional secret
+# environment, internal CA mount, artifact mirror, executors, notification channel, release tracking, retention
+# ---------------------------------------------------------------------------------------------------------------------
+if run_case prod-options -f "${values}" -f ci/tests/testdata/helm-options-values.yaml; then
+  c=prod-options
+  expect "${c}" "pull secret" "registry-pull-secret" "$(dep ${c} '.spec.template.spec.imagePullSecrets[0].name')"
+  expect "${c}" "image from the private registry" "true" \
+    "$(dep ${c} '.spec.template.spec.containers[0].image | test("^registry.example.com/myriarch/myriarch[:@]")')"
+  expect "${c}" "optional secretKeyRef of the executor token" "awx-token true" \
+    "$(dep ${c} '.spec.template.spec.containers[0].env[] | select(.name == "MYRIARCH_EXEC_AWX_TOKEN") | .valueFrom.secretKeyRef | .key + " " + (.optional | tostring)')"
+  expect "${c}" "internal-ca volume and mount" "internal-ca /etc/myriarchd/ca" \
+    "$(dep ${c} '.spec.template.spec.volumes[] | select(.name == "internal-ca") | .name') $(dep ${c} '.spec.template.spec.containers[0].volumeMounts[] | select(.name == "internal-ca") | .mountPath')"
+  expect "${c}" "outbound CA file" "/etc/myriarchd/ca/ca.crt" "$(qc ${c} '.outbound.caFile')"
+  expect "${c}" "artifact mirror authentication" "/etc/myriarchd/secrets/mirror-token mirror.example.com" \
+    "$(qc ${c} '.artifacts.sourceAuth.tokenFile') $(qc ${c} '.artifacts.allowedRedirectHosts[0]')"
+  expect "${c}" "executor hosts" "awx.example.com" "$(qc ${c} '.executors.allowedWebhookHosts[0]')"
+  expect "${c}" "notification channel with a URL file" "/etc/myriarchd/secrets/slack-webhook-url" "$(qc ${c} '.notifications.channels[0].urlFile')"
+  expect "${c}" "release tracking token file" "/etc/myriarchd/secrets/github-token" "$(qc ${c} '.releases.tokenFile')"
+  expect "${c}" "retention" "168h" "$(qc ${c} '.retention.offlineAgents')"
+  expect "${c}" "metrics scrape source" "monitoring" \
+    "$(q ${c} 'select(.kind == "NetworkPolicy") | .spec.ingress[] | select(.ports[0].port == "metrics" or .ports[0].port == 9090 or .ports[0].port == 8080) | .from[].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]' | grep -x monitoring | head -1)"
 fi
 
 # the collector chart (deploy/helm/myriarch-collector), same Kubernetes version and schema cache

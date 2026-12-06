@@ -9,7 +9,8 @@
 #      the entry point (transport.respondingTimeouts.idleTimeout) affects keep-alive connections.
 #      Confirm with a connection test longer than 5 minutes (myriarch-sim or a collector) that connections stay up.
 #  (2) Name of the entry points (websecure) and of the IngressClass (traefik).
-#  (3) Traefik trusts X-Forwarded-For only if the upstream addresses are listed in forwardedHeaders.trustedIPs;
+#  (3) The host and the TLS Secret (fleet.example.com, fleet-tls).
+#  (4) Traefik trusts X-Forwarded-For only if the upstream addresses are listed in forwardedHeaders.trustedIPs;
 #      myriarchd in turn evaluates the headers only from server.trustedProxies.
 # The HTTPRoute of the production profile is replaced by the Ingress.
 httpRoute:

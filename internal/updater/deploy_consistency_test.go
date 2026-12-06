@@ -103,6 +103,22 @@ func TestK8sConfigMapMatchesSupervisorTemplates(t *testing.T) {
 	}
 }
 
+// The overlay of the legacy collector replaces supervisor.yaml of the base ConfigMap. It must equal the template with the one
+// change that the overlay documents: server.tls.ca_file points to the CA bundle of the cluster.
+func TestK8sOverlaySupervisorConfigEqualsTemplateWithCAFile(t *testing.T) {
+	var cm struct {
+		Data map[string]string `yaml:"data"`
+	}
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "../contrib/legacy-kubernetes-collector/production-overlay/supervisor-configmap-patch.yaml"), &cm))
+	var got, want map[string]any
+	require.NoError(t, yaml.Unmarshal([]byte(cm.Data["supervisor.yaml"]), &got))
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, legacySupervisor+"/supervisor.yaml"), &want))
+	server, ok := want["server"].(map[string]any)
+	require.True(t, ok, "server in the template")
+	server["tls"] = map[string]any{"ca_file": "/etc/myriarch/ca/ca.crt"}
+	assert.Equal(t, want, got, "supervisor-configmap-patch.yaml of the overlay is out of sync with the template (follow template changes by hand)")
+}
+
 func TestK8sManifestsParseAndUseIdentityPersistence(t *testing.T) {
 	type doc struct {
 		Kind     string `yaml:"kind"`
@@ -982,10 +998,24 @@ func TestPrometheusRuleOfTheChart(t *testing.T) {
 	}
 	assert.Len(t, used, 9, "the metrics of the alerts")
 
+	// every expression selects by job and namespace, through $sel, $m or the explicit pair of the replica alert
+	var exprs int
+	for _, line := range strings.Split(tpl, "\n") {
+		if strings.Contains(line, "expr:") {
+			exprs++
+			assert.True(t, strings.Contains(line, "{{ $sel }}") || strings.Contains(line, "{{- $m -}}") ||
+				strings.Contains(line, "namespace={{ $ns | quote }}"), "an expression without the job and namespace selector: %s", strings.TrimSpace(line))
+		}
+	}
+	assert.Equal(t, len(alerts), exprs, "one expression per alert")
+
 	// the one alert that the health check touches names the threshold that the documentation quotes
 	i := strings.Index(tpl, "- alert: MyriarchUnauthorizedConnects")
 	require.GreaterOrEqual(t, i, 0)
-	block := tpl[i:]
+	block := tpl[i+1:]
+	if j := strings.Index(block, "- alert:"); j >= 0 {
+		block = block[:j] // this alert only, not the ones after it
+	}
 	assert.Contains(t, block, "[10m])) > 1")
 	assert.Contains(t, block, "for: 15m")
 	assert.Contains(t, block, "labels: {severity: info}")

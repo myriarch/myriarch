@@ -4,8 +4,8 @@
 #     -f deploy/helm/myriarch/examples/production.yaml -f deploy/helm/myriarch/examples/ingress-haproxy.yaml
 #
 # The tunnel timeout applies to WebSocket connections. CHECK: (1) class and namespace of the controller,
-# (2) the community controller jcmoraisjr/haproxy-ingress uses different annotations
-# (haproxy-ingress.github.io/timeout-tunnel), (3) that the controller sets X-Forwarded-For.
+# (2) the host and the TLS Secret (fleet.example.com, fleet-tls), (3) the community controller jcmoraisjr/haproxy-ingress uses different annotations
+# (haproxy-ingress.github.io/timeout-tunnel), (4) that the controller sets X-Forwarded-For.
 # The HTTPRoute of the production profile is replaced by the Ingress.
 httpRoute:
   enabled: false

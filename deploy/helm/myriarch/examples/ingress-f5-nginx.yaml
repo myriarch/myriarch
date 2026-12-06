@@ -4,7 +4,7 @@
 #     -f deploy/helm/myriarch/examples/production.yaml -f deploy/helm/myriarch/examples/ingress-f5-nginx.yaml
 #
 # CHECK before use: (1) the name of the controller's IngressClass (the default class is also called "nginx" - when
-# running next to ingress-nginx it is usually renamed), (2) the namespace for the NetworkPolicy, (3) whether the
+# running next to ingress-nginx it is usually renamed), (2) the namespace for the NetworkPolicy, (3) the host and the TLS Secret (fleet.example.com, fleet-tls), (4) whether the
 # controller sets X-Forwarded-For (default: yes) and whether a load balancer in front of it preserves the client
 # address.
 #
