@@ -98,7 +98,7 @@ release with one clear message per cause. It checks, in this order:
 8. The check run `ci-ok` of GitHub Actions exists for the commit and has finished with `success`. The guard asks the GitHub REST
    API with `curl`; the token needs only `checks: read` for this call. Any API error, an unexpected answer or a check run from another app
    refuses the release (fail closed).
-9. Every commit since the previous published release (all of the history before the first one) passes `ci/check-commit-provenance.sh`:
+9. Every commit since the previous published release (the whole history while no release is published) passes `ci/check-commit-provenance.sh`:
    a `Signed-off-by:` line that matches the author (or the squash merge of a pull request whose commits all have one), or the squash merge of a pull request of the project's machine account, or a
    Dependabot commit that GitHub confirms, or a commit recorded in `ci/provenance-exceptions.txt`
    ([ADR-0049](adr/0049-sign-off-for-the-project-machine-account.md)). The check needs no secret and uses the token of the run;
@@ -265,19 +265,24 @@ release.
      repository as they are.
    - **Windows signing.** `deploy/release/windows-signing.env` says what you expect (see [Windows signing rule](#windows-signing-rule)):
      `off` is allowed for a candidate.
-   - **Entries in `changelog.d/`.** Fold every file into the section and delete the files in the same pull request.
+   - **Entries in `changelog.d/`.** Fold every file into the section "Unreleased" (a candidate) or into the new
+     section `## [X.Y.Z]` (a final release), and delete the files in the same pull request.
    - **Trust store.** Raise `golang.org/x/crypto/x509roots/fallback` as [Dependency updates](development.md#dependency-updates) says
-     (`go list -m -u ...`, `go get ...@latest`, `go mod tidy`, `make notices`), or say in the pull request that it is already the newest.
+     (`go list -m -u golang.org/x/crypto/x509roots/fallback`, `go get golang.org/x/crypto/x509roots/fallback@latest`, `go mod tidy`,
+   `make notices`), or say in the pull request that it is already the newest.
 2. **Wait for `ci-ok`** on the merge commit of `main`. The guard refuses a commit without it. `ci-ok` does not contain the two
    workflows that need real machines. They do not run on a push to `main` (only on pull requests that touch their paths, on a
-   schedule and by hand), so after the merge start both by hand (`workflow_dispatch` on `main`, `release_tag` empty), or use a
-   scheduled run that ran on the merge commit:
+   schedule and by hand), so after the merge start both by hand (`workflow_dispatch` on `main`; for `host-e2e` leave `release_tag`
+   empty, for `e2e-kind` leave the input `skip` empty), or use a scheduled run that ran on the merge commit. The upgrade tests start
+   from the release pinned in `hack/kind/versions.env`; check that pin before you start them:
    - `host-e2e`: the installers, the updater and the services on fresh Ubuntu 24.04 runners (amd64 and arm64) and on Windows Server 2025
-     (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only; the scenario `upgrade` (Linux) upgrades a host that was installed with the previous minor
-     release, using the bundle of the commit.
-   - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions, the uninstall and
-     the upgrade from the chart of the tag v0.1.0) and the job `quickstart` (the Kubernetes Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the
-     previous minor release with `hack/kind/upgrade.sh`).
+     (Windows PowerShell 5.1 and PowerShell 7). The scenario `one-command` runs everywhere; `manual` runs on Linux only; the scenario
+     `upgrade` (Linux) upgrades a host that was installed with the release pinned in `hack/kind/versions.env`, using the bundle of
+     the commit.
+   - `e2e-kind`: the probe of `hack/kind`, and from v0.2.0 the job `charts` (both charts on two Kubernetes versions: the install with
+     the production profile and the uninstall) and the job `quickstart` (the Kubernetes
+     Quickstart from a checkout), and from v0.3.0 the job `upgrade` (the upgrade from the release pinned in `hack/kind/versions.env`
+     with `hack/kind/upgrade.sh`).
    A red row here is fixed before the tag: the smoke jobs after the publication cannot undo a release.
 3. **Tag** the merge commit with an annotated tag and push it:
 
@@ -317,15 +322,20 @@ release.
    without credentials: for each chart, `crane digest` of the version tag, `cosign verify` and `gh attestation verify` of that digest
    with the identity of the tag, as in [Verify releases](security/verify-releases.md#verify-the-helm-chart); the version tag is
    `X.Y.Z-rc.N` (no `v`), and the chart version and `appVersion` equal it.
-9. **Test the published release on real hosts.** In Actions, run the workflow `host-e2e` by hand (`workflow_dispatch`, branch `main`)
-   with `release_tag` set to the tag. It runs the scenario `one-command` and, on Linux, the scenario `upgrade` from the previous
-   minor release to the tag. The scenario `one-command` verifies the `checksums.txt` of the release keyless
+9. **Test the published release on fresh CI hosts.** In Actions, run the workflow `host-e2e` by hand (`workflow_dispatch`, branch `main`)
+   with `release_tag` set to the tag. It runs the scenario `one-command` and, on Linux, the scenario `upgrade` from the release
+   pinned in `hack/kind/versions.env` to the tag. The scenario `one-command` verifies the `checksums.txt` of the release keyless
    and installs from the published installer bundle of the release, on Ubuntu 24.04 (amd64 and arm64) and on Windows Server 2025 in
-   both PowerShell versions. A green run is the acceptance of the candidate on real runners; a red one is fixed forward in the next
-   candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
+   both PowerShell versions. A green run is the acceptance of the candidate on fresh CI hosts, which are throwaway runner VMs and not real hosts; a red one is
+   fixed forward in the next candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
 10. **Publish the metadata of each chart on Artifact Hub** when the board wants the repository listed or verified: follow
     [Artifact Hub](#artifact-hub), once per chart (`myriarch`, `myriarch-collector`). It needs the published chart and runs on the tag.
-11. **Update the status** in a pull request after the publication, see [After every publication](#after-every-publication), and
+11. **First candidate of every minor version only: run it on real hosts.** Follow the eight steps of the protocol in
+    [Real hosts](operations/tested-platforms.md#real-hosts) on real Linux hosts. Steps 1 to 4 start from a server and an installer of
+    the release pinned in `hack/kind/versions.env`; from step 5 on, the server and the installer are those of the candidate. The
+    section says which distributions the beta condition needs. A run on a real Windows machine is recorded but is not a condition. A
+    failure is fixed forward in the next candidate.
+12. **Update the status** in a pull request after the publication, see [After every publication](#after-every-publication), and
     decide about the [release post](#release-post).
 
 ## Release a final version
@@ -335,7 +345,7 @@ A final release is a normal release and is marked as the latest release when it 
 
 1. Open the pull request "Prepare vX.Y.Z". It, or one merged before it, also holds the checks of step 1 of
    [Release a candidate](#release-a-candidate) and the [review of the texts](#review-the-texts-before-every-tag). It runs
-   `scripts/set-version.sh X.Y.Z`, the heading `## [X.Y.Z] - YYYY-MM-DD` in
+   `scripts/set-version.sh X.Y.Z` and adds the heading `## [X.Y.Z] - YYYY-MM-DD` in
    `CHANGELOG.md` with an empty "Unreleased" section above it, and, **only for a reviewed exception**, `WINDOWS_UNSIGNED_FINAL_TAG`
    in `deploy/release/windows-signing.env` (see [Windows signing rule](#windows-signing-rule)). Remove the exception again in the
    next pull request after the release.
@@ -350,10 +360,13 @@ A final release is a normal release and is marked as the latest release when it 
    each released under an exception for exactly that tag, [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md)
    records them and [ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) decided the one for `v0.3.0`.
    Without an exception, `off` is enough for release candidates only.
-3. Follow steps 2 to 11 of [Release a candidate](#release-a-candidate) with the tag `vX.Y.Z`. Step 6 is not needed any more, except for a package that no release has published before (v0.2.0: the two chart packages). If the
+3. **Check the provenance before you tag.** The guard checks it for every commit since the previous release, and a refused
+   final tag cannot be reused. So run `ci/check-commit-provenance.sh --range v<last>..<merge commit>` with a read-only token
+   first, and record or fix what it names (`ci/provenance-exceptions.txt`).
+4. Follow steps 2 to 12 of [Release a candidate](#release-a-candidate) with the tag `vX.Y.Z`. Step 6 is not needed any more, except for a package that no release has published before (v0.2.0: the two chart packages). If the
    repository on Artifact Hub carries its metadata already, step 10 is skipped for that chart: the next scan lists the new version by itself,
    and the workflow runs again only when the metadata file has to change.
-4. A final tag can be used **once**. If a problem shows up after publication, fix it and release `vX.Y.(Z+1)`.
+5. A final tag can be used **once**. If a problem shows up after publication, fix it and release `vX.Y.(Z+1)`.
 
 ## Review the texts before every tag
 
@@ -376,7 +389,7 @@ read as part of the release as well.
    the last tag: commands, flags, defaults, version numbers, platforms, support levels and what is signed. A sentence that claims
    more than the release delivers (a signed Windows file, a signed macOS binary, an OCI chart) is wrong, whatever the plan says.
    A reader who did not write the change (a maintainer, or a review tool whose findings a maintainer reads) reads every page added
-   or changed since the last tag (`git diff --stat v<last>..HEAD -- README.md docs website deploy plugins`) against the code it
+   or changed since the last tag (`git diff --name-status v<last>..HEAD -- README.md docs website deploy plugins`) against the code it
    describes: settings against `internal/config/config.go` and `docs/reference/configuration.md`, metrics against
    `docs/reference/metrics.md`, commands and flags against `docs/reference/cli/`, the procedures of the operations manual against
    the scripts that test them (`hack/kind/upgrade.sh` and the scenario `upgrade` of `scripts/host-e2e/linux.sh`), and the agent
@@ -446,7 +459,10 @@ the archives, so they can follow the release:
 
 5. **After a final release only: move the upgrade pins.** Set `UPGRADE_PREVIOUS_VERSION`, `UPGRADE_PREVIOUS_CHART` and
    `UPGRADE_PREVIOUS_SERVER_IMAGE` in `hack/kind/versions.env` to that release, with the digests from `crane digest`, as
-   [Upgrade test](../hack/kind/README.md#upgrade-test) of `hack/kind/README.md` describes. The host scenario `upgrade` reads the same pin.
+   [Upgrade test](../hack/kind/README.md#upgrade-test) of `hack/kind/README.md` describes. This is the one rule for the starting point
+   of the upgrade tests: the release pinned in `hack/kind/versions.env`, which is the newest final release (a patch release
+   included). The host scenario `upgrade` reads the same pin. When the release added a migration, add the SHA-256 of its file to
+   `releasedHashes` in `internal/store/migrations/upgrade_test.go`.
 
 Texts in the archives (the files in the table of [Review the texts before every tag](#review-the-texts-before-every-tag), among
 them `README.md`, `CHANGELOG.md` and the chart) are not touched here: they are right already, or the next release corrects them.
@@ -534,7 +550,7 @@ candidate the post says that it is a release candidate.
 
 | Job | Cause | What to do |
 |---|---|---|
-| `guard` | A guard check or `workflow_ref_mismatch` | The message names the cause. Fix it in a pull request and tag the next candidate, or wait for `ci-ok` and re-run. |
+| `guard` | A guard check or `workflow_ref_mismatch` | The message names the cause. Fix it in a pull request and tag the next candidate (for a final tag, which is never reused: the next patch version), or wait for `ci-ok` and re-run. |
 | `signing-tools`, `build-tools`, `ui`, `build-windows`, `package`, `images` | A build, a gate (dependencies, licenses, notices) or an artifact check failed | Fix it in a pull request and tag the next candidate. |
 | `sign-windows` | The signing provider failed (in mode `off`: only the copy of the files) | Re-run. A provider issue is handled in the provider's change. |
 | `sign-blobs`, `push-images` | Sigstore or ghcr.io unavailable, a token problem | Re-run failed jobs. |

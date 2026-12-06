@@ -18,29 +18,32 @@ import (
 	"github.com/myriarch/myriarch/internal/testutil/pgtest"
 )
 
-// v010Schema is the highest migration of v0.1.0, and v010Hashes are the SHA-256
-// sums of its migration files. A database of v0.1.0 has exactly the schema of
-// these files; they must never change (the upgrade test builds that schema from
-// the files of this tree).
+// v010Schema is the highest migration of v0.1.0. releasedHashes are the SHA-256
+// sums of the migration files of every release: a database of a release has
+// exactly the schema of these files, so they must never change (the upgrade test
+// builds the schema of v0.1.0 from the files of this tree). A release that adds a
+// migration adds its hash here (docs/releasing.md, after every publication).
 const v010Schema = 5
 
-var v010Hashes = map[string]string{
+var releasedHashes = map[string]string{
 	"00001_initial.sql":              "04fd32cec0aff98d7b3363d784e9f48a831f853334fc00510baa1d69b3c72160",
 	"00002_indexes.sql":              "e3f8a51ea62ab486ddc7a2d8681c275f999bb40144fec91d7a02c8f883f2b6b7",
 	"00003_security_bindings.sql":    "6882adf942e564671de54b9b4b8153d03df8ea31830f71e9f4ba117bb1602959",
 	"00004_ui_version_selection.sql": "709b5a3b4f939db498707d82e9787b366a8e8fcc6150e48b89defd0579d4828a",
 	"00005_bootstrap_admin.sql":      "2969147c63aa212dfe4a10e132338ca074e6c9811f17e3c869f262bf915d2921",
+	"00006_schema_compat.sql":        "571cbb1b31d9c6b1335ba7937e8386523c9363d964128a5558ac63ce53e209e5",
+	"00007_agent_kind_bridge.sql":    "70c3c6e99d1c56da57cdc5c243a63e8c2ce6561cb793dd11c4f56a103fee5007",
 }
 
-func TestMigrationsOfV010AreUnchanged(t *testing.T) {
-	for name, want := range v010Hashes {
+func TestReleasedMigrationsAreUnchanged(t *testing.T) {
+	for name, want := range releasedHashes {
 		b, err := migrations.FS.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		sum := sha256.Sum256(b)
 		if got := hex.EncodeToString(sum[:]); got != want {
-			t.Errorf("%s changed since v0.1.0 (sha256 %s): never edit a migration that was released, add a new one", name, got)
+			t.Errorf("%s changed since its release (sha256 %s): never edit a migration that was released, add a new one", name, got)
 		}
 	}
 }

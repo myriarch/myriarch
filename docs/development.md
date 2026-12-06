@@ -951,6 +951,22 @@ runs besides `hack/kind` (the image scripts and what they source, the pins, the 
 the job and the Node.js version it installs), and the same test holds the list. The runner pulls the images anonymously, so Docker Hub can limit the pulls of a busy day;
 the workflow has no secret to log in with, and a rerun of the job is the answer.
 
+### Upgrade test on kind (`hack/kind/upgrade.sh`)
+
+`hack/kind/upgrade.sh --fresh` installs the server chart and image of the release pinned in `hack/kind/versions.env`
+(`UPGRADE_PREVIOUS_*`, by digest, after `cosign` verified both), creates fleets, agents and audited actions, upgrades to the chart
+and image of the commit and proves that fleets, assignments and the audit log are unchanged and that the same agents are connected
+again. The pins move after every final release, so the starting point is always "the release pinned in `versions.env`". Stages,
+variables and the pins: [`hack/kind/README.md`](../hack/kind/README.md#upgrade-test). Like the probe it shares the cluster and the ports
+with the other kind tests: run one of them at a time.
+
+**In CI.** `.github/workflows/e2e-kind.yml` has two more jobs besides `kind` and `charts`. The job `quickstart` follows the
+[Kubernetes Quickstart](getting-started/kubernetes-kind.md) from a checkout to the end (`make kind-quickstart-all`), and the job `upgrade` runs
+`hack/kind/upgrade.sh --fresh` on the newest Kubernetes version of the matrix. Both start under the conditions of the probe, are no
+part of `ci-ok`, and upload the same kind of logs after a failure (artifacts `e2e-kind-quickstart` and `e2e-kind-upgrade`). The
+released migrations are pinned separately: `TestReleasedMigrationsAreUnchanged` in `internal/store/migrations/upgrade_test.go`
+fails when the file of a released migration changes.
+
 ### Chart installation test on kind (`ci/kind-chart-test.sh`)
 
 `ci/kind-chart-test.sh --fresh` installs the two Helm charts on a fresh kind cluster, as a user does, and prints PASS / FAIL per step like
@@ -1177,23 +1193,26 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    (`he_update_with_rollback`).
 9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
 
-The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) upgrades a Linux host from the previous release. It
-upgrades the host side only (the installer, `myriarch-updater`, the supervisor and the units); `myriarchd` is not a host service, and the
-kind probe covers the upgrade of the server.
+The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) upgrades a Linux host from the release pinned in
+`hack/kind/versions.env`. It upgrades the host side only (the installer, `myriarch-updater` and the units); the supervisor binary
+follows the collector version of the fleet and is not replaced by the second run, only its configuration comes from the new
+templates. `myriarchd` is not a host service, and the upgrade test on kind covers the upgrade of the server.
 
 1. The published installer bundle of the release in `UPGRADE_PREVIOUS_VERSION` of `hack/kind/versions.env`, downloaded and verified
    keyless as with `HOST_E2E_RELEASE_TAG` in `one-command` (`he_bundle_fetch_release`).
 2. `myriarchd` of the commit with `--install-bundle-dir` on a directory that holds only that bundle, an enrollment token, and the
    rendered command run unchanged, as in `one-command`.
 3. The host registers. The harness records the IDs of the collector and updater agents, the fleet, the collector version, `in_sync`,
-   health and the version and binary of the updater.
+   health and the version and binary of the updater. After the first install the harness shortens the waits of the updater in
+   `/etc/myriarch/updater.yaml` (`he_tune_installed_updater`), as in `one-command`.
 4. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
    directory, the command is rendered again and run, as an operator does who copies it again.
 5. The same two agents and no extra agent; the collector keeps its version and fleet and is `in_sync` and healthy; both units are
    active and enabled; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
    `/etc/myriarch/updater.yaml` is written from the new template again, so the shortened waits are gone; `myriarch.env` and the
    token file are unchanged.
-6. A version update through the new updater with the rollback and the retry (`he_update_with_rollback`), then
+6. The harness shortens the waits again, because the second run wrote the file from the new template. A version update through the
+   new updater with the rollback and the retry (`he_update_with_rollback`), then
    `install-linux.sh --uninstall --purge` and the proof that nothing is left.
 
 Nothing in the log or the upload may hold the token: the harness masks it, the installer and the command never print it, and the

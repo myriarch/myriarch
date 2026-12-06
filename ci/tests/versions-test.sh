@@ -117,7 +117,7 @@ snapshot() { ( cd "${V}" && find . -type f -print0 | sort -z | xargs -0 cksum );
 expect_ok "check-versions passes on a consistent tree" cv
 copies="$(python3 -I "${V}/ci/version-copies.py" list | sort -u)"
 [ "$(printf '%s\n' "${copies}" | wc -l | tr -d ' ')" -ge 5 ] && ok "the copy table names at least five files" || fail "the copy table names fewer than five files"
-for f in deploy/helm/myriarch/Chart.yaml web/package.json api/openapi.yaml; do
+for f in deploy/helm/myriarch/Chart.yaml deploy/helm/myriarch/README.md deploy/helm/myriarch-collector/README.md web/package.json api/openapi.yaml; do
   printf '%s\n' "${copies}" | grep -qx "${f}" && ok "the copy table names ${f}" || fail "the copy table does not name ${f}"
 done
 
