@@ -193,7 +193,9 @@ $pd = Join-Path $tmp 'ProgramData'
 foreach ($d in @('supervisor', 'storage', 'config', 'updater')) { New-Item -ItemType Directory -Path (Join-Path $pd $d) -Force | Out-Null }
 $svc = 'S-1-5-80-1-2-3-4-5'
 $script:owners = @{}
-function Get-OwnerSid { param([string]$Path) if ($script:owners.ContainsKey($Path)) { return $script:owners[$Path] } return 'S-1-5-32-544' }
+$script:lookupErrors = @{}   # path -> exception that the owner lookup throws
+$script:removeOnLookup = $false   # the lookup first deletes the entry from disk, as the supervisor does between enumeration and inspection
+function Get-OwnerSid { param([string]$Path) if ($script:lookupErrors.ContainsKey($Path)) { if ($script:removeOnLookup) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }; throw $script:lookupErrors[$Path] } if ($script:owners.ContainsKey($Path)) { return $script:owners[$Path] } return 'S-1-5-32-544' }
 function Get-Acl { param($LiteralPath) $o = [pscustomobject]@{}; $o | Add-Member -MemberType ScriptMethod -Name GetAccessRules -Value { param($a, $b, $c) @() }; return $o }
 $allowed = @('S-1-5-18', 'S-1-5-32-544', $svc)
 $roots = @((Join-Path $pd 'supervisor'), (Join-Path $pd 'storage'))
@@ -226,6 +228,23 @@ $script:owners.Remove($roots[0])
 $script:owners[$roots[1]] = $svc
 Check 'the service as the owner of the storage directory itself stops the installation with directory_unsafe' ((Message-Of $assertTree) -match '\[directory_unsafe\].*storage')
 $script:owners.Remove($roots[1])
+
+# An entry that the running supervisor removes between the enumeration and the inspection is checked; every other error fails.
+$vanished = Join-Path (Join-Path $pd 'supervisor') 'validate-config-1.yaml'
+$notFound = [System.Management.Automation.ItemNotFoundException]::new("Cannot find path '$vanished' because it does not exist.")
+$script:lookupErrors[$vanished] = $notFound
+Set-Content -LiteralPath $vanished -Value 'x' -NoNewline
+$script:removeOnLookup = $true
+Check 'an entry that is removed between enumeration and inspection is treated as checked' ((Message-Of $assertTree) -eq '' -and -not (Test-Path -LiteralPath $vanished))
+$script:removeOnLookup = $false
+Set-Content -LiteralPath $vanished -Value 'x' -NoNewline
+Check 'a not-found error for an entry that still exists stops the installation' ((Message-Of $assertTree) -match 'does not exist')
+$script:lookupErrors[$vanished] = [System.UnauthorizedAccessException]::new('Access is denied')
+$script:removeOnLookup = $true
+Check 'another error on an entry stops the installation, also when the entry is gone afterwards' ((Message-Of $assertTree) -match 'Access is denied')
+$script:removeOnLookup = $false
+$script:lookupErrors.Clear()
+Check 'the tree passes again without the failures' ((Message-Of $assertTree) -eq '')
 
 # ---- Hard links in the data tree (Assert-NoHardLink, Protect-DirectoryTree) ----------------------------------------------
 # A file with several hard links must stop the installation before the first permission change (SetAccessControl on the root

@@ -1163,24 +1163,31 @@ function Test-PathUnder {
 # Check (fail-closed): trusted owner, ACEs only for allowed principals - for the whole tree. The owner may also be the
 # virtual service account ($ServiceSid), but only for entries strictly below $ServiceOwnedRoots (not the roots themselves): the directories that
 # Grant-ServiceAccountAccess opens to it for writing, where the running service creates files of its own (for example
-# supervisor\agent.log). Config, the updater state, bin and versions never admit it as the owner.
+# supervisor\agent.log). Config, the updater state, bin and versions never admit it as the owner. An entry that has disappeared since
+# the enumeration counts as checked.
 function Assert-TreeAcl {
   param([string]$Path, [string[]]$AllowedSids, [string]$ServiceSid = '', [string[]]$ServiceOwnedRoots = @())
   $paths = @($Path) + @([System.IO.Directory]::EnumerateFileSystemEntries($Path, '*', [System.IO.SearchOption]::AllDirectories))
   foreach ($p in $paths) {
-    $owner = Get-OwnerSid -Path $p
-    if (@($script:SidSystem, $script:SidAdmins, $script:SidTrustedInstaller) -notcontains $owner) {
-      $serviceOwned = $false
-      if ($ServiceSid -and $owner -eq $ServiceSid) {
-        foreach ($root in $ServiceOwnedRoots) { if (Test-PathUnder -Path $p -Root $root) { $serviceOwned = $true; break } }
+    try {
+      $owner = Get-OwnerSid -Path $p
+      if (@($script:SidSystem, $script:SidAdmins, $script:SidTrustedInstaller) -notcontains $owner) {
+        $serviceOwned = $false
+        if ($ServiceSid -and $owner -eq $ServiceSid) {
+          foreach ($root in $ServiceOwnedRoots) { if (Test-PathUnder -Path $p -Root $root) { $serviceOwned = $true; break } }
+        }
+        if (-not $serviceOwned) { Stop-Install 'directory_unsafe' "unexpected owner $owner on $p" }
       }
-      if (-not $serviceOwned) { Stop-Install 'directory_unsafe' "unexpected owner $owner on $p" }
-    }
-    $acl = Get-Acl -LiteralPath $p
-    foreach ($ace in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
-      if ($ace.AccessControlType -eq 'Allow' -and $AllowedSids -notcontains $ace.IdentityReference.Value) {
-        Stop-Install 'directory_unsafe' "unexpected ACL entry for $($ace.IdentityReference.Value) on $p"
+      $acl = Get-Acl -LiteralPath $p
+      foreach ($ace in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+        if ($ace.AccessControlType -eq 'Allow' -and $AllowedSids -notcontains $ace.IdentityReference.Value) {
+          Stop-Install 'directory_unsafe' "unexpected ACL entry for $($ace.IdentityReference.Value) on $p"
+        }
       }
+    } catch [System.Management.Automation.ItemNotFoundException], [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+      # An entry that was removed since the enumeration (the running supervisor deletes transient files) has nothing left to check;
+      # a path that still exists, and every other error, fails the installation.
+      if (Test-Path -LiteralPath $p) { throw }
     }
   }
 }
