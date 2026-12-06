@@ -15,7 +15,7 @@
 # documented exception for the hostPath volume of nodeLogs), both registered healthy at the server (REST API), 6 clean uninstall,
 # 7 the production profile (deploy/helm/myriarch/examples/production.yaml with the overlay hack/kind/values/production-ci.yaml) under Pod
 # Security "restricted": pods ready, helm test, bootstrap sign-in with a password, PodDisruptionBudget and NetworkPolicy. The upgrade
-# from the previous minor version is tested by hack/kind/upgrade.sh (job upgrade of .github/workflows/e2e-kind.yml).
+# from the release pinned in hack/kind/versions.env is tested by hack/kind/upgrade.sh (job upgrade of .github/workflows/e2e-kind.yml).
 #
 # It reuses hack/kind (up.sh, images.sh, diag.sh and the libraries of the probe), so the cluster, the registry, the work directory
 # .cache/kind and the node image (KIND_NODE_IMAGE, a digest pin of hack/kind/versions.env) are the same ones. It shares the cluster

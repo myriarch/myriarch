@@ -162,7 +162,7 @@ and the work directory with `make kind-probe`: run one of the two at a time.
 
 ## Upgrade test
 
-`upgrade.sh` is the third test on this cluster. It starts from the release pinned in `versions.env` (the previous minor release), not
+`upgrade.sh` is the third test on this cluster. It starts from the release pinned in `versions.env` (the newest final release, which `docs/releasing.md` moves after every final release), not
 from the Git tree: the server chart and the server image of that release come from `ghcr.io` by digest, and nothing is installed before `cosign` has
 verified the keyless signature of both against the fixed identity of the release workflow (`release.yml` at the tag of that
 release). The test then:
