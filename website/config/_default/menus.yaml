@@ -7,12 +7,6 @@ main:
   - name: Documentation
     pageRef: /docs
     weight: 10
-  - name: User manual
-    pageRef: /docs/tasks
-    weight: 12
-  - name: Administrator manual
-    pageRef: /docs/operations
-    weight: 14
   - name: API reference
     pageRef: /docs/reference/api
     weight: 20
