@@ -108,7 +108,7 @@ param(
   [string]$SiteCountry,
   [string]$SiteRegion,
   [string]$SiteTimezone,
-  [string]$Environment = 'prod',
+  [string]$Environment = 'production',
   [string]$CollectorVersion,
   [string]$SupervisorVersion,
   [string]$ReleaseBaseUrl = 'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download',
