@@ -405,7 +405,7 @@
       "minimum": 0
     },
     "podSecurityContext": {
-      "description": "Security context of the pod, in the format of a Kubernetes pod. The standard profile defaults runAsUser, runAsGroup and fsGroup to 10001 (null leaves a field out). The OpenShift profile drops runAsUser, runAsGroup, fsGroup and fsGroupChangePolicy. Other fields are passed through and validated by the API server.",
+      "description": "Security context of the pod, in the format of a Kubernetes pod. The standard profile defaults runAsUser, runAsGroup and fsGroup to 10001 (null leaves a field out). The OpenShift profile drops runAsUser, runAsGroup, fsGroup, fsGroupChangePolicy and supplementalGroups. Other fields are passed through and validated by the API server.",
       "type": "object",
       "additionalProperties": true,
       "properties": {
@@ -633,7 +633,7 @@
       }
     },
     "openshift": {
-      "description": "The OpenShift profile (Security Context Constraints restricted-v2). true - the profile is on. false - the standard Kubernetes profile. auto - the profile is on when the cluster offers the API security.openshift.io/v1; \"helm template\" renders the standard profile unless it gets --api-versions security.openshift.io/v1. The profile drops runAsUser, runAsGroup and fsGroup from podSecurityContext, so the SCC assigns them.",
+      "description": "The OpenShift profile (Security Context Constraints restricted-v2). true - the profile is on. false - the standard Kubernetes profile. auto - the profile is on when the cluster offers the API security.openshift.io/v1; \"helm template\" renders the standard profile unless it gets --api-versions security.openshift.io/v1. The profile drops runAsUser, runAsGroup, fsGroup, fsGroupChangePolicy and supplementalGroups from podSecurityContext, so the SCC assigns them.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

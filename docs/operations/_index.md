@@ -19,7 +19,7 @@ These pages are for the people who run a Myriarch installation. They are written
 | [Air-gapped installation and artifact mirror](air-gapped.md) | Run the server without internet access: images, installer bundles, the mirror toolkit and the release tracker. |
 | [Support levels and tested platforms](tested-platforms.md) | The support level of every component and the host and Kubernetes platforms that the automated tests run on. |
 | [Install the collector with Helm](install-collector-helm.md) | Collectors on Kubernetes from the collector chart, with the unchanged upstream images. |
-| [Production checklist](production-checklist.md) | The settings of `myriarchd serve` that matter for security, and how to check a configuration without starting the server. |
+| [Hardening guide and production checklist](production-checklist.md) | Thirteen actions that harden a production installation, what the Compose setup and the Helm production profile already do, the settings that the server refuses or that you decide, and how to check a configuration without starting the server. |
 | [Troubleshooting](troubleshooting.md) | Symptoms, causes and fixes, and the endpoints that help. |
 
 The [architecture](../architecture.md) describes the data model and its retention, the artifact cache and the metrics and

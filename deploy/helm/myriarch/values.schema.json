@@ -589,7 +589,7 @@
               "properties": {
                 "requireChecksum": {
                   "type": "boolean",
-                  "description": "`requireChecksum` verifies SHA-256 against the per-asset \"<asset>.sha256\" file (releases >= v0.158.0; older releases: shared checksums.txt) (default true)."
+                  "description": "`requireChecksum` verifies SHA-256 against the per-asset \"<asset>.sha256\" file (default true). A release without that file fails verification; there is no fallback to a shared checksums.txt."
                 },
                 "requireSignature": {
                   "type": "boolean",
@@ -643,11 +643,11 @@
             },
             "proxyUrl": {
               "type": "string",
-              "description": "`proxyUrl` is the forward proxy for outbound downloads (optional)."
+              "description": "`proxyUrl` is the forward proxy for the artifact downloads, the installer bundle download and the Sigstore TUF client (optional)."
             },
             "allowedRedirectHosts": {
               "type": "array",
-              "description": "`allowedRedirectHosts` lists the hosts upstream downloads may be redirected to (exact or `*.suffix`; https only, at most 5 hops). Default: the GitHub release asset hosts plus the host of `artifacts.sourceBaseUrl`.",
+              "description": "`allowedRedirectHosts` lists the hosts upstream downloads may be redirected to (exact or `*.suffix`; https only, at most 5 hops). While the list is empty, the GitHub release asset hosts are allowed; a non-empty list replaces them. The host of `artifacts.sourceBaseUrl` is always allowed.",
               "items": {
                 "type": "string"
               }

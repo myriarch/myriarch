@@ -1,11 +1,12 @@
 ---
 title: "Upgrade myriarch"
 weight: 50
-description: "Upgrade the server, the database schema and the updaters without downtime."
+description: "Upgrade the server, the database schema and the updaters, and go back if you must."
 ---
 
 This page gives the order of work for an upgrade from one release to the next: the server, the collector chart and the hosts.
-The complete list of changes is the [changelog](../../CHANGELOG.md).
+The complete list of changes is the [changelog](../../CHANGELOG.md). Upgrades are tested from the previous minor release (see
+[What CI tests](#what-ci-tests)). From v0.1.0 or v0.2.x, upgrade to v0.3.0 first, then to the release you want.
 
 ## Before you start
 
@@ -13,8 +14,10 @@ The complete list of changes is the [changelog](../../CHANGELOG.md).
    that raised the compatibility level means restoring this backup.
 2. Read the section "Upgrade notes" of every version you move to or skip in the [changelog](../../CHANGELOG.md). Each release
    says there whether it has a migration, a new or changed setting or a new chart value.
-3. Run `helm lint` with your values file and the chart of the new release (see
-   [The values schema](install-helm.md#the-values-schema)).
+3. Check your values file against the chart of the new release (see [The values schema](install-helm.md#the-values-schema)).
+   `helm lint` needs a local chart: run `helm pull oci://ghcr.io/myriarch/charts/myriarch --version <version> --untar` first, or
+   run `helm template myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> -n myriarch -f myriarch-values.yaml`,
+   which checks the schema as well.
 
 ## Server
 
@@ -25,7 +28,7 @@ helm upgrade myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version>
 ```
 
 Do not use `--reuse-values`: it renders the new chart with the values of the installed release instead of the defaults of the new
-chart, and values that the new chart added are then missing (see [Upgrade and uninstall](install-helm.md#upgrade-and-uninstall)).
+chart, and values that the new chart added are then missing (see [The values schema](install-helm.md#the-values-schema)).
 
 The chart does a rolling update, so for a short time replicas of the old and the new version run side by side. This is safe as long
 as the migrations of the new version are compatible with the old one. The database records this as its compatibility level
@@ -52,10 +55,14 @@ version and the updater image are part of the pod template. See [Install collect
 ## Hosts
 
 Hosts keep working with the updater they have. To give a host the updater of the new release, run the installer of the new version
-on it again; it is idempotent and brings the host to the requested state. In practice:
+on it again; it brings the host to the requested state. It renders `/etc/myriarch/updater.yaml` from the template of the bundle
+again, so local edits of that file are lost (`myriarch.env` and the token file stay). In practice:
 
 - Copy the install command again from the dialog *Add host* once every replica runs the new version. A server serves only the
   installer bundles of the release it runs, so a command that was copied before the update fails at the download with HTTP 404.
+  The same happens to commands copied after the update when you then go back with `helm rollback`.
+- The installer stops with `rollout_blocking` while a version rollout of the fleet is paused, failed or rolling back. Finish or
+  abort that rollout, then run the command again.
 - If you use a mirror, put the files of the new release under `install.bundleSourceBaseUrl` before the update, in the layout
   `<base>/v<version>/`: `checksums.txt`, `checksums.txt.sigstore.json` and the updater archives of the platforms in
   `install.platforms`. [Air-gapped installation](air-gapped.md) covers the rest of an installation without internet access.
@@ -64,6 +71,10 @@ on it again; it is idempotent and brings the host to the requested state. In pra
 
 `helm rollback` works as long as the migrations since the version you go back to left the compatibility level alone. If one raised
 it, the old binary refuses to start, and you restore the backup together with the old version.
+
+A GitOps repository that uses an executor that the old version does not know is an invalid revision for it: the old version keeps
+its previous snapshot and sets the sync state to `error`. v0.3.0 added the executor `gitops-pr`; before you roll back to v0.2.x,
+remove the objects that use it from Git and finish or abort their rollouts.
 
 Going back to v0.1.0 is not supported: it does not check the schema. Restore the backup of the database from before the upgrade.
 
@@ -76,8 +87,7 @@ Going back to v0.1.0 is not supported: it does not check the schema. Restore the
 - The scenario `upgrade` of the workflow `host-e2e` installs a Linux host with the installer bundle of the previous release against
   the server of the commit, runs the install command again with the bundle of the commit and updates the collector through the new
   updater.
-- The job `charts` of the workflow `e2e-kind` runs `helm upgrade` from the chart of the tag v0.1.0 to the chart of the commit
-  (`ci/kind-chart-test.sh`, stage 7).
+- The job `charts` of the workflow `e2e-kind` installs both charts and the production profile on two Kubernetes versions; it does not upgrade.
 - The migrations are applied up and down in the tests of `internal/store/migrations`, and the headers of the migrations are checked
   against their effect on the compatibility level.
 

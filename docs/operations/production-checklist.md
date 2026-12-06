@@ -1,14 +1,135 @@
 ---
-title: "Production checklist"
+title: "Hardening guide and production checklist"
 weight: 20
-description: "The settings of myriarchd serve that matter for security, what the server refuses at startup, and how to check a configuration without starting it."
+description: "Thirteen actions that harden a production installation of myriarchd, the settings the server refuses at startup, the ones to decide, and how to check them."
 ---
 
 `myriarchd serve` (and the Helm chart `deploy/helm/myriarch`, which renders the same configuration) checks its
-configuration at startup and refuses unsafe values. This page lists what is refused, the settings you must decide for a real
-installation, and how to check a configuration before you roll it out. The reasoning behind the controls is in the
-[security model](../security/model.md); how people sign in is in [Authentication](authentication.md). A complete,
-validated example is [deploy/examples/production/myriarchd.yaml](../../deploy/examples/production/myriarchd.yaml).
+configuration at startup and refuses unsafe values. This page starts with thirteen actions for a production installation. Below
+them are the tables of what is refused, the settings to decide, and how to check a configuration before you roll it out. The
+reasoning behind the controls is in the [security model](../security/model.md); how people sign in is in
+[Authentication](authentication.md). A complete, validated example is
+[deploy/examples/production/myriarchd.yaml](../../deploy/examples/production/myriarchd.yaml).
+
+## Actions
+
+Each action says why, how to check it, and whether the production profiles of the Compose files and the Helm chart already do it.
+"Compose" is the production Compose setup for one host, "Helm" the production values file of the server chart. In the examples,
+`myriarchd.yaml` is your configuration file; with the chart, run the checks against the rendered configuration.
+
+### 1. Serve everything over TLS
+
+Why: sessions, enrollment tokens and the OpAMP traffic cross the network. The session cookies are `Secure`, so the server
+refuses a `server.publicUrl` that is not https.
+Check: `curl -sSI https://myriarch.example.com/readyz` answers `200`, and `curl -sS --tls-max 1.1 https://myriarch.example.com/readyz`
+fails.
+Compose: yes, `myriarchd` terminates TLS with your certificate. Helm: TLS ends at the Gateway or ingress, which you configure.
+
+### 2. Keep enrollment tokens on
+
+Why: a collector that can enroll without a token is accepted by anybody who reaches the endpoint. Use one token per fleet or site,
+so that you can revoke one without touching the others. Pure mTLS (`opamp.requireClientCert: true`) is the only alternative.
+Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -E 'requireEnrollmentToken|requireClientCert'`.
+Compose and Helm: yes, `opamp.requireEnrollmentToken` stays `true`.
+
+### 3. Keep lasting admin access, then add SSO
+
+Why: the bootstrap administrator is the way in when the identity provider is down. Single sign-on gives day-to-day access with the
+accounts and the multi-factor sign-in of your identity provider. Keep the bootstrap credential in a vault.
+Check: `myriarchd config validate --config myriarchd.yaml` warns about a bootstrap admin that is the only login path or sits next
+to OIDC. See [Authentication](authentication.md#1-login-paths).
+Compose and Helm: the bootstrap administrator with a password hash file, no SSO. Add `auth.oidc` yourself.
+
+### 4. Map roles deny by default
+
+Why: with `auth.oidc.defaultRole` empty, a user that the identity provider authenticates but that no group maps to gets no access.
+Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -E 'defaultRole|roleMapping'`; `defaultRole` stays empty.
+Compose and Helm: the default is deny. You write the `roleMapping` when you enable OIDC.
+
+### 5. Put secrets in files with mode 0400
+
+Why: a secret in the configuration file, an environment variable or a world-readable file ends up in backups, process listings and
+logs. The server reads secrets from the `*File` settings and warns about files that others can read.
+Check: `find secrets -type f ! -perm 0400` in the directory of the Compose files prints nothing, and the server log after a start has no warning that a credential file is accessible to other users (`docker compose logs myriarchd`, or `kubectl logs` with the chart).
+Compose: yes, mode `0400`. Helm: Kubernetes Secrets mounted with mode `0440`, readable by the pod group only.
+
+### 6. Expose only the ports that are needed
+
+Why: `/metrics` has no authentication, and the plain HTTP port must be reachable only from the proxy that terminates TLS.
+Check: from a host outside the trusted network, `curl -m 5 http://myriarch.example.com:9090/metrics` and a connection to the
+database port fail.
+Compose: the database and the metrics port are not published. Helm: the NetworkPolicy of the production profile admits the namespace
+of the Gateway on the plain port only, and nobody on the metrics port until you set `networkPolicy.metrics.from` to your Prometheus.
+
+### 7. Set `server.trustedProxies`
+
+Why: without it every client looks like the proxy, so per-address rate limits, the brute-force protection and the source addresses
+in the audit log count the proxy for everybody.
+Check: `myriarchd config validate --config myriarchd.yaml` has no warning about empty `server.trustedProxies`.
+Compose: not needed, because `myriarchd` serves TLS itself with no proxy in front. Helm: yes, the chart requires it while an
+ingress or route is enabled; set the addresses of your Gateway.
+
+### 8. Allow only the outbound destinations that you need
+
+Why: the server refuses loopback, private, link-local and metadata addresses for every outbound connection. List the ranges of
+your Git server, mirror and identity provider in `outbound.allowedCidrs` and nothing wider, and add your CA with `outbound.caFile`.
+Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -A4 '^outbound'`.
+Compose and Helm: neither opens a range; the default is closed. Add what your sites need.
+
+### 9. Allow only the executor hosts that you use
+
+Why: the webhook, AWX and `gitops-pr` executors send requests to the hosts that Git names. `executors.allowedWebhookHosts` is the
+list of hosts they may reach, and each secret is bound to its hosts.
+Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -A6 allowedWebhookHosts`.
+Compose and Helm: the list is empty, which refuses every target. Add the hosts of the executors that you use.
+
+### 10. Pin images by digest and keep the signature checks on
+
+Why: a tag can move; a digest cannot. The server verifies the checksum and the Sigstore bundle of every collector download, and
+production refuses to turn this off unless `artifacts.allowUnverified` is set.
+Check: `helm template myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> -f myriarch-values.yaml | grep 'image:'`
+shows `@sha256:` for every image, and `myriarchd config print --config myriarchd.yaml --skip-files | grep -A3 verify` shows both
+checks `true`. To check a release, see [Verify releases](../security/verify-releases.md).
+Compose: PostgreSQL is pinned by digest; set `MYRIARCH_VERSION` to a release and pin its digest if you want more. Helm: set
+`image.digest`. Verification is on in both.
+
+### 11. Verify the database connection
+
+Why: `sslmode=require` encrypts but does not check who answers. Use `verify-full` (or `verify-ca`) for a database that is not on
+the same host.
+Check: `psql "$DATABASE_URL" -Atc 'select ssl from pg_stat_ssl where pid = pg_backend_pid()'` prints `t`, and `myriarchd config
+validate` has no warning about a remote database without certificate verification.
+Compose: the database is reachable only from the Compose network of the host. Helm: you provide the database; put `sslmode` in the
+DSN of the Secret.
+
+### 12. Back up the database and test the restore
+
+Why: PostgreSQL holds all state except what Git holds: agents, rollouts, users, tokens and the audit log.
+Check: restore the last backup into an empty database now and then, and run the steps of [Backup and restore](backup-restore.md).
+`pg_restore --list myriarch-<date>.dump | head` shows that a dump is readable.
+Compose and Helm: neither schedules backups. The database platform or a job of yours does.
+
+### 13. Rotate the keys that the database holds
+
+Why: the table `kv` holds the HMAC key of the sign-in cookies (`auth/cookie-secret`) and, unless
+`auth.downloadTokenSecretFile` is set, the key of the artifact download tokens (`auth/download-secret`). A database backup contains
+both ([Backup and restore](backup-restore.md#the-backup-contains-secret-material)), so rotate them when a backup or the database
+was exposed, and when your policy says so.
+Check: `psql "$DATABASE_URL" -c "select key, updated_at from kv where key like 'auth/%'"` shows when each key was created.
+Compose and Helm: neither sets `auth.downloadTokenSecretFile`, so both keys are in the database.
+
+To rotate:
+
+1. Stop every replica. Replicas read both keys at start; if only some restart, they disagree on the keys.
+2. Remove the stored keys: `psql "$DATABASE_URL" -c "delete from kv where key in ('auth/cookie-secret', 'auth/download-secret')"`.
+   To keep the download key out of the database from now on, write at least 32 random bytes to a file (for example
+   `openssl rand -base64 48`), mount it with mode `0400` and set `auth.downloadTokenSecretFile` to it before the start.
+3. Start the replicas. They create the keys that are missing, and every replica uses the same ones.
+
+The effect: download tokens that were issued before are invalid, so a download that started with an old link fails (copy the
+install command again from the dialog *Add host*). A sign-in that was in progress
+fails and starts again. Sessions, API tokens and enrollment tokens are stored as hashes and stay valid; revoke them separately if
+they were exposed.
 
 ## Refused at startup
 
@@ -46,7 +167,7 @@ In production mode the server does not start when one of these holds. Each messa
 | `executors.allowedWebhookHosts` | Permitted webhook and AWX targets. An empty list refuses every target (fail closed, in every mode) and does not block startup. Secrets reach executors only through `MYRIARCH_EXEC_*` environment variables, `executors.secretDir` or `executors.secrets`, and each secret must be bound to its destination hosts (`executors.secretEnvHosts`, `executors.secretFileHosts`, or `allowedHosts` in `executors.secrets`). |
 | `outbound.allowedCidrs` | Opens internal destinations (Git server, AWX, mirror, identity provider) for outbound connections. Loopback, private ranges, link-local and cloud metadata addresses, and unique-local addresses are blocked otherwise. |
 | `outbound.caFile` | A PEM file with **additional** trusted CAs, for **all** outbound TLS connections: OIDC, Git, GitHub, the artifact mirror, TUF, executors and notifications. The server does not start if the file is missing or holds no certificate. Proxies come from the environment of the process: `HTTPS_PROXY`, `NO_PROXY`. |
-| `artifacts.sourceBaseUrl`, `artifacts.sourceAuth` | An internal mirror of the release downloads (layout `<base>/<tag>/<asset>`) and its credentials: `tokenFile` (bearer) or `username` + `passwordFile` (basic). Credentials go only to the origin (scheme, host, port) of `sourceBaseUrl`, never to redirect targets on other hosts, and the files are re-read when they change. `artifacts.allowedRedirectHosts` lists the hosts a mirror may redirect to. |
+| `artifacts.sourceBaseUrl`, `artifacts.sourceAuth` | An internal mirror of the release downloads (layout `<base>/<tag>/<asset>`) and its credentials: `tokenFile` (bearer) or `username` + `passwordFile` (basic). Credentials go only to the origin (scheme, host, port) of `sourceBaseUrl`, never to redirect targets on other hosts, and the files are re-read when they change. `artifacts.allowedRedirectHosts` lists the hosts a mirror may redirect to; a non-empty list replaces the GitHub asset hosts (see [Air-gapped installation](air-gapped.md#artifact-mirror)). |
 | `artifacts.verify.tufRepositoryUrl`, `artifacts.verify.trustedRootFile` | The Sigstore trust base behind a proxy. The default is `tuf-repo-cdn.sigstore.dev` over the proxy. Use a 1:1 TUF mirror (https; do not cache `timestamp.json` for long) or, as a fallback, a fixed `trusted_root.json`. |
 | `artifacts.agentBaseUrls` | Base URLs that updaters download from, chosen per updater by host and port. `http://` entries need `artifacts.allowInsecureAgentBaseUrls: true` and belong only to cluster-internal services. |
 | `install.enabled`, `install.grantTtl`, `install.platforms` | *Available from v0.2.0.* The installation of hosts from the server (the plan for a host, the install grants for its downloads, the installer bundles and the commands that the web UI renders, [Server behaviour](../design/opamp-server.md#installation-from-the-server)) is on by default. Set `install.enabled: false` where hosts are installed on the manual path only: the routes then answer 404 and the server fetches no bundle. `install.grantTtl` (default 1 h, or `artifacts.downloadTokenTtl` when you left the setting out and that is shorter) is the lifetime of the grants of a plan, `install.platforms` lists the platforms. The routes need an enrollment token whatever `opamp.requireEnrollmentToken` says, and the plan names only releases that the release tracker knows (`releases.enabled`). |

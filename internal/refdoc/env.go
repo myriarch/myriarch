@@ -43,7 +43,7 @@ var envReads = []EnvRead{
 	},
 	{
 		Names:  append(netguard.ProxyEnvVars(), "NO_PROXY", "no_proxy"),
-		ReadBy: "`" + brand.ServerBinary + "` (every outbound connection except artifact downloads while `artifacts.proxyUrl` is set), `" + brand.UpdaterBinary + "` and `" + brand.SimBinary + "` (package downloads)",
+		ReadBy: "`" + brand.ServerBinary + "` (every outbound connection except the artifact downloads, the installer bundle download and the Sigstore TUF client while `artifacts.proxyUrl` is set), `" + brand.UpdaterBinary + "` and `" + brand.SimBinary + "` (package downloads)",
 		Effect: "Forward proxy for outbound HTTP and HTTPS connections, as the Go standard library reads it (`NO_PROXY` lists the hosts that bypass the proxy). `" + brand.ServerBinary + "` exempts the host and port of the proxy from the address check (`outbound.allowedCidrs`). While a proxy is in use, `" + brand.ServerBinary + "` still refuses a destination that is given as an address in a denied range, and `localhost`; other host names are left to the egress policy of the proxy. `ALL_PROXY` is not used.",
 	},
 	{

@@ -559,12 +559,14 @@ type ArtifactsConfig struct {
 	// `artifacts.sourceBaseUrl`, never to redirect targets on other hosts. Hosts that
 	// download from the mirror themselves are not affected.
 	SourceAuth ArtifactSourceAuth `yaml:"sourceAuth"`
-	// ProxyURL is the forward proxy for outbound downloads (optional).
+	// ProxyURL is the forward proxy for the artifact downloads, the installer
+	// bundle download and the Sigstore TUF client (optional).
 	ProxyURL string `yaml:"proxyUrl"`
 	// AllowedRedirectHosts lists the hosts upstream downloads may be
 	// redirected to (exact or `*.suffix`; https only, at most 5 hops).
-	// Default: the GitHub release asset hosts plus the host of
-	// `artifacts.sourceBaseUrl`.
+	// While the list is empty, the GitHub release asset hosts are allowed;
+	// a non-empty list replaces them. The host of `artifacts.sourceBaseUrl`
+	// is always allowed.
 	AllowedRedirectHosts []string `yaml:"allowedRedirectHosts"`
 	// AllowUnverified permits `artifacts.verify.requireChecksum` = false or
 	// `artifacts.verify.requireSignature` = false in production (lab use
@@ -623,8 +625,8 @@ func (a ArtifactSourceAuth) Configured() bool {
 // ArtifactVerifyConfig configures checksum and signature verification.
 type ArtifactVerifyConfig struct {
 	// RequireChecksum verifies SHA-256 against the per-asset "<asset>.sha256"
-	// file (releases >= v0.158.0; older releases: shared checksums.txt)
-	// (default true).
+	// file (default true). A release without that file fails
+	// verification; there is no fallback to a shared checksums.txt.
 	RequireChecksum bool `yaml:"requireChecksum"`
 	// RequireSignature verifies the per-asset sigstore bundle
 	// "<asset>.sigstore.json" (cosign keyless, Rekor + TSA) (default true).
