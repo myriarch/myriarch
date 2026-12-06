@@ -13,7 +13,9 @@
 # Stages: 0 prerequisites, 1 cluster, 2 images of the commit (server and updater), 3 PostgreSQL, 4 server chart (install, helm test),
 # 5 collector chart as a StatefulSet under the Pod Security level "restricted" and as a DaemonSet in a "privileged" namespace (the
 # documented exception for the hostPath volume of nodeLogs), both registered healthy at the server (REST API), 6 clean uninstall,
-# 7 helm upgrade from the chart of the tag v0.1.0 (taken from Git, with the image of that release) to the chart of the commit.
+# 7 the production profile (deploy/helm/myriarch/examples/production.yaml with the overlay hack/kind/values/production-ci.yaml) under Pod
+# Security "restricted": pods ready, helm test, bootstrap sign-in with a password, PodDisruptionBudget and NetworkPolicy. The upgrade
+# from the release pinned in hack/kind/versions.env is tested by hack/kind/upgrade.sh (job upgrade of .github/workflows/e2e-kind.yml).
 #
 # It reuses hack/kind (up.sh, images.sh, diag.sh and the libraries of the probe), so the cluster, the registry, the work directory
 # .cache/kind and the node image (KIND_NODE_IMAGE, a digest pin of hack/kind/versions.env) are the same ones. It shares the cluster
@@ -21,7 +23,7 @@
 # files of .cache/kind/secrets.
 #
 # Environment: KIND_NODE_IMAGE, KIND_CLUSTER_NAME, KIND_REGISTRY_NAME, KIND_REGISTRY_PORT, PROBE_WORK (hack/kind/README.md),
-# CHART_TEST_UPGRADE_FROM (the tag of the old chart, default v0.1.0), ALLOW_DIRTY=1 (build from a dirty work tree; never in CI).
+# ALLOW_DIRTY=1 (build from a dirty work tree; never in CI).
 # Output: $PROBE_WORK/probe.log (everything), $PROBE_WORK/results.txt (PASS|N.M|name|evidence), $PROBE_WORK/durations.txt and the
 # diagnostics of hack/kind/diag.sh in $PROBE_WORK/diag/<timestamp>/ when a check fails. Exit status 0 only if no check failed.
 set -uo pipefail
@@ -37,27 +39,13 @@ cd "${ROOT}" || exit 1
 # the namespaces of this test (the server one is NS_APP of the probe) and the Secrets in them
 NS_STS=ct-sts
 NS_DS=ct-ds
-NS_UPGRADE=ct-upgrade
-CT_NAMESPACES="${NS_APP} ${NS_STS} ${NS_DS} ${NS_UPGRADE} ${NS_INFRA}"
-UPGRADE_FROM="${CHART_TEST_UPGRADE_FROM:-v0.1.0}"
-# the release image of the old chart, pinned by digest (UPGRADE_FROM_SERVER_IMAGE of hack/kind/versions.env for v0.1.0); another tag
-# needs its image with a digest in CHART_TEST_UPGRADE_FROM_IMAGE, there is no fallback to a mutable tag
-if [ -n "${CHART_TEST_UPGRADE_FROM_IMAGE:-}" ]; then
-  OLD_IMAGE="${CHART_TEST_UPGRADE_FROM_IMAGE}"
-elif [ "${UPGRADE_FROM}" = v0.1.0 ]; then
-  OLD_IMAGE="${UPGRADE_FROM_SERVER_IMAGE:-}"
-else
-  die "CHART_TEST_UPGRADE_FROM=${UPGRADE_FROM} needs CHART_TEST_UPGRADE_FROM_IMAGE (repository:tag@sha256:digest of its release image)"
-fi
-printf '%s' "${OLD_IMAGE}" | grep -Eq '^[^@[:space:]]+@sha256:[0-9a-f]{64}$' || die "the image of the old chart is not pinned by digest: ${OLD_IMAGE:-unset}"
-OLD_IMAGE_REPO="${OLD_IMAGE%%@*}"
-OLD_IMAGE_REPO="${OLD_IMAGE_REPO%:*}"
-OLD_IMAGE_DIGEST="${OLD_IMAGE##*@}"
+NS_PROD=ct-production
+CT_NAMESPACES="${NS_APP} ${NS_STS} ${NS_DS} ${NS_PROD} ${NS_INFRA}"
 # the names a user gets from the collector chart: <release>-myriarch-collector (the release names do not contain the chart name)
 STS_NAME=ct-sts-myriarch-collector
 DS_NAME=ct-ds-myriarch-collector
 SERVER_ENDPOINT="ws://myriarch.${NS_APP}.svc:8080/v1/opamp"
-export DIAG_EXTRA_NS="${NS_STS} ${NS_DS} ${NS_UPGRADE}"
+export DIAG_EXTRA_NS="${NS_STS} ${NS_DS} ${NS_PROD}"
 
 MODE=""
 case "${1:-}" in
@@ -98,7 +86,6 @@ prepare_work_dirs
 TOTAL_START=${SECONDS}
 results_init
 VALUES_FILE="${PROBE_WORK}/values-chart-test.yaml"
-OLD_CHART_DIR="${PROBE_WORK}/chart-${UPGRADE_FROM}"
 COLLECTOR_CHART_DIR="${ROOT}/deploy/helm/myriarch-collector"
 STEP_LOG="${PROBE_WORK}/logs/chart-test-steps.log"
 K8S_VERSION=""
@@ -353,50 +340,42 @@ wait_leftovers_gone "${NS_APP}" myriarch
 check_eq "server: nothing of the release is left" "" "$(leftovers "${NS_APP}" myriarch)"
 check_eq "no Helm release is left in the namespaces of the test" "" "$(for ns in ${NS_APP} ${NS_STS} ${NS_DS}; do h list -n "${ns}" -q; done)"
 
-# ---- stage 7: upgrade from the chart of the tag -----------------------------------------------------------------------
-stage_begin 7 "helm upgrade from ${UPGRADE_FROM}"
-if git rev-parse -q --verify "refs/tags/${UPGRADE_FROM}^{commit}" >/dev/null 2>&1 \
-  || git fetch --quiet --depth=1 origin "refs/tags/${UPGRADE_FROM}:refs/tags/${UPGRADE_FROM}" >> "${STEP_LOG}" 2>&1; then
-  pass "the tag ${UPGRADE_FROM} is available"
+# ---- stage 7: production profile -------------------------------------------------------------------------------------
+stage_begin 7 "production profile"
+PROD_VALUES="${ROOT}/deploy/helm/myriarch/examples/production.yaml"
+PROD_OVERLAY="${KIND_DIR}/values/production-ci.yaml"
+# A second database (the Dex stage of the probe uses it too). The bootstrap admin signs in with a password; its bcrypt hash comes from
+# the server binary of this tree. The password and the hash stay in files of mode 0600.
+prod_password="$(secret_path prod-password)"
+prod_hash="$(secret_path prod-password-hash)"
+( umask 077; random_token 32 | tr -d '\n' > "${prod_password}" )
+if ( cd "${ROOT}" && go run ./cmd/myriarchd auth hash-password < "${prod_password}" | tr -d '\n' > "${prod_hash}" ) 2>>"${STEP_LOG}" && [ -s "${prod_hash}" ]; then
+  pass "password hash of the bootstrap admin"
 else
-  fail "the tag ${UPGRADE_FROM} is available" "git fetch of the tag failed (the checkout needs the tags: fetch-tags in CI)"
-  fatal
+  fail "password hash of the bootstrap admin"; fatal
 fi
-rm -rf "${OLD_CHART_DIR}"
-mkdir -p "${OLD_CHART_DIR}"
-if git archive "${UPGRADE_FROM}" deploy/helm/myriarch | tar -x -C "${OLD_CHART_DIR}"; then pass "the chart of ${UPGRADE_FROM} is taken from Git"; else fail "the chart of ${UPGRADE_FROM} is taken from Git"; fatal; fi
-OLD_CHART="${OLD_CHART_DIR}/deploy/helm/myriarch"
-old_version="$(sed -n 's/^version: //p' "${OLD_CHART}/Chart.yaml" | head -n 1)"
-new_version="$(sed -n 's/^version: //p' "${CHART_DIR}/Chart.yaml" | head -n 1)"
-log "chart versions: ${UPGRADE_FROM} has ${old_version}, the commit has ${new_version}"
-# the content decides, not the version: until the version bump of the release preparation both charts carry the same version
-check_eq "the old chart is not the chart of the commit (content differs; versions ${old_version} and ${new_version})" different "$(chart_content_state "${OLD_CHART}" "${CHART_DIR}")"
-
-# A second database (the Dex stage of the probe uses it too), so that the old image meets an empty schema. The old chart runs the image
-# of its own release (appVersion); the chart of the commit runs the image of the commit.
-ct_namespace "${NS_UPGRADE}" restricted
-apply_secret "${NS_UPGRADE}" myriarch-secrets "database-dsn=$(secret_path database-dsn-dex)"
-put_token "${NS_UPGRADE}" ct-enroll-sts "$(secret_path enroll-sts)"
-put_token "${NS_UPGRADE}" ct-enroll-ds "$(secret_path enroll-ds)"
-put_token "${NS_UPGRADE}" ct-enroll-helm-test "$(secret_path enroll-helm-test)"
-step "helm install of the chart of ${UPGRADE_FROM} (its own image, by digest)" \
-  h install myriarch "${OLD_CHART}" -n "${NS_UPGRADE}" --set "config.server.publicUrl=${PUBLIC_URL}" \
-  --set "image.repository=${OLD_IMAGE_REPO}" --set "image.digest=${OLD_IMAGE_DIGEST}" --wait --timeout 8m || fatal
-old_pods="$(kn "${NS_UPGRADE}" get pods -l app.kubernetes.io/instance=myriarch -o json | jq '.items | length')"
-check_eq "every pod of the old chart runs the pinned digest ${OLD_IMAGE_DIGEST:0:19}" "${old_pods}" \
-  "$(kn "${NS_UPGRADE}" get pods -l app.kubernetes.io/instance=myriarch -o json | jq --arg d "${OLD_IMAGE_DIGEST}" '[.items[] | select(.status.containerStatuses[0].imageID | endswith($d))] | length')"
-check_eq "release revision before the upgrade" 1 "$(h list -n "${NS_UPGRADE}" -o json | jq -r '.[0].revision')"
-step "helm upgrade to the chart of the commit (image of the commit, test token)" \
-  h upgrade myriarch "${CHART_DIR}" -n "${NS_UPGRADE}" "${CHART_SET[@]}" -f "${VALUES_FILE}" --wait --timeout 8m || fatal
-check_eq "release revision after the upgrade" 2 "$(h list -n "${NS_UPGRADE}" -o json | jq -r '.[0].revision')"
-check_eq "release status after the upgrade" deployed "$(h list -n "${NS_UPGRADE}" -o json | jq -r '.[0].status')"
-check_eq "the server runs the image of the commit" "${SERVER_REPO}@${SERVER_DIGEST}" "$(kn "${NS_UPGRADE}" get deploy myriarch -o jsonpath='{.spec.template.spec.containers[0].image}')"
-check_eq "the server pods are Ready after the upgrade" "$(kn "${NS_UPGRADE}" get deploy myriarch -o jsonpath='{.spec.replicas}')" "$(kn "${NS_UPGRADE}" get deploy myriarch -o jsonpath='{.status.readyReplicas}')"
-step "helm test after the upgrade" h test myriarch -n "${NS_UPGRADE}" --timeout 3m --logs
+ct_namespace "${NS_PROD}" restricted
+apply_secret "${NS_PROD}" myriarch-secrets "database-dsn=$(secret_path database-dsn-dex)"
+apply_secret "${NS_PROD}" myriarch-bootstrap-admin "password-hash=${prod_hash}"
+step "helm install of the production profile (namespace under Pod Security restricted)" \
+  h install myriarch "${CHART_DIR}" -n "${NS_PROD}" "${CHART_SET[@]}" -f "${PROD_VALUES}" -f "${PROD_OVERLAY}" --wait --timeout 8m || fatal
+check_eq "two server pods" 2 "$(kn "${NS_PROD}" get deploy myriarch -o jsonpath='{.spec.replicas}')"
+check_eq "the server pods are Ready" 2 "$(kn "${NS_PROD}" get deploy myriarch -o jsonpath='{.status.readyReplicas}')"
+step "helm test: /readyz and the refused OpAMP WebSocket handshake" h test myriarch -n "${NS_PROD}" --timeout 3m --logs
+check_eq "PodDisruptionBudget keeps one pod available" 1 "$(kn "${NS_PROD}" get pdb myriarch -o jsonpath='{.spec.minAvailable}')"
+check_eq "NetworkPolicy admits the pod network only" 10.244.0.0/16 "$(kn "${NS_PROD}" get networkpolicy myriarch -o json | jq -r '[.spec.ingress[].from[]?.ipBlock.cidr] | first')"
+if pf_start prod "${NS_PROD}" svc/myriarch "${PROBE_PORT_DEXAPI}" 8080 && wait_until 60 "curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:${PROBE_PORT_DEXAPI}/readyz | grep -q '^200\$'" 1; then
+  login="$(jq -Rn --rawfile p "${prod_password}" '{username:"admin",password:$p}' \
+    | curl -s -m 20 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d @- "http://127.0.0.1:${PROBE_PORT_DEXAPI}/api/v1/auth/bootstrap-login")"
+  check_eq "bootstrap sign-in with the password" 200 "${login}"
+else
+  fail "port-forward to the production profile"
+fi
 diag_if_failed
-step "helm uninstall after the upgrade" uninstall_clean "${NS_UPGRADE}" myriarch
-wait_leftovers_gone "${NS_UPGRADE}" myriarch
-check_eq "upgrade release: nothing is left" "" "$(leftovers "${NS_UPGRADE}" myriarch)"
+pf_stop_all
+step "helm uninstall of the production profile" uninstall_clean "${NS_PROD}" myriarch
+wait_leftovers_gone "${NS_PROD}" myriarch
+check_eq "production profile: nothing is left" "" "$(leftovers "${NS_PROD}" myriarch)"
 
 stage_end
 summary

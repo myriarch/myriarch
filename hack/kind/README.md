@@ -6,7 +6,7 @@ version update by the calls of the UI button (including the automatic rollback o
 server pod and the takeover of the leader. Everything runs on your machine with Docker, without sudo, without edits of
 `/etc/hosts`, without a browser and without a container runtime other than the one that runs kind.
 
-The probe is a test of its own that CI runs too ([In CI](#in-ci)). Other cluster tests can reuse the scripts (`up.sh`, `images.sh`,
+The probe is a test of its own that CI runs too ([In CI](#in-ci), which also names the jobs `quickstart` and `upgrade`). Other cluster tests can reuse the scripts (`up.sh`, `images.sh`,
 `install.sh`, `diag.sh` and the stage libraries).
 
 ## Quickstart for users
@@ -154,17 +154,16 @@ ci/kind-chart-test.sh --fresh    # cluster, registry and work directory from zer
 | 4 | Server chart in a namespace under the Pod Security level `restricted` with test values (declared enrollment tokens, `tests.token`): `helm install --wait`, Pods Ready, `helm test` (the Pod checks `/readyz` and the OpAMP WebSocket handshake with a token that exists for the test only), the test Pod is removed |
 | 5 | Collector chart as a StatefulSet with two replicas in a `restricted` namespace and as a DaemonSet with `nodeLogs` in a `privileged` namespace (the documented exception: the PSA levels `baseline` and `restricted` refuse the `hostPath` volume); every agent is registered, online and healthy at the server (REST API, filtered by `site.id`); a deleted StatefulSet Pod comes back as the same agent |
 | 6 | `helm uninstall --wait=legacy --cascade foreground` of all three releases (Helm reads every deleted resource until it is gone, within five minutes; the strategy of a bare `--wait` in Helm 4.2 (watcher) can end its wait early, helm/helm#32261) leaves none of their resources (the PVCs of the StatefulSet stay by design and are deleted by the test) |
-| 7 | `helm upgrade` from the chart of the tag `v0.1.0` (taken from Git with `git archive`, running the image of that release, pinned by digest as `UPGRADE_FROM_SERVER_IMAGE` (another tag needs `CHART_TEST_UPGRADE_FROM_IMAGE` with a digest), on an empty second database) to the chart and the image of the commit, then `helm test` and a clean uninstall |
+| 7 | The production profile `deploy/helm/myriarch/examples/production.yaml` with the overlay `values/production-ci.yaml` (no Gateway, the pod network of the cluster as client and trusted proxy, GitOps off because the Git server of the probe speaks SSH only), on a second database, under `restricted`: two Pods Ready, `helm test`, the sign-in of the bootstrap admin with a password, the PodDisruptionBudget and the NetworkPolicy, then a clean uninstall |
 
-`CHART_TEST_UPGRADE_FROM` names another tag for stage 7. The upgrade stage pulls the released server image from `ghcr.io` and the
-checkout needs the tag (the script fetches it when it is missing). Not covered, on purpose: a failover with `docker pause`,
+The upgrade is not tested here but by [`upgrade.sh`](#upgrade-test). Not covered, on purpose: a failover with `docker pause`,
 an arbitrary user ID, the Compose smoke test, updates of the container mode and a Quickstart on kind. The test shares the cluster
 and the work directory with `make kind-probe`: run one of the two at a time.
 
 ## Upgrade test
 
-`upgrade.sh` is the third test on this cluster. It starts from the published previous minor release, not from the Git tree: the
-server chart and the server image of that release come from `ghcr.io` by digest, and nothing is installed before `cosign` has
+`upgrade.sh` is the third test on this cluster. It starts from the release pinned in `versions.env` (the newest final release, which `docs/releasing.md` moves after every final release), not
+from the Git tree: the server chart and the server image of that release come from `ghcr.io` by digest, and nothing is installed before `cosign` has
 verified the keyless signature of both against the fixed identity of the release workflow (`release.yml` at the tag of that
 release). The test then:
 
@@ -192,8 +191,8 @@ when kind, kubectl, helm or cosign is missing; it also needs crane, jq and curl.
 ports with `make kind-probe` and the chart installation test: run one of them at a time.
 
 In CI the job `upgrade` of `.github/workflows/e2e-kind.yml` runs `hack/kind/upgrade.sh --fresh` on the newest Kubernetes version of
-`versions.env`. It starts under the same conditions as the other jobs of that workflow: a pull request that touches the probe, the
-chart or this workflow, every night against `main`, and a manual run. After a failed run it uploads `upgrade.log`, `results.txt`,
+`versions.env`. It starts under the same conditions as the other jobs of that workflow: a pull request that touches what the path filter of that
+workflow names (see [In CI](#in-ci)), every night against `main`, and a manual run. After a failed run it uploads `upgrade.log`, `results.txt`,
 the logs and the diagnostics, but not the saved answers in `upgrade/`.
 
 | Variable | Default | Meaning |
@@ -229,10 +228,11 @@ make kind-down ALL=1                     # also the registry container and .cach
 requests that touch the chart, the updater, the images (their build scripts, labels and pins), the tools or the scripts of the probe (a
 path filter that names the files the probe reads or runs besides this directory), and on a manual run (`workflow_dispatch`), which can
 set `PROBE_SKIP` (`rotation,netpol,dex,downgrade`). The job installs the pinned tools with
-`.github/actions/setup` (kind, kubectl, helm, crane and yq; `ci/install-tools.sh` retries their downloads after a transient network
+`.github/actions/setup` (kind, kubectl, helm, crane, yq and cosign; `ci/install-tools.sh` retries their downloads after a transient network
 error), runs the probe without any change and shows the summary block of `probe.log` in the job summary. It is not part of `ci-ok` and
 not a gate of the release; before a tag the last green run of the commit does what a local `make kind-probe` did
-([Releasing](../../docs/releasing.md)).
+([Releasing](../../docs/releasing.md)). The workflow has two more jobs: `quickstart` runs [the Quickstart for users](#quickstart-for-users)
+and `upgrade` runs [the upgrade test](#upgrade-test), both on the newest Kubernetes version.
 
 The matrix has one entry per Kubernetes version. `image-var` names the pin of `versions.env` with the node image (`KIND_NODE_IMAGE`
 and `KIND_NODE_IMAGE_PREVIOUS`) and the workflow passes it as `KIND_NODE_IMAGE`, so the digest is in this file only and `ci/check.sh`

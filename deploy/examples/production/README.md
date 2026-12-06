@@ -5,6 +5,8 @@ A neutral, production-style example for running myriarchd on Kubernetes with the
 login, an external PostgreSQL database, a generic artifact mirror for the collector binaries, a Git server for the
 GitOps repository and a Slack notification channel. It also contains an overlay for a gateway collector.
 
+This example is for reference only; the Helm profile that CI installs is `deploy/helm/myriarch/examples/production.yaml`.
+
 All host names, IDs and addresses are placeholders: host names use `example.com`, addresses come from the RFC 5737
 documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`). The only other ranges are the documented
 Kubernetes defaults (`10.96.0.0/12` service CIDR and `10.244.0.0/16` pod CIDR of kubeadm, `10.128.0.0/14` and

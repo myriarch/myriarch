@@ -10,7 +10,7 @@
 #   ci/helm-conform.sh [--out DIR]       default DIR: .cache/helm-render (wiped and recreated)
 #
 # Cases: default, openshift (openshift.enabled=true), openshift-auto (auto with --api-versions security.openshift.io/v1),
-# auto-standard (auto without it: standard profile), quickstart-dex, install-guide (the values of the Helm guide), prod, prod-<variant> for each
+# auto-standard (auto without it: standard profile), quickstart-dex, production (the production profile and the values of the Helm guide), prod, prod-<variant> for each
 # deploy/helm/myriarch/examples/ingress-*.yaml, prod-openshift (examples/openshift.yaml), plus option cases
 # (single replica, SSH Git URL, extra ports, DNS override, enrollment tokens, OIDC, OIDC from the environment), the Pod of
 # "helm test" (tests-*: restricted profile, no Secret without the opt-in, the NetworkPolicy rule only with tests.enabled and without
@@ -496,10 +496,16 @@ if run_case quickstart-dex -f "${examples}/quickstart-dex.yaml"; then
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------
-# values of the guide docs/operations/install-helm.md: minimal installation, GitOps over HTTPS, HTTPRoute, declared token
+# production profile (docs/operations/install-helm.md): two replicas, PodDisruptionBudget, NetworkPolicy, HTTPRoute, GitOps over HTTPS,
+# bootstrap admin with a password hash, declared token
 # ---------------------------------------------------------------------------------------------------------------------
-if run_case install-guide -f "${examples}/install-guide.yaml"; then
-  c=install-guide
+if run_case production -f "${examples}/production.yaml"; then
+  c=production
+  expect "${c}" "two replicas" "2" "$(dep ${c} '.spec.replicas')"
+  expect "${c}" "PodDisruptionBudget" "PodDisruptionBudget" "$(q ${c} 'select(.kind == "PodDisruptionBudget") | .kind')"
+  expect "${c}" "bootstrap admin: password hash file, no token file" "/etc/myriarchd/bootstrap/password-hash null" \
+    "$(qc ${c} '.auth.bootstrapAdmin.passwordHashFile') $(qc ${c} '.auth.bootstrapAdmin.tokenFile')"
+  expect "${c}" "webhook secret file" "/etc/myriarchd/secrets/gitops-webhook-secret" "$(qc ${c} '.gitops.webhookSecretFile')"
   expect "${c}" "HTTPRoute" "HTTPRoute" "$(q ${c} 'select(.kind == "HTTPRoute") | .kind')"
   expect "${c}" "HTTPRoute host" "fleet.example.com" "$(q ${c} 'select(.kind == "HTTPRoute") | .spec.hostnames[0]')"
   expect "${c}" "no Ingress" "" "$(q ${c} 'select(.kind == "Ingress") | .kind')"

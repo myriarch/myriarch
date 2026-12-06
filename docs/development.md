@@ -956,12 +956,13 @@ the workflow has no secret to log in with, and a rerun of the job is the answer.
 `ci/kind-chart-test.sh --fresh` installs the two Helm charts on a fresh kind cluster, as a user does, and prints PASS / FAIL per step like
 the probe: the server chart in a `restricted` namespace with `helm test` (the Pod checks `/readyz` and an OpAMP WebSocket handshake), the
 collector chart as a StatefulSet in a `restricted` namespace and as a DaemonSet in a `privileged` namespace (the documented exception for
-the `hostPath` volume), every agent registered, online and healthy at the server (REST API), a clean uninstall, and a `helm upgrade` from
-the chart of the tag `v0.1.0` (from Git, with the image of that release pinned by digest as `UPGRADE_FROM_SERVER_IMAGE`) to the chart and the image of the commit. It reuses `hack/kind`
+the `hostPath` volume), every agent registered, online and healthy at the server (REST API), a clean uninstall, and the production profile
+`deploy/helm/myriarch/examples/production.yaml` with the overlay `hack/kind/values/production-ci.yaml` (pods Ready under `restricted`,
+`helm test`, the sign-in of the bootstrap admin, the PodDisruptionBudget and the NetworkPolicy). The upgrade is tested by `hack/kind/upgrade.sh`. It reuses `hack/kind`
 (cluster, registry, `images.sh` with the server image and the updater of the commit, `diag.sh`), so it shares the cluster with
 `make kind-probe`: run one of the two at a time. It needs Docker and is not part of `make check-local`; the gates hold its shell
 syntax (`ci/lint-shell.sh`), the shape of its workflow job (`ci/tests/workflow-artifacts-test.sh`) and, with fakes for `helm` and
-`kubectl`, the content comparison of check 7.3 and the wait of the uninstall steps (`ci/tests/kind-scripts-test.sh`). Stages and environment:
+`kubectl`, the wait of the uninstall steps (`ci/tests/kind-scripts-test.sh`). Stages and environment:
 [`hack/kind/README.md`](../hack/kind/README.md#chart-installation-test).
 
 **In CI.** The job `charts` of `.github/workflows/e2e-kind.yml` runs it on two Kubernetes versions, one entry of the matrix each: the pins

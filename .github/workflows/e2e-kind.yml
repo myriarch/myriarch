@@ -20,8 +20,8 @@
 # a cookie jar: anyone who is signed in to GitHub can download them (ci/tests/workflow-artifacts-test.sh checks the list).
 #
 # The second job, charts, is the installation test of the two Helm charts (ci/kind-chart-test.sh): the server chart with "helm test", the
-# collector chart as a StatefulSet and as a DaemonSet, the agents registered and healthy at the server, a clean uninstall and a
-# "helm upgrade" from the chart of the tag v0.1.0. It runs on two Kubernetes versions, one entry of the matrix each (the pins
+# collector chart as a StatefulSet and as a DaemonSet, the agents registered and healthy at the server, a clean uninstall and the
+# production profile of the server chart (deploy/helm/myriarch/examples/production.yaml). It runs on two Kubernetes versions, one entry of the matrix each (the pins
 # KIND_NODE_IMAGE and KIND_NODE_IMAGE_PREVIOUS of hack/kind/versions.env), starts under the same conditions as the probe and uploads the
 # same allow-list of files after a failure.
 #
