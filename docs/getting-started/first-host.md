@@ -56,7 +56,7 @@ sed -i "s|https://myriarch.example.com|https://${MYRIARCH_HOST}|" myriarchd.yaml
 ## Create the certificate and the secrets
 
 With your own CA, put the chain in `secrets/tls.crt`, the key in `secrets/tls.key` and the CA in `secrets/tls-ca.crt`. Otherwise a
-self-signed certificate does for the first host (the host trusts it through the option *CA file* of the Add host dialog):
+self-signed certificate does for the first host (the host trusts it through the option *CA file on the host (optional)* of the Add host dialog):
 
 <!-- first-host: certificate -->
 ```bash
@@ -86,7 +86,7 @@ docker compose up -d --wait
 ```
 
 The command returns when both containers are healthy. Open `https://myriarch.example.com` (your `MYRIARCH_HOST`), accept the
-certificate if it is self-signed, and sign in as `admin` with your password. The page *Settings* shows that no GitOps repository is
+certificate if it is self-signed, and sign in as `admin` with your password. The page *GitOps* shows "GitOps is off on this server", because no repository is
 connected yet. The bootstrap admin is the way in until you set up [single sign-on](../operations/authentication.md).
 
 ## Put the template into your repository
@@ -117,7 +117,10 @@ read -rs -p 'Read-only token: ' GIT_TOKEN && (umask 077; printf '%s' "${GIT_TOKE
 sudo chown 65532:65532 secrets/git-token && sudo chmod 0400 secrets/git-token
 ```
 
-Then replace the `gitops` block of `myriarchd.yaml` (it is the last block of the file) by one that names your repository:
+Then replace the `gitops` block of `myriarchd.yaml` (it is the last block of the file) by one that names your repository.
+Instead of typing it, you can open *GitOps*, select *Connect repository* and choose *Docker Compose* in the dialog *Connect a Git
+repository*: it generates the block and the commands for the token from your repository URL, in your browser, and sends nothing to the
+server. By hand:
 
 <!-- first-host: connect -->
 ```bash
@@ -142,7 +145,7 @@ cat >> myriarchd.yaml <<'EOF'
 EOF
 ```
 
-Start the server with the new file. The page *Settings* shows the state of the connection, and *Fleets* lists the three fleets:
+Start the server with the new file. The page *GitOps* shows the state of the connection, and *Fleets* lists the three fleets:
 
 <!-- first-host: restart -->
 ```bash
@@ -154,7 +157,7 @@ If the state is not `ok`, the page [Troubleshooting](../operations/troubleshooti
 ## Add the host
 
 Open *Agents* and select *Add host*. Choose Linux, enter a site ID, keep the site type `datacenter` (the fleet `linux-hosts` selects
-it), name the fleet `linux-hosts` and enter the absolute path of `secrets/tls-ca.crt` as the CA file on the host (on another machine,
+it), name the fleet `linux-hosts` and enter the absolute path of `secrets/tls-ca.crt` in *CA file on the host (optional)* (on another machine,
 copy the file there first). Create a token in the dialog, select *Show commands*, copy the command and run it in a terminal on the
 host. It downloads the installer of the server, checks its SHA-256, installs the supervisor, the collector and the updater as systemd
 services and starts them. The dialog and the command are described in [Connect a host](../tasks/connect-a-host.md#the-quick-way-the-dialog-add-host).
