@@ -192,7 +192,7 @@ The OpenShift profile
 
 The Route does not require `trustedProxies`, but without it all clients appear with the address of the router. Set it to
 the pod CIDR of the router and `networkPolicy.ingress.allowSameNamespace=false`. `examples/openshift.yaml` is an overlay of
-the production example. Every container has requests and limits for cpu, memory and ephemeral-storage, as LimitRanges on
+the production profile. Every container has requests and limits for cpu, memory and ephemeral-storage, as LimitRanges on
 OpenShift usually demand.
 
 ## Network policy
@@ -664,15 +664,13 @@ the `ruleSelector` of the Prometheus resource uses (`release: kube-prometheus-st
 | jobs | `MyriarchHousekeepingFailing` | info | housekeeping runs fail for 10 minutes |
 
 The rules select the series of the server by `job` and `namespace`. The `job` label is the name of the Service, because the
-ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets no `jobLabel`; with another scrape configuration use the
-[example for clusters without Helm](../../examples/production/monitoring/prometheusrule.yaml), which has the same rules for the
-release `myriarch` in the namespace `myriarch`, and adapt the selectors. `ci/helm-conform.sh` fails when the two differ. Details of
-the metrics: [Metrics](../../../docs/reference/metrics.md).
+ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets no `jobLabel`; with another scrape configuration adapt the selectors. A cluster that applies rules with `kubectl` renders them with
+`helm template --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
+metrics: [Metrics](../../../docs/reference/metrics.md).
 
-## Production example
+## Production profile
 
-A complete, neutral example (HA values with OIDC, gateway collector overlay, secrets script and an offline verification
-script) lives in `deploy/examples/production/`; see its README. The overlays in `deploy/helm/myriarch/examples/`
+The overlays in `deploy/helm/myriarch/examples/`
 (`ingress-*.yaml`, `openshift.yaml`, `quickstart-dex.yaml`, `dex/dex.yaml`, `production.yaml`) are not part of the packaged
 chart. `production.yaml` is the production profile and the values file of the guide [Install with Helm](../../../docs/operations/install-helm.md): two
 replicas, a PodDisruptionBudget, a NetworkPolicy, an `HTTPRoute`, GitOps over HTTPS with the push webhook, a bootstrap admin with a
@@ -689,8 +687,8 @@ myriarchd config validate --config myriarchd.yaml --skip-files
 # render the OpenShift profile without a cluster:
 helm template myriarch deploy/helm/myriarch --set openshift.enabled=true
 helm template myriarch deploy/helm/myriarch --set openshift.enabled=auto --api-versions security.openshift.io/v1
-# everything together for the production example (lint, render, config validate, kustomize, kubeconform):
-deploy/examples/production/verify.sh
+# the production profile with an ingress overlay:
+helm lint deploy/helm/myriarch -f deploy/helm/myriarch/examples/production.yaml -f deploy/helm/myriarch/examples/ingress-nginx.yaml
 # CI: both profiles, all examples and the assertions of the chart contract:
 ci/helm-conform.sh
 # after the installation: /readyz and the OpAMP endpoint through the Service (see "Helm test")

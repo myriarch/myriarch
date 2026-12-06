@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Sets the product version in one step: writes VERSION and every copy (Helm chart version and appVersion, web/package.json,
-# OpenAPI info.version, the image tags of the production example and of the GitOps template; the table is in
+# OpenAPI info.version, the image tag of the GitOps template; the table is in
 # ci/version-copies.py), then regenerates what depends on them (make docs-gen, pnpm gen:api in web/) so that the gates stay
 # green. Commit the result.
 #

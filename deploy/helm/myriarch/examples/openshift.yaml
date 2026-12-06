@@ -1,7 +1,7 @@
-# OpenShift: the OpenShift profile with a Route (edge TLS at the router), on top of the production example.
+# OpenShift: the OpenShift profile with a Route (edge TLS at the router), on top of the production profile.
 #
 #   helm upgrade --install myriarch <chart> -n myriarch \
-#     -f deploy/examples/production/myriarch-values.yaml -f deploy/helm/myriarch/examples/openshift.yaml
+#     -f deploy/helm/myriarch/examples/production.yaml -f deploy/helm/myriarch/examples/openshift.yaml
 #
 # The profile (openshift.enabled=true; "auto" detects the API security.openshift.io/v1 on the cluster, but
 # "helm template" without --api-versions security.openshift.io/v1 renders the standard profile):
@@ -24,6 +24,8 @@ openshift:
     timeout: 3600s
     tls:
       insecureEdgeTerminationPolicy: Redirect
+httpRoute:
+  enabled: false
 ingress:
   enabled: false
 config:
@@ -36,5 +38,5 @@ networkPolicy:
   ingress:
     # with trustedProxies the pods of the namespace must not reach port 8080; the router is added by the profile
     allowSameNamespace: false
-    # replaces the ingress controller namespace of the production values (Helm replaces lists)
+    # replaces the ingress controller namespace of the production profile (Helm replaces lists)
     from: []

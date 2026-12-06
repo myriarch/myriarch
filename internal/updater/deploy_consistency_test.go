@@ -823,7 +823,7 @@ func TestCollectorPodsMountNoServiceAccountTokenAndDoNotChownRecursively(t *test
 		} `yaml:"spec"`
 	}
 	pods := 0
-	for _, dir := range []string{legacyKustomize, "examples/production/collector"} {
+	for _, dir := range []string{legacyKustomize, "../contrib/legacy-kubernetes-collector/production-overlay"} {
 		var files []string
 		require.NoError(t, filepath.WalkDir(filepath.Join(deployDir, dir), func(p string, d os.DirEntry, err error) error {
 			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".yaml") {
@@ -948,61 +948,22 @@ func TestTemplatesReadTheNewSwitchesThroughADefault(t *testing.T) {
 	assert.Contains(t, string(readDeploy(t, "helm/myriarch/templates/prometheusrule.yaml")), "(.Values.prometheusRule | default dict).enabled")
 }
 
-// The alerts of the chart and of the example for a cluster without Helm are the same rules (ci/helm-conform.sh compares the
-// rendered rules with the example), and every metric they name is one that myriarchd exports.
-func TestPrometheusRuleOfTheChartAndTheExample(t *testing.T) {
-	type rule struct {
-		Alert  string            `yaml:"alert"`
-		Expr   string            `yaml:"expr"`
-		For    string            `yaml:"for"`
-		Labels map[string]string `yaml:"labels"`
-	}
-	var example struct {
-		Spec struct {
-			Groups []struct {
-				Name  string `yaml:"name"`
-				Rules []rule `yaml:"rules"`
-			} `yaml:"groups"`
-		} `yaml:"spec"`
-	}
-	require.NoError(t, yaml.Unmarshal(readDeploy(t, "examples/production/monitoring/prometheusrule.yaml"), &example))
+// The chart is the only source of the alert rules. Every alert is in the table of the README of the chart, every alert has a
+// severity, and every metric that an expression names is one that myriarchd exports.
+func TestPrometheusRuleOfTheChart(t *testing.T) {
+	tpl := string(readDeploy(t, "helm/myriarch/templates/prometheusrule.yaml"))
 	var alerts []string
-	for _, g := range example.Spec.Groups {
-		for _, r := range g.Rules {
-			alerts = append(alerts, r.Alert)
-			assert.NotEmpty(t, r.Labels["severity"], r.Alert)
-			// the series of the server by job and namespace, the series of kube-state-metrics by deployment and namespace
-			assert.Contains(t, r.Expr, `namespace="myriarch"`, "%s: selected by namespace", r.Alert)
-			assert.True(t, strings.Contains(r.Expr, `job="myriarch"`) || strings.Contains(r.Expr, `deployment="myriarch"`), "%s: selected by job or deployment", r.Alert)
-		}
+	for _, m := range regexp.MustCompile(`(?m)^\s+- alert: (\w+)$`).FindAllStringSubmatch(tpl, -1) {
+		alerts = append(alerts, m[1])
 	}
 	require.Len(t, alerts, 13)
-	// the README of the chart lists every alert
+	assert.Equal(t, 13, strings.Count(tpl, "labels: {severity: "), "every alert has a severity")
+
 	readme := string(readDeploy(t, "helm/myriarch/README.md"))
 	for _, a := range alerts {
 		assert.Contains(t, readme, "| `"+a+"` |", "the table of alerts in the README of the chart")
 	}
 
-	// the template names the same alerts in the same order, with the same duration
-	tpl := string(readDeploy(t, "helm/myriarch/templates/prometheusrule.yaml"))
-	var fromTemplate []string
-	for _, m := range regexp.MustCompile(`(?m)^\s+- alert: (\w+)$`).FindAllStringSubmatch(tpl, -1) {
-		fromTemplate = append(fromTemplate, m[1])
-	}
-	assert.Equal(t, alerts, fromTemplate, "templates/prometheusrule.yaml and the example name different alerts")
-	assert.Equal(t, strings.Count(tpl, "\n          for: "), func() int {
-		n := 0
-		for _, g := range example.Spec.Groups {
-			for _, r := range g.Rules {
-				if r.For != "" {
-					n++
-				}
-			}
-		}
-		return n
-	}(), "the alerts that wait before they fire")
-
-	// every metric in the expressions is exported by the server (the documentation of the metrics lists the same names)
 	metrics, err := refdoc.ScanMetrics(filepath.Join(deployDir, ".."))
 	require.NoError(t, err)
 	known := map[string]bool{}
@@ -1011,28 +972,23 @@ func TestPrometheusRuleOfTheChartAndTheExample(t *testing.T) {
 	}
 	re := regexp.MustCompile(`\bmyriarch_[a-z0-9_]+`)
 	used := map[string]bool{}
-	for _, text := range []string{tpl, string(readDeploy(t, "examples/production/monitoring/prometheusrule.yaml"))} {
-		for _, line := range strings.Split(text, "\n") {
-			if i := strings.Index(line, "expr:"); i >= 0 {
-				for _, name := range re.FindAllString(line[i:], -1) {
-					used[name] = true
-					assert.True(t, known[name], "%s is not a metric of myriarchd", name)
-				}
+	for _, line := range strings.Split(tpl, "\n") {
+		if i := strings.Index(line, "expr:"); i >= 0 {
+			for _, name := range re.FindAllString(line[i:], -1) {
+				used[name] = true
+				assert.True(t, known[name], "%s is not a metric of myriarchd", name)
 			}
 		}
 	}
 	assert.Len(t, used, 9, "the metrics of the alerts")
 
 	// the one alert that the health check touches names the threshold that the documentation quotes
-	for _, g := range example.Spec.Groups {
-		for _, r := range g.Rules {
-			if r.Alert == "MyriarchUnauthorizedConnects" {
-				assert.Contains(t, r.Expr, "[10m])) > 1")
-				assert.Equal(t, "15m", r.For)
-				assert.Equal(t, "info", r.Labels["severity"])
-			}
-		}
-	}
+	i := strings.Index(tpl, "- alert: MyriarchUnauthorizedConnects")
+	require.GreaterOrEqual(t, i, 0)
+	block := tpl[i:]
+	assert.Contains(t, block, "[10m])) > 1")
+	assert.Contains(t, block, "for: 15m")
+	assert.Contains(t, block, "labels: {severity: info}")
 }
 
 // The production Compose file: hardened containers, secrets as files, nothing published but the TLS port of the server, and the

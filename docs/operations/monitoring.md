@@ -57,10 +57,17 @@ prometheusRule:
 ```
 
 The rules select the series by `job` (the name of the Service, which the ServiceMonitor gives to them) and by the namespace of
-the release, and `MyriarchReplicaNotReady` needs kube-state-metrics. For a cluster without the chart, apply
-[`deploy/examples/production/monitoring/prometheusrule.yaml`](../../deploy/examples/production/monitoring/prometheusrule.yaml),
-the same rules for the release `myriarch` in the namespace `myriarch` with two replicas. Adjust its `release:` label and the
-`job` and `namespace` selectors to your scrape setup. There is no dashboard.
+the release, and `MyriarchReplicaNotReady` needs kube-state-metrics. The chart is the only source of the rules. A cluster that applies rules with `kubectl` renders them with `helm template` (the
+Prometheus Operator CRD `monitoring.coreos.com` must exist there) and applies the result:
+
+```bash
+helm template myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> --namespace myriarch \
+  --set prometheusRule.enabled=true --set 'prometheusRule.labels.release=kube-prometheus-stack' \
+  --show-only templates/prometheusrule.yaml | kubectl apply -f -
+```
+
+Use the release name, the namespace and `replicaCount` of your installation: the `job` and `namespace` selectors and the replica
+threshold follow them. There is no dashboard.
 
 ## Alerts
 

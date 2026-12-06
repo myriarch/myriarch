@@ -442,8 +442,8 @@ bin/myriarchd config validate --config myriarchd.yaml --skip-files
 
 `helm lint` and `helm template` check the values against the schema first. `config validate` applies the checks of
 `myriarchd serve` (it refuses what the server refuses) and with `--skip-files` it does not need the secret files. Then read the
-[production checklist](production-checklist.md). A complete, validated example with OIDC, an artifact mirror and a gateway
-collector is in [`deploy/examples/production/README.md`](../../deploy/examples/production/README.md).
+[production checklist](production-checklist.md). For OIDC, see [Authentication](authentication.md); for an
+artifact mirror, see [Air-gapped installation](air-gapped.md).
 
 ## Test the installation
 

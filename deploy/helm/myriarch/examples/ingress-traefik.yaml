@@ -1,7 +1,7 @@
 # Ingress variant: Traefik (Kubernetes Ingress provider).
 #
 #   helm upgrade --install myriarch <chart> -n myriarch \
-#     -f deploy/examples/production/myriarch-values.yaml -f deploy/helm/myriarch/examples/ingress-traefik.yaml
+#     -f deploy/helm/myriarch/examples/production.yaml -f deploy/helm/myriarch/examples/ingress-traefik.yaml
 #
 # Traefik recognises WebSocket upgrades without an annotation. CHECK:
 #  (1) Timeouts of the entry point (static Traefik configuration, not settable on the Ingress): for hijacked
@@ -11,13 +11,21 @@
 #  (2) Name of the entry points (websecure) and of the IngressClass (traefik).
 #  (3) Traefik trusts X-Forwarded-For only if the upstream addresses are listed in forwardedHeaders.trustedIPs;
 #      myriarchd in turn evaluates the headers only from server.trustedProxies.
-# The ingress-nginx annotations from the production values are removed (null).
+# The HTTPRoute of the production profile is replaced by the Ingress.
+httpRoute:
+  enabled: false
 ingress:
+  enabled: true
+  hosts:
+    - host: fleet.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: fleet-tls
+      hosts: [fleet.example.com]
   className: traefik
   annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: null
-    nginx.ingress.kubernetes.io/proxy-send-timeout: null
-    nginx.ingress.kubernetes.io/proxy-body-size: null
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
 networkPolicy:

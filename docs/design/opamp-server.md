@@ -157,7 +157,7 @@ the server: it reads no configuration, opens no database connection and needs no
 
 **Metrics.** A check without a token is an unauthorized connect: `myriarch_opamp_connect_rejected_total{reason="unauthorized"}` and
 `myriarch_auth_agent_requests_total{result="unauthorized"}` rise by one for each check. The alert `MyriarchUnauthorizedConnects` of the
-[example rules](../../deploy/examples/production/monitoring/prometheusrule.yaml), which the Helm chart renders with
+[rules of the Helm chart](../../deploy/helm/myriarch/templates/prometheusrule.yaml), which the chart renders with
 `prometheusRule.enabled`, compares the rate of the first over ten minutes with one per second, so a check every ten seconds (0.1 per
 second) stays far below it. A check with a token counts as an authenticated connect and as a use of the token.
 

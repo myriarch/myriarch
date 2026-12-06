@@ -49,7 +49,6 @@ on:
       - 'deploy/updater/**'
       - 'deploy/supervisor/**'
       - 'contrib/legacy-kubernetes-collector/**'
-      - 'deploy/examples/production/**'
       - 'cmd/myriarch-updater/**'
       - 'internal/updater/**'
       - 'internal/leader/**'

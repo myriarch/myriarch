@@ -7,8 +7,7 @@
 
 The files here are the earlier path with a combined collector image (supervisor, `otelcol-contrib` and `myriarch-updater` in
 one image that you build yourself). There is **no support promise**: they receive no new features and no fixes except what
-keeps the repository's own gates green, and they will be removed in a later release (planned: when the kind probe and the
-production example use the chart).
+keeps the repository's own gates green, and they will be removed in a later release (planned: when the kind probe uses the chart).
 
 ## Layout
 
@@ -27,14 +26,13 @@ The make target `collector-image-crane` was removed. Call the script directly, f
 
 - The kind probe (`hack/kind`) builds the combined image with the script and generates its ConfigMap from `supervisor/` and
   `updater/`.
-- The production example overlay `deploy/examples/production/collector` is an overlay on `kustomize/` and is compared with
-  `supervisor/supervisor.yaml` by `deploy/examples/production/verify.sh`.
+- The overlay `production-overlay/` builds on `kustomize/` (`kubectl kustomize contrib/legacy-kubernetes-collector/production-overlay`).
+  It leaves with the other legacy files in v0.6.0.
 - The Go tests in `internal/updater` and `internal/refdoc` cover the Dockerfile, the manifests and the templates, and the
   generated environment reference lists the variables of the templates.
 
 ## Why moved and not deleted
 
-The kind probe (which needs a container runtime and cannot run in every environment) and the production example still consume
-the image and the templates, and Go tests cover them. Deleting the files now would break both without a way to verify the
-replacement. The follow-up tasks that install the chart on kind and move the production example to the chart remove this
-directory together with its tests.
+The kind probe (which needs a container runtime and cannot run in every environment) and the overlay still consume the image and
+the templates, and Go tests cover them. Deleting the files now would break both without a way to verify the replacement. The
+follow-up tasks that install the chart on kind remove this directory together with its tests in v0.6.0.

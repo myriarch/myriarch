@@ -4,8 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 */ -}}
 {{- if (.Values.prometheusRule | default dict).enabled }}
 {{- /*
-  The alerts of the server. They are the rules of deploy/examples/production/monitoring/prometheusrule.yaml for a cluster without
-  Helm; ci/helm-conform.sh compares the two for the release "myriarch" in the namespace "myriarch" with two replicas, so change both.
+  The alerts of the server. This template is the only source of the rules; a cluster without the chart renders them with
+  helm template --show-only templates/prometheusrule.yaml (docs/operations/monitoring.md).
 
   The metrics are selected by job and namespace. The job label of a series is the name of the Service, because the ServiceMonitor of
   this chart sets no jobLabel (Prometheus Operator then uses the name of the Service). The namespace stops a second release with

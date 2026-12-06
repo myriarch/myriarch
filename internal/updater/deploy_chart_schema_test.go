@@ -526,7 +526,7 @@ func TestChartSchemaAcceptsTheShippedValues(t *testing.T) {
 	overlay := func(rel string) map[string]any { return yamlValues(t, repoFile(t, rel)) }
 	const (
 		examples = "deploy/helm/myriarch/examples/"
-		prod     = "deploy/examples/production/myriarch-values.yaml"
+		prod     = examples + "production.yaml"
 	)
 	ingressExamples, err := filepath.Glob(filepath.Join(deployDir, "helm/myriarch/examples/ingress-*.yaml"))
 	require.NoError(t, err)
@@ -538,7 +538,6 @@ func TestChartSchemaAcceptsTheShippedValues(t *testing.T) {
 		"production profile":         {overlay(examples + "production.yaml")},
 		"production profile on kind": {overlay(examples + "production.yaml"), overlay("hack/kind/values/production-ci.yaml")},
 		"openshift example":          {overlay(examples + "openshift.yaml")},
-		"production example":         {overlay(prod)},
 		"production and openshift":   {overlay(prod), overlay(examples + "openshift.yaml")},
 		"kind probe":                 {overlay("hack/kind/values/probe.yaml")},
 		"kind probe with Dex":        {overlay(examples + "quickstart-dex.yaml"), overlay("hack/kind/values/dex-overlay.yaml")},

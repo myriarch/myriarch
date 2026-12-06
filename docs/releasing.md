@@ -31,7 +31,6 @@ Every other place that states the product version is a copy of `VERSION`:
 | `deploy/helm/myriarch-collector/Chart.yaml`, `version` and `appVersion` | Version of the collector chart and default tag of the updater image. |
 | `api/openapi.yaml`, `info.version` | Contract version of the REST API. It equals the release version. |
 | `web/package.json`, `version` | Version of the web UI package. |
-| `deploy/examples/production/myriarch-values.yaml`, `image.tag` | Image tag in the production example. |
 | `gitops-template/.gitlab-ci.yml`, `MYRCTL_IMAGE` | Tag of the placeholder `myrctl` image in the GitOps template (the project publishes no `myrctl` image; you build it from the `myrctl` release archive). |
 | `deploy/compose/quickstart.yaml`, `x-image` | Default image tag of the Compose quickstart (`QUICKSTART_IMAGE` replaces the whole image). |
 

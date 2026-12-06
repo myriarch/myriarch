@@ -38,8 +38,6 @@ COPIES = [
      r'^  "version": "([^"\s]+)",[ \t]*$'),
     ("api/openapi.yaml", "OpenAPI info.version (contract version of the REST API)",
      r'^info:\n(?:[ ]{2}.*\n)*?[ ]{2}version: ([^\s]+)[ \t]*$'),
-    ("deploy/examples/production/myriarch-values.yaml", "image tag of the production example",
-     r'^  tag: "([^"\s]+)"[ \t]*$'),
     ("gitops-template/.gitlab-ci.yml", "myrctl image tag of the GitOps template",
      r'^  MYRCTL_IMAGE: [^\s:]+:([^\s]+)[ \t]*$'),
     ("deploy/compose/quickstart.yaml", "default image tag of the Compose quickstart",

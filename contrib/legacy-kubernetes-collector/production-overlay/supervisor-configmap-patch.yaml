@@ -1,7 +1,6 @@
 # Replaces supervisor.yaml of the base ConfigMap otel-supervisor-config (fallback.yaml stays unchanged).
 # Content = contrib/legacy-kubernetes-collector/supervisor/supervisor.yaml with ONE change: server.tls.ca_file points to the CA bundle
-# (ConfigMap internal-ca, see gateway-patch.yaml). deploy/examples/production/verify.sh checks that the rendered
-# content equals the template with this one change (comments are ignored); if the template changes, follow up here
+# (ConfigMap internal-ca, see gateway-patch.yaml). If the template changes, follow up here
 # (indent by 4 characters and set server.tls.ca_file).
 apiVersion: v1
 kind: ConfigMap

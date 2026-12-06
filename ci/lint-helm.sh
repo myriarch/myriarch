@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # helm lint of the charts. The server chart (deploy/helm/myriarch): with the default values, with the OpenShift profile, with the Dex quickstart and with the
-# values of the production example (if present); helm lint checks the values against values.schema.json. Plus a trial package
+# values of the production profile with each ingress overlay and the OpenShift overlay (if present); helm lint checks the values against values.schema.json. Plus a trial package
 # (helm package) that checks the Chart.yaml version, that the chart carries the project license (Apache-2.0 section 4(a): the
 # published chart is distributed without the repository) and that it ships the values schema but not its hand-written source. The
 # collector chart (deploy/helm/myriarch-collector): with the default values, as a DaemonSet, in container mode and with the OpenShift
@@ -28,10 +28,13 @@ section_start lintdex "helm lint (examples/quickstart-dex.yaml)"
 helm lint "${chart}" -f "${chart}/examples/quickstart-dex.yaml"
 section_end lintdex
 
-values=deploy/examples/production/myriarch-values.yaml
+values="${chart}/examples/production.yaml"
 if [ -f "${values}" ]; then
-  section_start lintenv "helm lint (${values})"
+  section_start lintenv "helm lint (${values}, with each ingress overlay and the OpenShift overlay)"
   helm lint "${chart}" -f "${values}"
+  for f in "${chart}"/examples/ingress-*.yaml "${chart}/examples/openshift.yaml"; do
+    helm lint "${chart}" -f "${values}" -f "${f}"
+  done
   section_end lintenv
 else
   warn "${values} is missing: second run skipped"

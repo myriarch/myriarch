@@ -1,5 +1,5 @@
-# OTLP gateway in Kubernetes (namespace observability, StatefulSet otel-gateway, 2 pods; see the collector overlay
-# in deploy/examples/production/collector): accepts OTLP from the hosts (ports 4317/4318) and exports with the "debug"
+# OTLP gateway in Kubernetes (namespace observability, StatefulSet otel-gateway, 2 pods; see the legacy collector overlay
+# in contrib/legacy-kubernetes-collector/production-overlay): accepts OTLP from the hosts (ports 4317/4318) and exports with the "debug"
 # exporter. As soon as a backend exists, backendEndpoint additionally enables the OTLP/HTTP export (fragment
 # "backend"; token from ${env:BACKEND_API_TOKEN}, Secret otel-collector-secrets of the overlay).
 # The gateway only forwards telemetry: the site enrichment, the queue and the gateway export of the base are removed.
