@@ -154,12 +154,27 @@ func TestSimConnectsAgentsWithRealisticDescriptions(t *testing.T) {
 
 func TestSimAppliesRemoteConfig(t *testing.T) {
 	f := newFakeMyriarchd(t)
-	r := startSim(t, f, 12, fastProfile(t, nil), nil)
+	// The applies are held until the server holds APPLYING from every collector. The client sends only the newest of
+	// the status reports that are still pending, so with the short apply delay of the fast profile a busy machine can
+	// merge APPLYING into APPLIED, and the server never sees APPLYING.
+	r := startSim(t, f, 12, fastProfile(t, holdApplies), nil)
 	waitAllConnected(t, r, 20*time.Second)
 
 	body := "receivers:\n  otlp_grpc: {}\nexporters:\n  debug: {}\n"
 	hash := []byte("hash-config-1")
 	f.pushConfig(body, hash)
+
+	eventually(t, 20*time.Second, func() bool {
+		for _, c := range r.Collectors() {
+			if !f.reportedStatus(c.uid, protobufs.RemoteConfigStatuses_RemoteConfigStatuses_APPLYING, hash) {
+				return false
+			}
+		}
+		return true
+	}, "all collectors report APPLYING for the hash")
+	for _, c := range r.Collectors() {
+		finishApplyNow(c, hash, []byte(body))
+	}
 
 	eventually(t, 20*time.Second, func() bool {
 		return f.count(func(a *fakeAgent) bool {
