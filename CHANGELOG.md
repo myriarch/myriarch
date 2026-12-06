@@ -19,6 +19,7 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
 - **`examples/install-guide.yaml` of the server chart is now `examples/production.yaml`** and also sets two replicas with a PodDisruptionBudget, `gitops.webhookSecretFile` (key `gitops-webhook-secret` of `myriarch-secrets`) and a bootstrap admin from the Secret `myriarch-bootstrap-admin`. Upgrade with your own values file; create that Secret and key before you switch to the profile.
 - **The ingress overlays** in `deploy/helm/myriarch/examples/` now set the Ingress host and TLS placeholders (`fleet.example.com`, `fleet-tls`) and switch the HTTPRoute off. Pass the overlay before your own values file, or replace the placeholders ([details](docs/operations/install-helm.md#make-the-server-reachable-for-agents)).
 - **The Add host dialog starts with the site type `datacenter`** (it was `edge`). If your fleets select another site type, choose it before you copy the command; the dialog warns when no fleet matches.
+- **The installers default the environment to `production`** (it was `prod`, which the blueprints of the GitOps template and the quickstart refuse). A re-run without `--environment` (`-Environment`) changes `deployment.environment.name` of the host; pass `--environment prod` (`-Environment prod`) to keep the old value.
 - **REST API, by addition:** the field `reason` of an issue, `gitopsWebhookSecret` in the settings of `GET /api/v1/system/info`, 412 on the sync action, and 400 and 415 on the webhook, which now also accepts `application/x-www-form-urlencoded`.
 
 ### Added
@@ -42,6 +43,7 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
 
 ### Fixed
 
+- A host installed with the defaults of the installers got no configuration from the GitOps template or the quickstart: their blueprints refuse the old default environment `prod` ([Connect a host](docs/tasks/connect-a-host.md)).
 - The API reference of `DELETE /api/v1/enrollment-tokens/{id}` says that revoking disconnects the agents of the token at once; it said the opposite ([API reference](docs/reference/api/tokens.md)).
 
 ### Security

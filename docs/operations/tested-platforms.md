@@ -92,7 +92,7 @@ The protocol takes about two hours on one host. A maintainer runs it by hand. St
 7. Uninstall the host with `--uninstall --purge` and check that no service, file, data directory or service user of the installation is left.
 8. Search the logs of the host and of the server for the token prefixes in `internal/brand` (`myra_`, `myre_`). The search finds no token.
 
-Each minor version has one run on one Linux host from its first release candidate (v0.4.0-rc.1 for v0.4.0). The first host is a RHEL-family 9 (for example Rocky Linux or AlmaLinux) with SELinux enforcing, the next minor version uses Debian or Raspberry Pi OS on arm64, and the two hosts alternate. The beta candidate runs on both hosts.
+Each minor version has one run on one Linux host with one of its release candidates, before the final tag. The first host is a RHEL-family 9 (for example Rocky Linux or AlmaLinux) with SELinux enforcing, the next minor version uses Debian or Raspberry Pi OS on arm64, and the two hosts alternate. The beta candidate runs on both hosts.
 
 Record the distribution and its version, the architecture, the SELinux mode, the result of every step with the output of a failed one, and the release or commit under test. Report the run as an "Installation report" issue or in a discussion; the maintainers add a passed run to the table. A report from a tester that covers the protocol counts as a run.
 
