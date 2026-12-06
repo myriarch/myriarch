@@ -109,9 +109,16 @@ describe('the generated output equals the goldens', () => {
       expect(cmd.match(/\$GIT_TOKEN/g)).toHaveLength(1);
       expect(cmd).not.toMatch(/mktemp|\/tmp\//);
     }
+    // The braces make the shell read the whole block before read runs, also with a pasted block that runs line by line.
+    for (const cmd of [secretKubernetes, secretCompose]) {
+      expect(cmd).toMatch(/\n\{\n[\s\S]*read -rs GIT_TOKEN[\s\S]*\n\}\n$/);
+    }
     expect(secretKubernetes).toContain('--patch-file /dev/stdin');
     expect(secretKubernetes).not.toMatch(/kubectl[^\n]*create/);
-    expect(secretCompose).toContain('umask 077');
+    // An earlier file (owner 65532, mode 0400) goes first, and umask 077 applies to the write only.
+    expect(secretCompose).toContain('rm -f secrets/git-token\n');
+    expect(secretCompose).toContain('( umask 077; printf');
+    expect(secretCompose).not.toMatch(/^umask/m);
     expect(secretCompose).toContain('chmod 0400');
     expect(secretCompose).toContain('chown 65532:65532');
   });

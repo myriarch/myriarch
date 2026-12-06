@@ -1143,7 +1143,7 @@ runs them unchanged, with the variables that the page documents (`MYRIARCH_VERSI
 `GITOPS_URL`, `GITOPS_BRANCH` and `GITOPS_PATH`). The steps that need a person are replaced by the calls of the web UI: the sign-in of the
 bootstrap admin, an enrollment token and `POST /api/v1/install/commands`, whose command the script runs as it stands. The Git source is the
 public repository of the project (`gitops-template/config`, read anonymously). The job tests the newest published release, or the release
-in `release_tag`, and skips while the newest release has no `deploy/compose/production`. Its summary shows the time to the healthy host. When
+in `release_tag`, and skips while the newest release has no `deploy/compose/production`; it downloads the Compose files of that release, so it does not test the files of a pull request, and a change of `deploy/compose/` does not start the workflow. Its summary shows the time to the healthy host. When
 you change a marked block, change the page and nothing else: `ci/tests/host-e2e-test.sh` keeps the markers, the script and the variables in step.
 
 The job `windows` of the same workflow does the same for Windows with `scripts/host-e2e/windows.ps1`; it has its own subsection

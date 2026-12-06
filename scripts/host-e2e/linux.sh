@@ -428,15 +428,6 @@ scenario_one_command() {
 # The host of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env) against the server of this commit, then the
 # command run again with the bundle of this commit (or of HOST_E2E_RELEASE_TAG). Only the host side is upgraded: myriarchd is not a
 # host service, and the kind probe covers the upgrade of the server.
-# The digest of a file that holds a secret is compared and never printed: the evidence is the word unchanged or changed.
-he_file_digest() { he_sudo sha256sum "$1" | awk '{print $1}'; }
-# Both digests must be 64 hex digits (an empty one means the file could not be read); otherwise the state is "unreadable".
-he_digest_state() {
-  local re='^[0-9a-f]{64}$'
-  if [[ ! "$1" =~ $re || ! "$2" =~ $re ]]; then printf 'unreadable'
-  elif [ "$1" = "$2" ]; then printf 'unchanged'
-  else printf 'changed'; fi
-}
 he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | join(",")'; }
 
 scenario_upgrade() {

@@ -123,6 +123,21 @@ t_sudo_ci() { in_lib CI=true HOST_E2E=1 FAKE_SUDO_LOG="${SUDO_LOG}" -- he_sudo t
 expect_ok "he_sudo runs the command through sudo -n when the guard passes" t_sudo_ci
 grep -q '^-n true$' "${SUDO_LOG}" && ok "... without a password prompt (sudo -n)" || fail "sudo was not called with -n: $(cat "${SUDO_LOG}")"
 
+# ---- the digest of a file that holds a secret: unreadable, unchanged or changed, and never the digest itself -----------------------
+DG_A="${W}/digest-a"; printf 'one' > "${DG_A}"
+DG_ONE="$(in_lib CI=true HOST_E2E=1 -- he_file_digest "${DG_A}")"
+[[ "${DG_ONE}" =~ ^[0-9a-f]{64}$ ]] && ok "he_file_digest prints the SHA-256 of a readable file" || fail "he_file_digest of a readable file: '${DG_ONE}'"
+printf 'two' > "${DG_A}"
+DG_TWO="$(in_lib CI=true HOST_E2E=1 -- he_file_digest "${DG_A}")"
+state() { in_lib -- he_digest_state "$@"; }
+[ "$(state "${DG_ONE}" "${DG_ONE}")" = unchanged ] && ok "he_digest_state: the same digest is unchanged" || fail "he_digest_state unchanged"
+[ "$(state "${DG_ONE}" "${DG_TWO}")" = changed ] && ok "he_digest_state: another digest is changed" || fail "he_digest_state changed"
+DG_NONE="$(in_lib CI=true HOST_E2E=1 -- he_file_digest "${W}/digest-missing" 2> /dev/null)"
+[ -z "${DG_NONE}" ] && ok "he_file_digest of an unreadable file is empty" || fail "he_file_digest of a missing file: '${DG_NONE}'"
+[ "$(state "${DG_NONE}" "${DG_ONE}")" = unreadable ] && [ "$(state "${DG_ONE}" "${DG_NONE}")" = unreadable ] && [ "$(state "" "")" = unreadable ] \
+  && ok "he_digest_state: an empty digest on either side is unreadable, also when both are empty" || fail "he_digest_state unreadable"
+[ "$(state "${DG_ONE}" "not-a-digest")" = unreadable ] && ok "he_digest_state: a malformed digest is unreadable" || fail "he_digest_state malformed"
+
 # ---- no script of the harness calls sudo except through the gate -------------------------------------------------------------------
 # Every change of the host goes through he_sudo, which checks the guard again before it calls sudo. A static check keeps it so. In
 # every shell and Python file and every executable below the directory of the harness, the word sudo (standing alone: he_sudo,

@@ -79,8 +79,13 @@ Secrets and would generate a new token on every render: use `bootstrapAdmin.exis
 For a durable break-glass account use a bcrypt password hash in your own Secret:
 
 ```bash
-printf '%s' "$PASSWORD" | myriarchd auth hash-password > password-hash       # 12 to 72 characters, bcrypt cost 12
-kubectl -n myriarch create secret generic my-bootstrap --from-file=password-hash=password-hash
+read -rs -p 'Password of the admin (12 to 72 bytes): ' PASSWORD; echo
+```
+
+```bash
+printf '%s' "$PASSWORD" | myriarchd auth hash-password > password-hash \
+  && kubectl -n myriarch create secret generic my-bootstrap --from-file=password-hash=password-hash
+rm -f password-hash; unset PASSWORD
 helm upgrade myriarch ... --set bootstrapAdmin.existingSecret=my-bootstrap \
   --set bootstrapAdmin.tokenKey= --set bootstrapAdmin.passwordHashKey=password-hash
 ```

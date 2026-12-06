@@ -122,23 +122,32 @@ export function serverBlock(i: ConnectInput): string {
 
 /**
  * Adds the key git-token to the Secret that already holds database-dsn. The merge patch is read from stdin: the token is not in
- * an argument list and in no file. It never creates the Secret.
+ * an argument list and in no file. It never creates the Secret. The braces make the shell read the whole block before `read` runs,
+ * also when the shell runs a pasted block line by line.
  */
 export const KUBERNETES_SECRET_COMMAND = `# bash. Adds the key git-token to the existing Secret; it never creates one.
 NAMESPACE=myriarch           # the namespace of the release
 SECRET=myriarch-secrets      # existingSecret of the chart
+{
 printf 'Git token: '; read -rs GIT_TOKEN; echo
 printf '{"data":{"git-token":"%s"}}' "$(printf '%s' "$GIT_TOKEN" | base64 | tr -d '\\n')" \\
   | kubectl --namespace "$NAMESPACE" patch secret "$SECRET" --type merge --patch-file /dev/stdin
 unset GIT_TOKEN
+}
 `;
 
-/** Writes secrets/git-token with the mode 0400 for the user 65532 of the image; the token is not in an argument list. */
+/**
+ * Writes secrets/git-token with the mode 0400 for the user 65532 of the image; the token is not in an argument list. An earlier
+ * file (owner 65532, mode 0400) is removed first, and umask 077 applies to the write only. The braces make the shell read the
+ * whole block before \`read\` runs, also when the shell runs a pasted block line by line.
+ */
 export const COMPOSE_SECRET_COMMAND = `# bash, in the directory with compose.yaml.
-umask 077
+{
 printf 'Git token: '; read -rs GIT_TOKEN; echo
-printf '%s' "$GIT_TOKEN" > secrets/git-token
+rm -f secrets/git-token
+( umask 077; printf '%s' "$GIT_TOKEN" > secrets/git-token )
 unset GIT_TOKEN
 sudo chown 65532:65532 secrets/git-token
 sudo chmod 0400 secrets/git-token
+}
 `;

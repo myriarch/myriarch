@@ -9,7 +9,7 @@ This guide runs `myriarchd serve` and PostgreSQL 17 on one host with the files i
 and runs in a hardened container. It is the production setup for a single host; for Kubernetes use
 [Install with Helm](install-helm.md). To try Myriarch first, use the [Docker Compose tutorial](../getting-started/docker-compose.md).
 
-Until v0.4.0 is released, these files are not part of a release. To use them now, take the files from the `main` branch and use `MYRIARCH_VERSION=0.3.0` and the 0.3.0 image for `hash-password` (the files need no new key).
+Until v0.4.0 is released, these files are not part of a release. To use them now, take the files from the `main` branch and use `MYRIARCH_VERSION=0.3.0`. Use the 0.3.0 image for `hash-password` and `config validate` too: replace `${TAG#v}` in their commands by `0.3.0` (the files need no new key).
 
 ## What you get
 
@@ -63,6 +63,11 @@ umask 077
 openssl rand -hex 24 | tr -d '\n' > secrets/postgres-password
 printf 'postgres://myriarch:%s@postgres:5432/myriarch?sslmode=disable' "$(cat secrets/postgres-password)" > secrets/database-dsn
 read -rs -p 'Password of the admin: ' PW; echo
+```
+
+Run the next block after the password prompt has returned:
+
+```bash
 printf '%s' "$PW" | docker run --rm -i --entrypoint /usr/local/bin/myriarchd "ghcr.io/myriarch/myriarch:${TAG#v}" auth hash-password > secrets/admin-password-hash
 unset PW
 ```

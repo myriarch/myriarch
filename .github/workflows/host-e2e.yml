@@ -58,7 +58,6 @@ on:
       - 'deploy/updater/linux/**'
       - 'deploy/updater/windows/**'
       - 'deploy/windows/**'
-      - 'deploy/compose/**'
       - 'docs/getting-started/first-host.md'
       - 'deploy/systemd/**'
       - 'deploy/release/goreleaser.yaml'
