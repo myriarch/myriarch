@@ -25,7 +25,7 @@ Saving a filter with *Share with all users* (every user sees it), deleting a sav
    *Configuration* shows *Desired*, *Assigned* and *Effective (from agent)*, and *Compare with* in *Side by side* or
    *Diff*. API: `GET /api/v1/agents/<id>` (`agent.assignment.fleetName`, `configSync`, `agent.updater`, `agent.enrollmentTokenId`);
    `GET /api/v1/agents/<id>/desired-config?which=desired` (or `which=assigned`); `GET /api/v1/agents/<id>/effective-config`
-   (what the collector reports, what the collector reports, with credentials redacted on the server, `redacted: true`; 404 for an OpAMP Bridge);
+   (what the collector reports, with credentials redacted on the server for every role; `redacted: true` when a value was replaced; 404 for an OpAMP Bridge);
    `GET /api/v1/agents/<id>/components`; `GET /api/v1/agents/<id>/events?limit=50` (newest first, `before` pages back).
    `configSync` is `in_sync`, `pending` (offered, applying or offline), `failed` (the collector reported FAILED; the hash is
    not offered again until a resync, see [hosts-and-agents.md](hosts-and-agents.md)), `drift` (desired differs from

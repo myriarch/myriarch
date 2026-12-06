@@ -13,9 +13,8 @@ Helm: a cluster); a DNS name and a certificate that names it; for Helm a Postgre
 
 ## Ask before
 
-Every command on the server or the cluster, except reading a secret value (the user does that in their own terminal and the
-agent never runs it), creating or revoking a token, changing a role or disabling a user, enabling OIDC (a wrong mapping
-locks users out).
+Every command on the server or the cluster; creating or revoking a token; changing a role or disabling a user; enabling OIDC (a
+wrong mapping locks users out). The agent never runs a read of a secret value: the user does that in their own terminal.
 
 ## Steps
 
