@@ -13,9 +13,9 @@ Go or Node.js toolchain when you use the release images.
 > marked `Secure`, there is no TLS, and the GitOps source is a directory without Git. The port is published on
 > `127.0.0.1` only; do not change that and do not expose the server to a network. `myriarchd serve` refuses exactly
 > these settings, so a single-machine setup without TLS and without a Git server can only use dev mode. For a real
-> installation, follow [Install with Helm](../operations/install-helm.md) and the
-> [production checklist](../operations/production-checklist.md). A production Compose setup with TLS and a Git source
-> is planned for v0.4.0 (see the [roadmap](../../ROADMAP.md#next)).
+> installation on one host, follow [Install with Docker Compose](../operations/install-compose.md); on Kubernetes, follow
+> [Install with Helm](../operations/install-helm.md). The [production checklist](../operations/production-checklist.md)
+> lists the settings that matter.
 
 ## What you get
 
@@ -28,6 +28,7 @@ Go or Node.js toolchain when you use the release images.
 ## Prerequisites
 
 - Docker Engine or Docker Desktop with Compose v2 (the command `docker compose`).
+- `curl` and a POSIX shell, for the download and the commands below.
 - Internet access to pull the images. The release tracker also polls `api.github.com` for new collector releases; without
   that access no collector release is known: the *Releases* page stays empty, no collector is flagged as outdated, and a
   fleet whose frame in Git is a `versionRange` offers no version to choose in the UI (a `versions` list still works).
@@ -37,7 +38,7 @@ Go or Node.js toolchain when you use the release images.
 
 The images are `ghcr.io/myriarch/myriarch` (the server, `myrctl` and
 the simulator) with the tags `X.Y.Z` and `X.Y`, and `X.Y.Z-rc.N` for release candidates. There is no tag `latest`. For a
-commit without a release, use the checkout path below.
+commit without a release, use [Local development](local-dev.md).
 
 Download the Compose file of the release and start it:
 
@@ -75,22 +76,6 @@ The containers of `myriarchd` and `myriarch-sim` run as the user `65532` with a 
 creates the volume `myriarchd-data` writable for it. The image has no shell, so these two services have no health check;
 `docker compose ps` shows them as running. `postgres` runs with the defaults of the upstream image and has the health check
 `pg_isready`.
-
-## Start from a checkout
-
-Without a release image, build the images from the source tree. The build runs inside Docker (Node.js for the web UI, Go
-for the binaries), so no toolchain is needed on the host, but it takes several minutes the first time:
-
-```bash
-git clone https://github.com/myriarch/myriarch.git
-cd myriarch
-docker compose -f deploy/compose/docker-compose.yaml up --build                 # PostgreSQL and myriarchd
-docker compose -f deploy/compose/docker-compose.yaml --profile sim up           # additionally 200 simulated collectors
-```
-
-This development file mounts the example GitOps repository from the checkout and reads recorded release data from
-`internal/release/testdata/fixtures`, so the release tracker needs no network access at runtime. It is the same system:
-the UI is on <http://localhost:8080> with the same logins. See [`deploy/README.md`](../../deploy/README.md) for the files under `deploy/`.
 
 ## Look around
 
@@ -176,5 +161,6 @@ demand, so it survives restarts but you can delete it at any time.
 
 - [Your first fleet and rollout](first-fleet-and-rollout.md): write a fleet and a rollout policy yourself and roll out a
   change in waves.
+- [Install with Docker Compose](../operations/install-compose.md): the production setup on one host, with TLS and a Git source.
 - [Install with Helm](../operations/install-helm.md): the chart for a real installation on Kubernetes.
 - [Production checklist](../operations/production-checklist.md): the settings that matter once you leave a laptop.

@@ -107,14 +107,14 @@ d2="$(digest_in deploy/docker/myriarch-sim.Dockerfile '^FROM gcr.io/distroless/s
 for f in deploy/docker/*.Dockerfile; do
   grep -E '^FROM ' "${f}" | grep -Evq '@sha256:[0-9a-f]{64}' && bad "${f}: FROM without digest"
 done
-grep -Eq 'image: postgres:[^[:space:]]+@sha256:[0-9a-f]{64}' deploy/compose/docker-compose.yaml || bad "deploy/compose/docker-compose.yaml: postgres image without digest"
+grep -Eq 'image: postgres:[^[:space:]]+@sha256:[0-9a-f]{64}' deploy/compose/production/compose.yaml || bad "deploy/compose/production/compose.yaml: postgres image without digest"
 grep -Eq 'image: postgres:[^[:space:]]+@sha256:[0-9a-f]{64}' deploy/compose/quickstart.yaml || bad "deploy/compose/quickstart.yaml: postgres image without digest"
 # the PostgreSQL service of the Go tests in CI uses the digest of the compose file (a multi-architecture index: amd64 and arm64 runners)
-c1="$(digest_in deploy/compose/docker-compose.yaml 'image: postgres:')"
+c1="$(digest_in deploy/compose/production/compose.yaml 'image: postgres:')"
 c2="$(digest_in .github/workflows/ci.yml 'image: postgres:')"
 c3="$(digest_in deploy/compose/quickstart.yaml 'image: postgres:')"
-{ [ -n "${c1}" ] && [ "${c1}" = "${c3}" ]; } || bad "deploy/compose/quickstart.yaml: the postgres image (${c3:-no digest}) is not the digest of deploy/compose/docker-compose.yaml (${c1:-none})"
-{ [ -n "${c1}" ] && [ "${c1}" = "${c2}" ]; } || bad ".github/workflows/ci.yml: the postgres service image (${c2:-no digest}) is not the digest of deploy/compose/docker-compose.yaml (${c1:-none})"
+{ [ -n "${c1}" ] && [ "${c1}" = "${c3}" ]; } || bad "deploy/compose/quickstart.yaml: the postgres image (${c3:-no digest}) is not the digest of deploy/compose/production/compose.yaml (${c1:-none})"
+{ [ -n "${c1}" ] && [ "${c1}" = "${c2}" ]; } || bad ".github/workflows/ci.yml: the postgres service image (${c2:-no digest}) is not the digest of deploy/compose/production/compose.yaml (${c1:-none})"
 
 # The kind probe (hack/kind): every image pin carries a digest, and the manifests only use @@PLACEHOLDER@@ images (the
 # images are filled in by the scripts, never hard-coded).

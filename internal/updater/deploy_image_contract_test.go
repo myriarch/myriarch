@@ -218,17 +218,26 @@ func TestServerDataDirectory(t *testing.T) {
 		assert.Equal(t, imageUID+":"+imageUID, c.chown)
 	}
 
-	// Compose: a named volume at the data directory (it takes over owner and mode from the image), the server keeps its data there
+	// Compose (production): a named volume at the data directory (it takes over owner and mode from the image), the server keeps its data there
 	var compose struct {
 		Services map[string]struct {
-			Command []string `yaml:"command"`
 			Volumes []string `yaml:"volumes"`
 		} `yaml:"services"`
 		Volumes map[string]any `yaml:"volumes"`
 	}
-	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/docker-compose.yaml"), &compose))
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/production/compose.yaml"), &compose))
 	srv := compose.Services["myriarchd"]
-	assert.Contains(t, srv.Command, "--data-dir="+dir)
+	var prodCfg struct {
+		GitOps struct {
+			CloneDir string `yaml:"cloneDir"`
+		} `yaml:"gitops"`
+		Artifacts struct {
+			Dir string `yaml:"dir"`
+		} `yaml:"artifacts"`
+	}
+	require.NoError(t, yaml.Unmarshal(readDeploy(t, "compose/production/myriarchd.yaml"), &prodCfg))
+	assert.True(t, strings.HasPrefix(prodCfg.GitOps.CloneDir, dir+"/"), prodCfg.GitOps.CloneDir)
+	assert.True(t, strings.HasPrefix(prodCfg.Artifacts.Dir, dir+"/"), prodCfg.Artifacts.Dir)
 	var mounted bool
 	for _, v := range srv.Volumes {
 		if name, rest, ok := strings.Cut(v, ":"); ok && strings.HasPrefix(rest, dir) {
