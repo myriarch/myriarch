@@ -41,7 +41,7 @@ that changes the image. See
 
 ## Can I keep Ansible AWX or my own pipeline for collector updates?
 
-Yes. The executor of a fleet decides what installs a new version: the `awx` executor launches a job template of Ansible AWX for the hosts of a wave, and the `webhook` executor calls a URL, for example a pipeline that bumps an image tag. The rollout engine still decides which hosts update when, and a host counts as updated only when its collector reports the new version. See [Executors](/docs/concepts/executors/).
+Yes. The executor of a fleet decides what installs a new version: the `awx` executor launches a job template of Ansible AWX for the hosts of a wave, the `webhook` executor calls a URL, for example a pipeline that bumps an image tag, and the experimental `gitops-pr` executor opens a pull request for Kubernetes. The rollout engine still decides which hosts update when, and a host counts as updated only when its collector reports the new version. See [Executors](/docs/concepts/executors/).
 
 ## How do I manage many OpenTelemetry Collectors with OpAMP?
 

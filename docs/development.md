@@ -1634,7 +1634,9 @@ self-hosted search script, the canonical link and the structured data, the Open 
 ### Adding a page and placeholders
 
 A page that belongs to the documentation is a Markdown file in `docs/` with the usual front matter; it appears in the site
-and in the sidebar by its weight. A page that exists only on the website goes to `website/content/` with `title` and
+and in the sidebar by its weight (the three developer guides in `docs/tasks/` and the notes `docs/operations/upgrade-to-v0-2-0.md` are
+the exception: the cascade in `website/config/_default/hugo.yaml` hides them from the sidebar and from the automatic index, and
+they stay reachable by their links). A page that exists only on the website goes to `website/content/` with `title` and
 `description` (`weight` is optional). A page that a later change will write gets a placeholder at the website path of
 the page it will replace:
 

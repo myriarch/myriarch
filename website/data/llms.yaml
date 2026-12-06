@@ -58,6 +58,8 @@ sections:
         note: "Evaluate the system on one machine from the release images, with the server in development mode (well-known logins, no TLS), PostgreSQL and simulated collectors; not a production setup."
       - page: /docs/getting-started/kubernetes-kind/
         note: "Run the server and collectors from the Helm charts on a local kind cluster, with a throw-away database and Git server; a demo setup, not a production setup."
+      - page: /docs/tasks/connect-a-real-supervisor/
+        note: "Run the upstream OpAMP Supervisor and otelcol-contrib against a local server in development mode and watch the whole chain work."
 
   - title: Facts and comparison
     links:
@@ -107,8 +109,6 @@ sections:
         note: "Check a GitOps repository and render collector configurations with myrctl, locally and in CI."
       - page: /docs/tasks/track-releases-and-notify/
         note: "Follow upstream collector releases, review breaking changes before raising a target version, and route events to Teams, Slack or a webhook."
-      - page: /docs/tasks/connect-a-real-supervisor/
-        note: "Run the upstream OpAMP Supervisor and otelcol-contrib against a local server in development mode and watch the whole chain work."
 
   - title: Reference
     links:

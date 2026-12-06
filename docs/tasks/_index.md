@@ -21,7 +21,8 @@ every option. To set up a first system, start with [Getting started](../getting-
 | [Track releases and send notifications](track-releases-and-notify.md) | Upstream release tracking, breaking changes and notification channels. |
 
 To start your own GitOps repository, begin with the template described in
-[gitops-template/README.md](../../gitops-template/README.md). The guides assume a running system, for example the one of
-[First host in 15 minutes](../getting-started/first-host.md) or of [Docker Compose](../getting-started/docker-compose.md).
+[gitops-template/README.md](../../gitops-template/README.md). Connect a host, Validate a GitOps repository and Upgrade the Collector on many hosts work on any installation, for example
+[First host in 15 minutes](../getting-started/first-host.md). Roll out a configuration change and the examples in Roll out a collector
+version and Track releases use the running system of [Local development](../getting-started/local-dev.md), as each page says.
 The guides to simulate a fleet, to connect a real supervisor and to run two replicas locally are listed under
 [Try and develop](../getting-started/_index.md#try-and-develop).

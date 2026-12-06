@@ -351,7 +351,7 @@ A final release is a normal release and is marked as the latest release when it 
    in `deploy/release/windows-signing.env` (see [Windows signing rule](#windows-signing-rule)). Remove the exception again in the
    next pull request after the release.
    The same pull request turns the texts that describe the phase before the final release into texts for the final one: the
-   "Status" section of `README.md`, "Supported versions" in `SECURITY.md` and the first paragraph of "Unreleased" in
+   status sentence at the top of `README.md`, "Supported versions" in `SECURITY.md` and the first paragraph of "Unreleased" in
    `CHANGELOG.md` (before v0.1.0, all three said that v0.1.0 is published first as release candidates). `README.md` and
    `CHANGELOG.md` are in the archives, so they change before the tag, not after it.
 2. **Windows signing decides before the tag.** A final tag with `WINDOWS_SIGNING=off` and no exception is refused by the guard. Before
