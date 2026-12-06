@@ -9,7 +9,7 @@
     {
       "name": "myriarch",
       "source": "./plugins/myriarch",
-      "description": "Try, set up and operate Myriarch with an AI coding agent: first trial, GitOps repository, hosts, rollouts and troubleshooting",
+      "description": "Try, install and operate Myriarch with an AI coding agent: first trial, production install, GitOps repository, hosts, version updates, rollouts, upgrades, backups and troubleshooting",
       "homepage": "https://myriarch.dev",
       "repository": "https://github.com/myriarch/myriarch",
       "license": "Apache-2.0"

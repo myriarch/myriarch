@@ -355,7 +355,7 @@ at its start, with the label `environment=production` that every collector inher
 kubectl -n myriarch get secret myriarch-enrollment-linux-hosts -o jsonpath='{.data.token}' | base64 -d
 ```
 
-You can also create tokens in the UI (*Settings*, tab *Enrollment tokens*). Declared tokens show `config` as their creator.
+You can also create tokens in the UI (*Settings*, tab *Tokens*, section *Enrollment tokens*). Declared tokens show `config` as their creator.
 Generated values survive upgrades, but a tool that renders the chart without cluster access (`helm template` in Argo CD
 or Flux) would generate a new value on every render: use `enrollmentTokens[].existingSecret` there.
 
@@ -509,5 +509,5 @@ An uninstall does **not** revoke enrollment tokens. The token records live in th
 declared token automatically: the old token keeps working for as long as the database exists and nobody revokes it. A
 reinstall generates a new Secret with a new token value, and the server logs a warning for the old token that is no
 longer configured. Do not treat a reinstall as a token rotation. To retire the old token, revoke it in the UI (*Settings*,
-tab *Enrollment tokens*) or with `DELETE /api/v1/enrollment-tokens/{id}`; see
-[Authentication](authentication.md#63-rotation) for the rotation without a gap.
+tab *Tokens*, section *Enrollment tokens*) or with `DELETE /api/v1/enrollment-tokens/{id}`; see
+[Authentication](authentication.md#63-rotation) for a rotation.

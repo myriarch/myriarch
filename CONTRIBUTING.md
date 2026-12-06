@@ -60,8 +60,9 @@ Please also make sure that:
   `deploy/helm/myriarch/values.schema.json` are generated);
 - the documentation is updated: every new setting, field, flag or API path appears in the matching page under `docs/`
   (the GitOps field reference is [docs/reference/gitops-schema.md](docs/reference/gitops-schema.md));
-- the agent skill in `plugins/myriarch/` is updated in the same pull request when you change a user-facing command, flag,
-  GitOps field, installer option or documentation URL that it names;
+- a user-facing task, page or action that you add or change has its place in the agent skill in `plugins/myriarch/` (a command,
+  flag, setting or chart value only where a task of the skill uses it, and a change of one that the skill names updates the
+  skill), and `go test ./internal/skilldoc/` passes;
 - a user-visible change has one bullet of at most two lines, with a link for details, under "Unreleased" in
   [CHANGELOG.md](CHANGELOG.md), or in a file in `changelog.d/` that is folded in when the release is prepared. CI, website and
   process changes need no entry.

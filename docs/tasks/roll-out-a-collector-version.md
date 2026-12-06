@@ -17,6 +17,7 @@ For the whole path on many hosts, from the choice of the executor to the rollout
 | `webhook` | A call to a URL, for example a pipeline that bumps an image tag. |
 | `awx` | A job template in Ansible AWX. |
 | `manual` | Nothing: the version is changed by hand and `myriarchd` only tracks the result. |
+| `gitops-pr` | A pull request (GitHub) or merge request (GitLab) in the deployment repository that changes the collector image; experimental. |
 | `none` | The fleet is not updated by `myriarchd`; the fleet's `collector.version` only serves display and the outdated check. |
 
 The executor is a property of the fleet (`spec.update.executor`). The concepts are described in [Executors](../concepts/executors.md),
@@ -87,7 +88,7 @@ spec:
       versionRange: ">=0.161.0, <=0.162.0"
 ```
 
-On the page of such a fleet, the section "Target version" offers **Update version**. The dialog lists the selectable
+On the page of such a fleet, the section "Target version" offers **Update to version** *X* for the newest selectable version, and **Update version** when none is selectable. The dialog lists the selectable
 versions, newest first, with the number of collectors that would be updated and the breaking changes of each version, and
 asks for a reason (stored in the audit log; mandatory when the frame sets `requireReason`). **Update to X** stores the
 choice, and the leader creates a version rollout with the fleet's version policy, or with `selection.rolloutPolicy` if the

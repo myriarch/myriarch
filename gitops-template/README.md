@@ -37,7 +37,7 @@ config/                        <- gitops.path of the myriarchd configuration
 | `k8s-gateway` | `site.type=k8s-gateway` | `k8s-gateway` | 0.162.0 | none (image digest) |
 
 * **Server labels** (for example `update-via` or a staging label) are set by the **enrollment token**
-  (UI *Settings -> Enrollment tokens*) or by the inventory; a host cannot claim them for itself. Self-reported
+  (UI *Settings -> Tokens -> Enrollment tokens*) or by the inventory; a host cannot claim them for itself. Self-reported
   attributes (`os.type`, `site.*`) are fine for coarse selection, not for security-relevant decisions.
 * **Waves** of rollouts use the inventory label `wave` (`inventory/waves.yaml`): the wave `canary` contains the
   first host of each type; after approval in the UI the rest follows.

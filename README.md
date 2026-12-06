@@ -88,7 +88,8 @@ GitOps template into your own repository and brings one Linux host into its flee
 
 ### With an AI coding agent
 
-An agent skill leads you through a first trial, a GitOps repository, connecting hosts and rollouts. Install it with
+An agent skill leads you from a first trial to day-2 operations: production installs, GitOps, hosts, version updates, rollouts,
+upgrades and backups. Install it with
 `npx skills add myriarch/myriarch`, or in Claude Code with `/plugin marketplace add myriarch/myriarch` and
 `/plugin install myriarch@myriarch`. See [Getting started](docs/getting-started/_index.md#with-an-ai-coding-agent).
 
