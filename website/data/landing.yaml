@@ -79,6 +79,11 @@ features:
       text: Pages for upgrade, backup and restore, monitoring and air-gapped installation. The upgrade from the previous minor release is tested on kind and on Linux hosts.
       link: /docs/operations/upgrade.md
       link_label: Upgrade myriarch
+    - icon: fa-solid fa-flag-checkered
+      title: First host in 15 minutes
+      text: A production setup on one host with Docker Compose, TLS and PostgreSQL, your own GitOps repository and a first connected host. The web UI guides the first steps, from connecting the repository to adding a host, and CI runs the commands of the page.
+      link: /docs/getting-started/first-host.md
+      link_label: First host in 15 minutes
 
 architecture:
   title: How it works with the Supervisor and the Collector

@@ -7,19 +7,19 @@ description: "Myriarch is an open-source OpAMP server and fleet manager for Open
 Myriarch is an open-source OpAMP server and fleet manager for OpenTelemetry Collectors. OpAMP is the Open Agent Management Protocol of the OpenTelemetry project. Git is
 the source of truth for blueprints, fleets, rollout policies and the allowed collector versions; the web UI and the REST API
 operate within that frame, and every state-changing action is audited. It is an independent project under the Apache-2.0 license,
-currently **alpha**, and the latest release is **v0.3.0**.
+currently **alpha**, and the latest release is **v0.4.0**.
 
 ## At a glance
 
 | | |
 |---|---|
 | What it is | A server (`myriarchd`) that is an OpAMP server and control plane for OpenTelemetry Collectors, plus the tools `myrctl`, `myriarch-updater` and `myriarch-sim` |
-| Runs on | Linux and Windows hosts through the installers, and Kubernetes with the Helm charts `myriarch` and `myriarch-collector` (signed OCI charts) |
+| Runs on | The server on Kubernetes with the Helm chart `myriarch` or on one host with Docker Compose; collectors on Linux and Windows hosts through the installers and on Kubernetes, also with the Helm chart `myriarch-collector` (signed OCI charts) |
 | For | Operators who run many OpenTelemetry Collectors on Linux and Windows hosts, in containers and on Kubernetes, at edge sites, in data centers and in the cloud |
 | Size | Designed for around 1,000 collectors, with headroom up to 5,000 (design targets, not measured limits) |
 | License | Apache-2.0 for the code, CC BY 4.0 for the documentation |
 | Maturity | Alpha. Interfaces, configuration and the GitOps format (`myriarch.dev/v1alpha1`) can still change |
-| Latest release | v0.3.0 |
+| Latest release | v0.4.0 |
 | Needs | PostgreSQL for state, events and leader election; no other stateful component |
 | Hosting | Self-hosted: you run the server and PostgreSQL; the documentation describes no hosted service |
 | Source | [github.com/myriarch/myriarch](https://github.com/myriarch/myriarch) |
@@ -68,8 +68,8 @@ CNCF are trademarks of The Linux Foundation and are named only to describe compa
 
 ## Maturity and support levels
 
-Myriarch as a whole is alpha. In v0.3.0, container mode of `myriarch-updater`, Linux hosts (systemd) and the server Helm chart are beta;
-Windows hosts, the collector Helm chart and the `gitops-pr` executor are experimental. What the levels mean is in [Support levels and tested platforms](/docs/operations/tested-platforms/);
+Myriarch as a whole is alpha. In v0.4.0, container mode of `myriarch-updater`, Linux hosts (systemd), the server Helm chart and the
+production setup with Docker Compose are beta; Windows hosts, the collector Helm chart and the `gitops-pr` executor are experimental. What the levels mean is in [Support levels and tested platforms](/docs/operations/tested-platforms/);
 what has to hold before the project calls itself beta is in the [roadmap](/project/roadmap/#from-alpha-to-beta). Every release is signed keyless and carries build provenance;
 [verify it](/docs/security/verify-releases/) before you run it.
 
