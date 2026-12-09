@@ -209,3 +209,17 @@ func TestAPITokenMaxTTLValidationAndWarning(t *testing.T) {
 		t.Errorf("no warning for an unlimited token lifetime:\n%s", got)
 	}
 }
+
+func TestColdServeWaitMustNotBeNegative(t *testing.T) {
+	c := prodConfig()
+	c.Artifacts.ColdServeWait = -time.Second
+	if err := Validate(&c, false); err == nil || !issuePaths(err)["artifacts.coldServeWait"] {
+		t.Errorf("a negative coldServeWait was accepted: %v", err)
+	}
+	for _, w := range []time.Duration{0, 50 * time.Second} {
+		c.Artifacts.ColdServeWait = w
+		if err := Validate(&c, false); err != nil {
+			t.Errorf("coldServeWait %v: %v", w, err)
+		}
+	}
+}
