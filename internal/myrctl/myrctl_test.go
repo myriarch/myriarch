@@ -23,7 +23,7 @@ const (
 	testdataRepo = "../testdata/gitops"
 	invalidDir   = "../blueprint/testdata/invalid"
 	goldenDir    = "../blueprint/testdata/golden"
-	components   = "../../examples/sim/components-otelcol-contrib-0.162.0.json"
+	components   = "../../examples/sim/components-otelcol-contrib-0.166.0.json"
 )
 
 func run(t *testing.T, args ...string) (code int, stdout, stderr string) {

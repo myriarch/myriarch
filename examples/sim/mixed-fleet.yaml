@@ -12,7 +12,7 @@
 #   linux-datacenter linux-dc-01.example.com  site dc-01
 #   k8s-gateway    otel-gateway-1             site cloud-01
 seed: 42
-components: components-otelcol-contrib-0.162.0.json   # relative to this file
+components: components-otelcol-contrib-0.166.0.json   # relative to this file
 groups:
   - name: linux-edge
     weight: 40

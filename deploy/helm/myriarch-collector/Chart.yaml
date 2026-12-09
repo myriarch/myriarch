@@ -37,12 +37,12 @@ annotations:
         - linux/amd64
         - linux/arm64
     - name: opampsupervisor
-      image: docker.io/otel/opentelemetry-collector-opampsupervisor@sha256:13af4526381fe8279fb78f211628fea5cae693bf413737f234ee3587d9a44fb6
+      image: docker.io/otel/opentelemetry-collector-opampsupervisor@sha256:6bf00a945b45fe8646dd805a5a07a7d03e3c5ad9edeaf1496f2e1416dc71f61f
       platforms:
         - linux/amd64
         - linux/arm64
     - name: otelcol-contrib
-      image: docker.io/otel/opentelemetry-collector-contrib@sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6
+      image: docker.io/otel/opentelemetry-collector-contrib@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
       platforms:
         - linux/amd64
         - linux/arm64

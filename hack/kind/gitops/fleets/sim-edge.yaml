@@ -13,7 +13,7 @@ spec:
   blueprint: sim
   collector:
     distribution: otelcol-contrib
-    version: 0.161.0
+    version: 0.165.0
   update:
     executor: none
   rollout:

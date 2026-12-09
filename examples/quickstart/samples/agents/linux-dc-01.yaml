@@ -2,7 +2,7 @@
 name: linux-dc-01
 attributes:
   service.name: otelcol-contrib
-  service.version: 0.162.0
+  service.version: 0.166.0
   os.type: linux
   host.name: linux-dc-01.example.com
   host.arch: arm64

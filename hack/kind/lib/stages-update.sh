@@ -68,27 +68,27 @@ stage_9() {
   # 9.1 what the dialog shows
   opt="$(a "/fleets/${FLEET}/version-options")"
   check_eq "dialog: selection allowed" true "$(printf '%s' "${opt}" | jq -r .allowed)"
-  check_eq "dialog: effective target before" "0.161.0/git" "$(printf '%s' "${opt}" | jq -r '"\(.target.version)/\(.target.source)"')"
-  check_eq "dialog: 0.162.0 is selectable" true "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.162.0") | .selectable')"
-  check_ge "dialog: 0.162.0 affects at least one collector" 1 "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.162.0") | .agentsToUpdate')"
-  check_eq "dialog: 0.161.0 is the current target" current_target "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.161.0") | .reasonCode')"
-  check_eq "dialog: the frame lists both versions" "0.161.0,0.162.0" "$(printf '%s' "${opt}" | jq -r '.target.frame.versions | join(",")')"
+  check_eq "dialog: effective target before" "0.165.0/git" "$(printf '%s' "${opt}" | jq -r '"\(.target.version)/\(.target.source)"')"
+  check_eq "dialog: 0.166.0 is selectable" true "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.166.0") | .selectable')"
+  check_ge "dialog: 0.166.0 affects at least one collector" 1 "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.166.0") | .agentsToUpdate')"
+  check_eq "dialog: 0.165.0 is the current target" current_target "$(printf '%s' "${opt}" | jq -r '.options[] | select(.version=="0.165.0") | .reasonCode')"
+  check_eq "dialog: the frame lists both versions" "0.165.0,0.166.0" "$(printf '%s' "${opt}" | jq -r '.target.frame.versions | join(",")')"
   rej="$(curl -s -m 30 -b "${API_JAR}" -H "X-CSRF-Token: ${API_CSRF}" -H 'Content-Type: application/json' -w '\n%{http_code}' -X POST \
     "${API_BASE}/api/v1/fleets/${FLEET}/actions/select-version" -d '{"version":"0.163.0","reason":"kind probe outside the frame"}')"
   check_eq "select-version outside the Git frame answers 422" 422 "$(printf '%s' "${rej}" | tail -n 1)"
   check_contains "the rejection names version_not_allowed" version_not_allowed "$(printf '%s' "${rej}" | sed '$d')"
-  check_eq "the target is unchanged after the rejection" "git/0.161.0" "$(fleet_target)"
+  check_eq "the target is unchanged after the rejection" "git/0.165.0" "$(fleet_target)"
   check_ge "the rejected attempt is audited (fleet.version.select, result failure)" 1 "$(a '/audit?action=fleet.version.select&limit=200' | jq '[.items[] | select(.result=="failure")] | length')"
 
   # 9.2 failure: the new collector dies during the health check, the host rolls back
-  fault_injector_start 0.162.0
+  fault_injector_start 0.166.0
   local r1
-  r1="$(select_version 0.162.0 "kind probe" 0.161.0)"
+  r1="$(select_version 0.166.0 "kind probe" 0.165.0)"
   if [ -z "${r1}" ]; then fault_injector_stop; fatal "select-version started a rollout" "response: $(head -c 200 "${PROBE_WORK}/select-response.json")"; fi
   state_set ROLLOUT_ID "${r1}"
   pass "select-version started a version rollout" "planned=$(jq -r .planned "${PROBE_WORK}/select-response.json") rollout ${r1}"
   check_eq "rollout origin" ui "$(a "/rollouts/${r1}" | jq -r .origin)"
-  check_eq "versionTarget right after the selection" "ui/0.162.0" "$(fleet_target)"
+  check_eq "versionTarget right after the selection" "ui/0.166.0" "$(fleet_target)"
   local final1
   final1="$(watch_rollout "${r1}" 240)"
   log "phases observed: $(phases_of "${r1}"); rollout status: ${final1}"
@@ -103,10 +103,10 @@ stage_9() {
   fault_injector_stop
   wait_until 60 "[ \"\$(a /rollouts/${r1} | jq -r .status)\" = paused ]" 1
   check_eq "rollout paused after the failed target (onFailure pause)" paused "$(a "/rollouts/${r1}" | jq -r .status)"
-  if [ "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.162.0" and .os=="linux" and .status=="ready")] | length')" -ge 1 ]; then
-    pass "the 0.162.0 artifact is ready (GitHub download, SHA-256 and Sigstore verified by myriarchd)" "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.162.0" and .os=="linux") | "\(.arch)/\(.status)"] | join(",")')"
-  else fail "the 0.162.0 artifact is ready" "$(a "/artifacts" | jq -c '[.items[] | {version, os, arch, status, error}]' | head -c 600)"; fi
-  wait_until 60 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.161.0 ]" 2
+  if [ "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.166.0" and .os=="linux" and .status=="ready")] | length')" -ge 1 ]; then
+    pass "the 0.166.0 artifact is ready (GitHub download, SHA-256 and Sigstore verified by myriarchd)" "$(a "/artifacts" | jq -r '[.items[] | select(.version=="0.166.0" and .os=="linux") | "\(.arch)/\(.status)"] | join(",")')"
+  else fail "the 0.166.0 artifact is ready" "$(a "/artifacts" | jq -c '[.items[] | {version, os, arch, status, error}]' | head -c 600)"; fi
+  wait_until 60 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.165.0 ]" 2
   # The engine keeps following the updater after it failed the target. It derives the final phase on its next tick after
   # the updater's last report (docs/design/version-selection.md, Target progress > Derivation); that tick runs about
   # minTickGap (1 s) after the report, at the latest after rollouts.tickInterval (5 s). The tick before may still hold the
@@ -119,9 +119,9 @@ stage_9() {
     # not fatal here: the check "target progress.phase" below reports the failure
     warn "target progress did not settle within 30 s (phase: $(a "/rollouts/${r1}/targets" | jq -r '.items[0].progress.phase // "none"'))"
   fi
-  check_eq "the collector reports 0.161.0 again" 0.161.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
-  check_eq "current -> versions/0.161.0 again" versions/0.161.0 "$(gw_current)"
-  check_eq "versions/0.162.0 is gone after the rollback" gone "$(gw_exec test -d "${GW_INSTALL_DIR}/versions/0.162.0" 2>/dev/null && echo present || echo gone)"
+  check_eq "the collector reports 0.165.0 again" 0.165.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
+  check_eq "current -> versions/0.165.0 again" versions/0.165.0 "$(gw_current)"
+  check_eq "versions/0.166.0 is gone after the rollback" gone "$(gw_exec test -d "${GW_INSTALL_DIR}/versions/0.166.0" 2>/dev/null && echo present || echo gone)"
   check_contains "step rolling_back done" "rolling_back:done" "$(steps_of "${r1}")"
   check_contains "step health_check failed" "health_check:failed" "$(steps_of "${r1}")"
   check_eq "target progress.phase" rolled_back "$(a "/rollouts/${r1}/targets" | jq -r '.items[0].progress.phase')"
@@ -150,15 +150,15 @@ stage_9() {
   check_contains "final phase succeeded" succeeded "${obs}"
   check_eq "target progress.phase" succeeded "$(a "/rollouts/${r1}/targets" | jq -r '.items[0].progress.phase')"
   check_eq "progress source" updater "$(a "/rollouts/${r1}/targets" | jq -r '.items[0].progress.source')"
-  wait_until 90 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.162.0 ]" 2
-  check_eq "the collector reports 0.162.0" 0.162.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
+  wait_until 90 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.166.0 ]" 2
+  check_eq "the collector reports 0.166.0" 0.166.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
   wait_until 90 "[ \"\$(a /agents/${gw} | jq -r .agent.health.healthy)\" = true ]" 2
   check_eq "the collector is healthy" true "$(a "/agents/${gw}" | jq -r .agent.health.healthy)"
-  check_eq "current -> versions/0.162.0" versions/0.162.0 "$(gw_current)"
+  check_eq "current -> versions/0.166.0" versions/0.166.0 "$(gw_current)"
   check_eq "package status installed" installed "$(a "/agents/${upd}" | jq -r '.agent.packageStatus.packages[""].status // "none"')"
   local fl
   fl="$(a "/fleets/${FLEET}")"
-  check_eq "fleet target" "ui/0.162.0" "$(printf '%s' "${fl}" | jq -r '"\(.status.versionTarget.source)/\(.status.versionTarget.version)"')"
+  check_eq "fleet target" "ui/0.166.0" "$(printf '%s' "${fl}" | jq -r '"\(.status.versionTarget.source)/\(.status.versionTarget.version)"')"
   check_eq "selection.selectedBy" admin "$(printf '%s' "${fl}" | jq -r '.status.versionTarget.selection.selectedBy')"
   check_eq "selection reason is kept" "kind probe" "$(printf '%s' "${fl}" | jq -r '.status.versionTarget.selection.reason')"
   check_eq "audit fleet.version.select by admin" admin "$(a '/audit?action=fleet.version.select&limit=200' | jq -r '[.items[] | select(.result=="success")][0].actorName // empty')"
@@ -169,12 +169,12 @@ stage_9() {
   old_uid="$(kn "${NS_APP}" get pod "${GW_POD}" -o jsonpath='{.metadata.uid}')"
   kn "${NS_APP}" delete pod "${GW_POD}" --wait=true --timeout=240s >/dev/null 2>&1
   if gw_ready_after_restart "${old_uid}"; then pass "the replacement pod is Ready"; else fail "the replacement pod is Ready"; fi
-  check_eq "seed decision after the restart" keep-active/0.161.0/0.162.0 \
+  check_eq "seed decision after the restart" keep-active/0.165.0/0.166.0 \
     "$(kn "${NS_APP}" logs "${GW_POD}" 2>/dev/null | grep -m1 '"msg":"seed decision"' | jq -r '"\(.decision)/\(.imageVersion)/\(.active)"')"
   wait_until 180 "[ \"\$(a /agents/${gw} | jq -r '.agent.connection.status')\" = online ]" 2
   wait_until 120 "[ \"\$(a /agents/${gw} | jq -r .agent.health.healthy)\" = true ]" 2
   check_eq "same agent id after the restart" "${gw}" "$(agent_id_by_site kind-gw)"
-  check_eq "the collector stays on 0.162.0" 0.162.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
+  check_eq "the collector stays on 0.166.0" 0.166.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
   wait_until 120 "[ -n \"\$(updater_id_of ${gw})\" ]" 2
   check_eq "the updater is linked again" "${upd}" "$(updater_id_of "${gw}")"
 
@@ -184,7 +184,7 @@ stage_9() {
   else
     local clr
     clr="$(ap "/fleets/${FLEET}/actions/clear-version-selection" '{"reason":"kind probe back to Git"}')"
-    check_eq "clear-version-selection returns the Git target" "git/0.161.0" "$(printf '%s' "${clr}" | jq -r '"\(.source)/\(.version)"')"
+    check_eq "clear-version-selection returns the Git target" "git/0.165.0" "$(printf '%s' "${clr}" | jq -r '"\(.source)/\(.version)"')"
     wait_until 60 "[ \"\$(latest_rollout ${FLEET})\" != '${r1}' ]" 2
     local r2 final3
     r2="$(latest_rollout "${FLEET}")"
@@ -192,9 +192,9 @@ stage_9() {
     final3="$(watch_rollout "${r2}" 420)"
     log "phases observed: $(phases_of "${r2}"); rollout status: ${final3}"
     check_eq "the return rollout completed" completed "${final3}"
-    wait_until 90 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.161.0 ]" 2
-    check_eq "the collector reports 0.161.0" 0.161.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
-    check_eq "current -> versions/0.161.0" versions/0.161.0 "$(gw_current)"
+    wait_until 90 "[ \"\$(a /agents/${gw} | jq -r .agent.version)\" = 0.165.0 ]" 2
+    check_eq "the collector reports 0.165.0" 0.165.0 "$(a "/agents/${gw}" | jq -r .agent.version)"
+    check_eq "current -> versions/0.165.0" versions/0.165.0 "$(gw_current)"
     check_ge "audit fleet.version.clear (success)" 1 "$(a '/audit?action=fleet.version.clear&limit=200' | jq '[.items[] | select(.result=="success")] | length')"
   fi
 }

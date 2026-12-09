@@ -26,7 +26,7 @@ spec:
     gatewayEndpoint: gateway.example.com:4317
   collector:
     distribution: otelcol-contrib
-    version: 0.161.0
+    version: 0.166.0
   update:
     executor: updater
   rollout:

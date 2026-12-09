@@ -3,7 +3,7 @@
 name: linux-edge-01
 attributes:
   service.name: otelcol-contrib
-  service.version: 0.161.0
+  service.version: 0.165.0
   os.type: linux
   host.name: linux-edge-01.example.com
   host.arch: amd64

@@ -22,7 +22,7 @@ import (
 
 const (
 	quickstartDir        = "../../examples/quickstart"
-	quickstartComponents = "../../examples/sim/components-otelcol-contrib-0.162.0.json"
+	quickstartComponents = "../../examples/sim/components-otelcol-contrib-0.166.0.json"
 )
 
 func quickstartRun(t *testing.T, args ...string) (code int, stdout, stderr string) {

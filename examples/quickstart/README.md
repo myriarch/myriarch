@@ -20,13 +20,13 @@ samples/       sample agents for myrctl (not myriarchd objects)
 
 | Fleet | Selector | Blueprint | Collector | Update path |
 |---|---|---|---|---|
-| `linux-hosts` | `os.type=linux`, `site.type` in `edge`, `datacenter` | `linux-host` | 0.162.0 | myriarch-updater |
-| `windows-hosts` | `os.type=windows` | `windows-host` | 0.162.0 | myriarch-updater |
-| `k8s-gateway` | `site.type=cloud` | `k8s-gateway` | 0.162.0 | none (container image) |
+| `linux-hosts` | `os.type=linux`, `site.type` in `edge`, `datacenter` | `linux-host` | 0.166.0 | myriarch-updater |
+| `windows-hosts` | `os.type=windows` | `windows-host` | 0.166.0 | myriarch-updater |
+| `k8s-gateway` | `site.type=cloud` | `k8s-gateway` | 0.166.0 | none (container image) |
 
 All fleets use priority 100; their selectors are disjoint, so every agent matches at most one fleet. The version
-fleets allow versions `>=0.161.0, <=0.162.0` in the UI (`update.selection`). The simulated edge hosts start on
-0.161.0, so a version update to 0.162.0 can be triggered from the UI.
+fleets allow versions `>=0.165.0, <=0.166.0` in the UI (`update.selection`). The simulated edge hosts start on
+0.161.0, below the Git target 0.166.0, so a version update can be triggered from the UI.
 
 ## Run it
 
@@ -38,7 +38,7 @@ make sim    # in a second terminal: simulated collectors and myriarch-updaters (
 Validate and render without a running server:
 
 ```bash
-bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json examples/quickstart
+bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json examples/quickstart
 bin/myrctl render --dir examples/quickstart --fleet windows-hosts --sample windows-edge-01
 ```
 

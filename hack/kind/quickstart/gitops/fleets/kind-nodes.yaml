@@ -14,7 +14,7 @@ spec:
   blueprint: kind-collector
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0
+    version: 0.166.0
   update:
     executor: none
   rollout:

@@ -15,7 +15,7 @@
 # "verifying" for this version (<Journal>, the file update-journal.json of the state directory of the updater). A collector that
 # dies earlier would fail the step restarting and the health check would never run.
 #
-#   killer.ps1 -InstallDir 'C:\Program Files\Myriarch\collector' -Version 0.162.0 -Journal 'C:\ProgramData\Myriarch\updater\update-journal.json' [-Interval 0.3]
+#   killer.ps1 -InstallDir 'C:\Program Files\Myriarch\collector' -Version 0.166.0 -Journal 'C:\ProgramData\Myriarch\updater\update-journal.json' [-Interval 0.3]
 #
 # It runs until the process is stopped, prints one line "killed otelcol-contrib pid N (path)" per kill and needs the rights of an
 # administrator (the collector runs as the virtual service account).

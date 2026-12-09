@@ -6,9 +6,9 @@
 # There is no official image with both binaries: the supervisor image (alpine, UID 10001) contains only the
 # supervisor, the contrib image (scratch) only the collector. Supervisor and collector must have the same version.
 #
-#   docker build -f contrib/legacy-kubernetes-collector/kustomize/Dockerfile --build-arg OTELCOL_VERSION=0.162.0 \
+#   docker build -f contrib/legacy-kubernetes-collector/kustomize/Dockerfile --build-arg OTELCOL_VERSION=0.166.0 \
 #       --build-arg UPDATER_VERSION=$(git describe --tags --always) --build-arg UPDATER_COMMIT=$(git rev-parse --short HEAD) \
-#       -t registry.example.com/observability/otel-supervisor-collector:0.162.0 .
+#       -t registry.example.com/observability/otel-supervisor-collector:0.166.0 .
 #
 # The build context is the repository root (myriarch-updater is built as well; container mode: contrib/legacy-kubernetes-collector/kustomize/README.md).
 #
@@ -39,9 +39,9 @@
 # workflow) - the signed release binaries are therefore the reliable anchor.
 # The defaults are the reviewed digests of ci/versions.env (OTELCOL_CONTRIB_IMAGE, OTELCOL_SUPERVISOR_IMAGE) and the Go image
 # of the other Dockerfiles; ci/check.sh keeps them equal. A build for another OTELCOL_VERSION overrides all three images.
-ARG OTELCOL_VERSION=0.162.0
-ARG COLLECTOR_IMAGE=otel/opentelemetry-collector-contrib:0.162.0@sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6
-ARG SUPERVISOR_IMAGE=otel/opentelemetry-collector-opampsupervisor:0.162.0@sha256:13af4526381fe8279fb78f211628fea5cae693bf413737f234ee3587d9a44fb6
+ARG OTELCOL_VERSION=0.166.0
+ARG COLLECTOR_IMAGE=otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+ARG SUPERVISOR_IMAGE=otel/opentelemetry-collector-opampsupervisor:0.166.0@sha256:6bf00a945b45fe8646dd805a5a07a7d03e3c5ad9edeaf1496f2e1416dc71f61f
 ARG GO_IMAGE=golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
 # Where myriarch-updater comes from: build (compile from the build context) or image (copy from UPDATER_IMAGE). Only these two
 # values are valid: the final stage is chosen as "updater-${UPDATER_SOURCE}", and Docker cannot validate the value, so a value

@@ -136,7 +136,7 @@ The `api` function defined above is used again on the task pages.
 configuration of a sample agent. No server is needed:
 
 ```bash
-bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json examples/quickstart
+bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json examples/quickstart
 bin/myrctl render --dir examples/quickstart --fleet windows-hosts --sample windows-edge-01
 ```
 

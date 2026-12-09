@@ -17,7 +17,7 @@
 #   MYRIARCH_CA_FILE                  optional, type "File": PEM of your CA if the myriarchd certificate was issued by it
 #                                   (the runner/image does not know it otherwise)
 #
-# Component list: ci/components-otelcol-contrib-0.162.0.json (copy from the code project, examples/sim/). When
+# Component list: ci/components-otelcol-contrib-0.166.0.json (copy from the code project, examples/sim/). When
 # you change the collector version, update the file and COMPONENTS below.
 # The list comes from a real deployment: myriarchd shows it per agent at /api/v1/agents/<id>/components.
 
@@ -32,7 +32,7 @@ stages: [validate, render, notify]
 variables:
   MYRCTL_IMAGE: registry.example.com/myriarch/myrctl:0.4.1
   CONFIG_DIR: config
-  COMPONENTS: ci/components-otelcol-contrib-0.162.0.json
+  COMPONENTS: ci/components-otelcol-contrib-0.166.0.json
 
 default:
   image:

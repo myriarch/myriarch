@@ -147,9 +147,9 @@ licenses-check:
 	python3 -I scripts/license-headers.py --check && ci/reuse-lint.sh && scripts/gen-third-party-notices.sh --check
 
 validate-examples:
-	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json examples/quickstart
-	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json gitops-template/config
-	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json hack/kind/gitops
+	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json examples/quickstart
+	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json gitops-template/config
+	$(GO) run ./cmd/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json hack/kind/gitops
 	hack/kind/quickstart.sh validate
 
 release:

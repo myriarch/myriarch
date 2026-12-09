@@ -323,7 +323,7 @@ annotations in CI systems. `myrctl render --output json` prints `fleet`, `bluepr
 and `issues`.
 
 `myrctl validate --components FILE` takes a component list (the format of
-[`examples/sim/components-otelcol-contrib-0.162.0.json`](../../examples/sim/)) and enables the check `unknown_component`
+[`examples/sim/components-otelcol-contrib-0.166.0.json`](../../examples/sim/)) and enables the check `unknown_component`
 for all sample renderings. Without it, component names are not checked against a collector.
 
 **Issue codes.** The codes are stable. The server shows the same codes in the UI and the API.
