@@ -36,6 +36,35 @@ func TestExternalDSNReplacesOnlyTheDatabase(t *testing.T) {
 	}
 }
 
+// The DSN of the role of NewOwnedDatabase is the DSN of its database with the
+// user and password of the role; the other parameters stay, and a user or
+// password of the admin role does not win over them.
+func TestDSNAsAnotherRole(t *testing.T) {
+	for name, tc := range map[string]struct {
+		server *Server
+		keep   string // a part of the DSN that must stay
+	}{
+		"embedded":             {&Server{Port: 5432}, "sslmode=disable"},
+		"url":                  {&Server{external: "postgres://admin:s3cret@127.0.0.1:5432/postgres?sslmode=disable"}, "sslmode=disable"},
+		"url with parameters":  {&Server{external: "postgres://127.0.0.1:5432/postgres?user=admin&password=s3cret&sslmode=require"}, "sslmode=require"},
+		"keyword value":        {&Server{external: "host=127.0.0.1 port=5432 user=admin password=s3cret dbname=postgres sslmode=disable"}, "sslmode=disable"},
+		"keyword value quoted": {&Server{external: "host=127.0.0.1 user='admin' password='s3 cret' dbname=postgres"}, "host=127.0.0.1"},
+	} {
+		got := tc.server.dsnAs("o_1_2", "o_1_2_owner", "0123abcd")
+		cfg, err := pgx.ParseConfig(got)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if cfg.User != "o_1_2_owner" || cfg.Password != "0123abcd" || cfg.Database != "o_1_2" {
+			t.Errorf("%s: user %q, password %q, database %q", name, cfg.User, cfg.Password, cfg.Database)
+		}
+		if !strings.Contains(got, tc.keep) {
+			t.Errorf("%s: %s must keep %q", name, got, tc.keep)
+		}
+	}
+}
+
 func TestExternalDSNEnv(t *testing.T) {
 	t.Setenv(ExternalDSNEnv, " postgres://a@h/postgres \n")
 	if got := ExternalDSN(); got != "postgres://a@h/postgres" {
