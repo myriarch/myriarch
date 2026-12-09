@@ -360,8 +360,8 @@ if printf '%s' "$(t_other_default 2>&1)" | grep -qx accepted; then ok "another r
 FAKE_CRANE="${W}/crane-stub"; printf '#!/bin/sh\nexit 1\n' > "${FAKE_CRANE}"; chmod 0755 "${FAKE_CRANE}"
 t_col_push() { env -u VERIFY_UPSTREAM -u SUPERVISOR_IMAGE -u CONTRIB_IMAGE IMAGE_REPO=registry.example.com/x/y CRANE="${FAKE_CRANE}" bash "${COL}" 0.162.0; }
 expect_fail "a build that pushes verifies the upstream images by default" "VERIFY_UPSTREAM=1" t_col_push
-t_col_pinned() { env -u VERIFY_UPSTREAM -u SUPERVISOR_IMAGE -u CONTRIB_IMAGE IMAGE_REPO=registry.example.com/x/y CRANE="${FAKE_CRANE}" bash "${COL}" 0.162.0; }
-expect_fail "... with the reviewed digests of ci/versions.env as images" "opampsupervisor:0.162.0@sha256:[0-9a-f]{64}, contrib otel/opentelemetry-collector-contrib:0.162.0@sha256:[0-9a-f]{64}" t_col_pinned
+t_col_pinned() { env -u VERIFY_UPSTREAM -u SUPERVISOR_IMAGE -u CONTRIB_IMAGE IMAGE_REPO=registry.example.com/x/y CRANE="${FAKE_CRANE}" bash "${COL}" 0.166.0; }
+expect_fail "... with the reviewed digests of ci/versions.env as images" "opampsupervisor:0.166.0@sha256:[0-9a-f]{64}, contrib otel/opentelemetry-collector-contrib:0.166.0@sha256:[0-9a-f]{64}" t_col_pinned
 t_col_dry() { env -u VERIFY_UPSTREAM IMAGE_REPO=registry.example.com/x/y DRY_RUN=1 CRANE="${FAKE_CRANE}" bash "${COL}" 0.162.0; }
 expect_fail "a dry run does not verify unless asked" "VERIFY_UPSTREAM=0" t_col_dry
 t_col_off() { IMAGE_REPO=registry.example.com/x/y VERIFY_UPSTREAM=0 CRANE="${FAKE_CRANE}" bash "${COL}" 0.162.0; }
