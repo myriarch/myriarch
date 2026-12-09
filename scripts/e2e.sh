@@ -550,6 +550,18 @@ EOF
   check_eq "real collector: version" "$REAL_V" "$(a /agents/$MAC | jq -r .agent.version)"
   check_eq "real collector: healthy" true "$(a /agents/$MAC | jq -r .agent.health.healthy)"
   check_ge "available components (receivers)" 100 "$(a /agents/$MAC/components | jq '.components.receivers|keys|length')"
+  # Save the components of the real collector in the format of the component lists (examples/sim/components-otelcol-contrib-*.json),
+  # so that moving to a new collector version needs no manual `otelcol-contrib components` run. The answer holds component types
+  # and modules only. The CI job uploads this file as an artifact; the deprecated aliases that the opamp extension reports are
+  # part of it.
+  a "/agents/$MAC/components" | jq --arg v "$REAL_V" --arg plat "${REAL_PLAT:-$(uname -s)/$(uname -m)}" --arg day "$(date -u +%F)" '
+    { collectorVersion: $v,
+      components: ( .components | with_entries(select(.key|IN("receivers","processors","exporters","connectors","extensions")))
+                    | map_values(map_values({module: .module})) ),
+      source: ("GET /api/v1/agents/<id>/components of otelcol-contrib " + $v + " under the OpAMP Supervisor " + $v
+               + " (scripts/e2e.sh, " + $plat + ", " + $day + "); lists the current names and the deprecated aliases that the opamp extension reports") }' \
+    > "$E2E_DIR/components-otelcol-contrib-$REAL_V.json"
+  check_ge "components file saved" 100 "$(jq '.components.receivers|keys|length' "$E2E_DIR/components-otelcol-contrib-$REAL_V.json")"
   check_ge "effective config contains the rendered exporter" 1 "$(a /agents/$MAC/effective-config | jq -r .body | grep -c 'otlp_grpc/gateway')"
   check_ge "effective config contains the injected opamp extension" 1 "$(a /agents/$MAC/effective-config | jq -r .body | grep -c '^    opamp:')"
   check_eq "capabilities reported" true "$(a /agents/$MAC | jq -r '.capabilityNames|index("AcceptsRemoteConfig")!=null and index("ReportsHealth")!=null')"
