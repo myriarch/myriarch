@@ -113,7 +113,8 @@ Some tests and scripts use fixed ports, a shared local cluster or the machine it
   - A user-facing task, page or action that a pull request adds or changes has its place in the agent skill (`plugins/myriarch/`)
     in the same pull request. A command, flag, setting or chart value needs a line only where a task of the skill uses it, and a
     change of one that the skill names updates the skill. `go test ./internal/skilldoc/` checks API actions, pages, anchors,
-    labels, request bodies and GitOps blocks.
+    labels, request bodies and GitOps blocks, and the names of commands, flags, settings, chart values and roles (see
+    [docs/development.md](docs/development.md#the-agent-skill-guard)).
 - **Documentation rules** are in [docs/development.md](docs/development.md#documentation): front matter, relative `.md` links,
   sections that start at H2.
 - **Security-relevant changes** (authentication, authorization, outbound connections, parsing of untrusted input) need tests for

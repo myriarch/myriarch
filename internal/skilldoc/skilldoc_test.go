@@ -7,9 +7,10 @@ package skilldoc
 
 import (
 	"encoding/json"
-	"html"
+	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -17,7 +18,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-	"unicode"
 
 	"github.com/stretchr/testify/require"
 
@@ -50,33 +50,37 @@ var unlinked = map[string]string{
 var numeric = map[string]bool{"count": true, "n": true}
 
 var (
-	apiRef     = regexp.MustCompile(`(?:\b(GET|POST|PUT|PATCH|DELETE) +)?(?:https?://[^\s/]+|localhost:[0-9]+)?/api/v1(/[^\s` + "`" + `'"?)#]*)`)
-	urlRef     = regexp.MustCompile(`https://myriarch\.dev/(?:docs|project)/[a-z0-9/._-]*(?:#[^\s)>\]|` + "`" + `'"]*)?`)
-	paramSeg   = regexp.MustCompile(`^(?:\{[^}]*\}|<[^>]*>|\$[A-Za-z_]+)$`)
-	fence      = regexp.MustCompile("^( *)(```+|~~~+)\\s*([A-Za-z0-9_-]*)")
-	codeSpan   = regexp.MustCompile("`[^`\n]*`")
-	jsonSpan   = regexp.MustCompile("`(\\{[^`\n]*\\})`")
-	itemStart  = regexp.MustCompile(`(?m)^[ \t]*(?:\n|[-*+] |[0-9]+\. |\|)`)
-	italic     = regexp.MustCompile(`(?:^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?:[^\w*]|$)`)
-	heading    = regexp.MustCompile(`^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$`)
-	markup     = regexp.MustCompile("\\[([^\\]]*)\\]\\([^)]*\\)|<[^>]+>|[*`]")
-	htmlAnchor = regexp.MustCompile(`<a\s[^>]*?\b(?:id|name)\s*=\s*"([^"]+)"`)
-	moustache  = regexp.MustCompile(`\{\{([^}]*)\}\}`)
-	emphasis   = regexp.MustCompile(`(^|[^A-Za-z0-9])_+([^_].*?)_+([^A-Za-z0-9]|$)`)
+	apiRef    = regexp.MustCompile(`(?:\b(GET|POST|PUT|PATCH|DELETE) +)?(?:https?://[^\s/]+|localhost:[0-9]+)?/api/v1(/[^\s` + "`" + `'"?)#]*)`)
+	urlRef    = regexp.MustCompile(`https://myriarch\.dev/(?:docs|project)/[^\s)>\]|#` + "`" + `'"]*(?:#[^\s)>\]|` + "`" + `'"]*)?`)
+	urlPath   = regexp.MustCompile(`^[a-z0-9/._-]*$`)
+	paramSeg  = regexp.MustCompile(`^(?:\{[^}]*\}|<[^>]*>|\$[A-Za-z_]+)$`)
+	fence     = regexp.MustCompile("^( *)(```+|~~~+)\\s*([A-Za-z0-9_-]*)")
+	codeSpan  = regexp.MustCompile("`[^`\n]*`")
+	jsonSpan  = regexp.MustCompile("`(\\{[^`\n]*\\})`")
+	itemStart = regexp.MustCompile(`(?m)^[ \t]*(?:\n|[-*+] |[0-9]+\. |\|)`)
+	italic    = regexp.MustCompile(`(?:^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?:[^\w*]|$)`)
+	moustache = regexp.MustCompile(`\{\{([^}]*)\}\}`)
 )
 
-// skill returns SKILL.md and the files in references/ by their path below the skill directory.
+// skill returns SKILL.md and the files in references/ by their path below the skill directory. A Markdown file anywhere else
+// fails the test: every check would skip it.
 func skill(t *testing.T) map[string]string {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(skillDir, "references", "*.md"))
-	require.NoError(t, err)
 	files := map[string]string{}
-	for _, p := range append(paths, filepath.Join(skillDir, "SKILL.md")) {
-		b, err := os.ReadFile(p)
-		require.NoError(t, err)
+	require.NoError(t, filepath.WalkDir(skillDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(p) != ".md" {
+			return err
+		}
 		rel, _ := filepath.Rel(skillDir, p)
-		files[filepath.ToSlash(rel)] = string(b)
-	}
+		rel = filepath.ToSlash(rel)
+		if dir, name := path.Split(rel); rel != "SKILL.md" && dir != "references/" {
+			t.Errorf("%s: a guide belongs directly in references/ (checks and links read only SKILL.md and references/*.md), not %s", rel, name)
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		files[rel] = string(b)
+		return err
+	}))
 	return files
 }
 
@@ -162,11 +166,16 @@ func operation(spec *apidoc.Spec, method, path string) *apidoc.Operation {
 	return nil
 }
 
-// fixedSegment reports whether an operation of the contract has lit as a fixed segment after prefix.
+// fixedSegment reports whether an operation of the contract has lit as a fixed segment after prefix, or further on
+// when a {param} stands in between: .../fleets/actions is not a call with the parameter left out, because .../fleets/{name}/actions
+// has "actions" as a fixed segment.
 func fixedSegment(spec *apidoc.Spec, prefix []string, lit string) bool {
 	for _, op := range spec.Operations {
 		got := strings.Split(op.Path, "/")
-		if len(got) > len(prefix) && got[len(prefix)] == lit && slices.Equal(got[:len(prefix)], prefix) {
+		if len(got) <= len(prefix) || !slices.Equal(got[:len(prefix)], prefix) {
+			continue
+		}
+		if got[len(prefix)] == lit || strings.HasPrefix(got[len(prefix)], "{") && slices.Contains(got[len(prefix)+1:], lit) {
 			return true
 		}
 	}
@@ -272,16 +281,12 @@ func TestSkillLinks(t *testing.T) {
 	files := skill(t)
 	for name, text := range files {
 		for _, m := range urlRef.FindAllStringIndex(text, -1) {
-			u, anchor, _ := strings.Cut(strings.TrimRight(text[m[0]:m[1]], ".,:;"), "#")
-			page := page(u)
-			if page == "" {
-				t.Errorf("%s:%d: %s is no page of docs/ or website/content/project/", name, lineOf(text, m[0]), u)
+			page, err := resolveURL(t, strings.TrimRight(text[m[0]:m[1]], ".,:;"))
+			if err != nil {
+				t.Errorf("%s:%d: %v", name, lineOf(text, m[0]), err)
 				continue
 			}
 			linked[page] = true
-			if anchor != "" && !anchors(t, page)[anchor] {
-				t.Errorf("%s:%d: %s has no heading with the anchor #%s", name, lineOf(text, m[0]), page, anchor)
-			}
 		}
 	}
 	for _, dir := range []string{"getting-started", "tasks", "operations"} {
@@ -306,6 +311,25 @@ func TestSkillLinks(t *testing.T) {
 	}
 }
 
+// resolveURL checks a link to the website and returns the page of the repository that it names: the whole path is made of the
+// characters that a page path has, the page exists, and the anchor, when there is one, is a heading of that page.
+func resolveURL(t *testing.T, raw string) (string, error) {
+	t.Helper()
+	u, anchor, _ := strings.Cut(raw, "#")
+	rest := strings.TrimPrefix(strings.TrimPrefix(u, siteDocs), siteProj)
+	if !urlPath.MatchString(rest) {
+		return "", fmt.Errorf("%s: the path has a character outside a-z, 0-9 and /._-", raw)
+	}
+	page := page(u)
+	if page == "" {
+		return "", fmt.Errorf("%s is no page of docs/ or website/content/project/", u)
+	}
+	if anchor != "" && !anchors(t, page)[anchor] {
+		return "", fmt.Errorf("%s has no heading with the anchor #%s", page, anchor)
+	}
+	return page, nil
+}
+
 // page maps a URL of the website to the Markdown file it is built from ("" when there is none).
 func page(u string) string {
 	p, base := strings.TrimSuffix(strings.TrimPrefix(u, siteDocs), "/"), "docs"
@@ -320,77 +344,54 @@ func page(u string) string {
 	return ""
 }
 
-// anchors returns the heading IDs of a page with the rules of scripts/check-docs.py (as Hugo with autoHeadingIDType: github): inline markup, emphasis and
-// entities are removed, letters, digits, "-" and "_" stay, spaces become "-", a repeated ID gets -1, -2, ...
-func anchors(t *testing.T, page string) map[string]bool {
-	b, err := os.ReadFile(filepath.Join(root, page))
-	require.NoError(t, err)
-	_, prose := blocks(string(b))
-	ids, used := map[string]bool{}, map[string]int{}
-	for _, l := range strings.Split(prose, "\n") {
-		m := heading.FindStringSubmatch(l)
-		if m == nil {
-			continue
-		}
-		var s strings.Builder
-		text := html.UnescapeString(markup.ReplaceAllString(m[1], "$1"))
-		text = emphasis.ReplaceAllString(strings.ReplaceAll(text, "*", ""), "$1$2$3")
-		for _, r := range strings.ToLower(text) {
-			switch {
-			case r == ' ':
-				s.WriteByte('-')
-			case r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
-				s.WriteRune(r)
-			}
-		}
-		id := s.String()
-		if n, dup := used[id]; dup {
-			used[id] = n + 1
-			id += "-" + strconv.Itoa(n)
-		} else {
-			used[id] = 1
-		}
-		ids[id] = true
-	}
-	for _, m := range htmlAnchor.FindAllStringSubmatch(string(b), -1) {
-		ids[m[1]] = true
-	}
-	return ids
-}
-
 // TestSkillGitOpsBlocks: every YAML block with apiVersion: myriarch.dev/... passes the validation of myriarchd and myrctl
 // (errors and warnings, as with --strict) inside gitops-template/config, where it replaces the objects of the same kind and
-// name, so that its references to blueprints, policies and executors resolve.
+// name, so that its references to blueprints, policies and executors resolve. Every issue counts, also one that the block
+// causes in another file (a blueprint that lacks a parameter): the template alone has none.
 func TestSkillGitOpsBlocks(t *testing.T) {
-	base, _ := gitops.Parse(os.DirFS(template), ".", "template")
-	inTemplate := objects(base)
 	for name, text := range skill(t) {
 		bs, _ := blocks(text)
 		for _, b := range bs {
 			if (b.lang != "yaml" && b.lang != "yml") || !strings.Contains(b.body, "apiVersion: myriarch.dev/") {
 				continue
 			}
-			repo := fstest.MapFS{"skill.yaml": {Data: []byte(b.body)}}
-			own, _ := gitops.Parse(repo, ".", "skill")
-			replaced := map[string]bool{}
-			for key := range objects(own) {
-				replaced[inTemplate[key]] = true
-			}
-			require.NoError(t, fs.WalkDir(os.DirFS(template), ".", func(p string, d fs.DirEntry, err error) error {
-				if err != nil || d.IsDir() || replaced[p] {
-					return err
-				}
-				data, err := os.ReadFile(filepath.Join(template, p))
-				repo[p] = &fstest.MapFile{Data: data}
-				return err
-			}))
-			for _, is := range gitops.Validate(repo, ".", "skill", blueprint.NewRenderer(blueprint.Options{}), nil).Issues {
-				if is.File == "skill.yaml" {
-					t.Errorf("%s:%d: %s %s: %s", name, b.line+is.Line, is.Severity, is.Code, is.Message)
-				}
+			for _, is := range blockIssues(t, b.body) {
+				t.Errorf("%s:%d: %s %s: %s (%s:%d)", name, b.line, is.Severity, is.Code, is.Message, is.File, is.Line)
 			}
 		}
 	}
+}
+
+// blockIssues validates the template with the objects of a YAML block in place of the objects of the same kind and name.
+func blockIssues(t *testing.T, body string) domain.Issues {
+	t.Helper()
+	base, _ := gitops.Parse(os.DirFS(template), ".", "template")
+	inTemplate := objects(base)
+	repo := fstest.MapFS{"skill.yaml": {Data: []byte(body)}}
+	own, _ := gitops.Parse(repo, ".", "skill")
+	replaced := map[string]bool{}
+	for key := range objects(own) {
+		replaced[inTemplate[key]] = true
+	}
+	require.NoError(t, fs.WalkDir(os.DirFS(template), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || replaced[p] {
+			return err
+		}
+		data, err := os.ReadFile(filepath.Join(template, p))
+		repo[p] = &fstest.MapFile{Data: data}
+		return err
+	}))
+	return gitops.Validate(repo, ".", "skill", blueprint.NewRenderer(blueprint.Options{}), nil).Issues
+}
+
+// TestSkillGitOpsBlocksSeeded: a block that the template fleet cannot render, and a fleet of the template, are told apart.
+func TestSkillGitOpsBlocksSeeded(t *testing.T) {
+	fleet, err := os.ReadFile(filepath.Join(template, "fleets", "linux-hosts.yaml"))
+	require.NoError(t, err)
+	require.Empty(t, blockIssues(t, string(fleet)))
+	wrong := strings.Replace(string(fleet), "  parameters:\n    gatewayEndpoint: gateway.example.com:4317\n", "", 1)
+	require.NotEqual(t, string(fleet), wrong)
+	require.NotEmpty(t, blockIssues(t, wrong), "a fleet without a required parameter of its blueprint")
 }
 
 // objects maps "Kind/name" to the file of every object of a snapshot.
@@ -479,5 +480,59 @@ func TestSkillSize(t *testing.T) {
 		if n := strings.Count(text, "\n"); n > limit {
 			t.Errorf("%s has %d lines, more than %d: link the documentation instead of copying it", name, n, limit)
 		}
+	}
+}
+
+// TestOperationMatching: the paths of the table are matched against the contract with a seeded wrong path in each group.
+func TestOperationMatching(t *testing.T) {
+	spec := contract(t)
+	for _, c := range []struct {
+		method, path string
+		ok           bool
+	}{
+		{"POST", "/fleets/<fleet>/actions/select-version", true},
+		{"POST", "/fleets/linux-hosts/actions/select-version", true},
+		{"POST", "/fleets/{name}/actions/clear-version-selection", true},
+		{"GET", "/rollouts/<id>/targets", true},
+		{"", "/fleets/<fleet>/actions/", true},
+		{"", "/fleets/match", true},
+		{"POST", "/releases/actions/refresh", true},
+		// a parameter left out where its literal is a fixed segment of a deeper operation
+		{"POST", "/fleets/actions/select-version", false},
+		{"", "/fleets/actions", false},
+		{"", "/fleets/actions/select-version", false},
+		{"", "/rollouts/targets", false},
+		{"", "/agents/actions/restart", false},
+		{"", "/fleets/select-version", false},
+		{"", "/agents/restart", false},
+		{"", "/rollouts/approve", false},
+		// a path that is no operation, and a wrong method
+		{"GET", "/fleets/<fleet>/actions/select-version", false},
+		{"POST", "/fleets/<fleet>/actions/no-such-action", false},
+		{"", "/no-such-collection", false},
+	} {
+		require.Equal(t, c.ok, operation(spec, c.method, c.path) != nil, "%s %s", c.method, c.path)
+	}
+}
+
+// TestResolveURL: a link names the whole path, a page and an anchor of that page; the seeded wrong links fail.
+func TestResolveURL(t *testing.T) {
+	good := siteDocs + "operations/troubleshooting/"
+	for _, u := range []string{good, good + "#rollouts", siteDocs + "tasks/roll-out-a-collector-version/#policies-on-the-host"} {
+		_, err := resolveURL(t, u)
+		require.NoError(t, err, u)
+	}
+	for _, c := range []struct{ name, url string }{
+		{"uppercase in the path", siteDocs + "operations/Troubleshooting/"},
+		{"a character outside the set", siteDocs + "operations/trouble~shooting/"},
+		{"an escape", siteDocs + "operations/trouble%20shooting/"},
+		{"an asterisk", siteDocs + "operations/troubleshooting*/"},
+		{"a missing page", siteDocs + "operations/no-such-page/"},
+		{"a missing anchor", good + "#no-such-heading"},
+		{"an anchor with uppercase", good + "#Rollouts"},
+		{"a missing project page", siteProj + "no-such-page/"},
+	} {
+		_, err := resolveURL(t, c.url)
+		require.Error(t, err, c.name)
 	}
 }
