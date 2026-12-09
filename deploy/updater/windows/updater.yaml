@@ -25,6 +25,7 @@ update:
   certificateOidcIssuer: https://token.actions.githubusercontent.com
   healthTimeout: 120s
   preflightValidate: true
+  # downloadHeaderTimeout: 60s   # how long a download waits for the answer of the server; transient errors are retried
 stateDir: 'C:\ProgramData\Myriarch\updater'
 log:
   level: info

@@ -112,6 +112,8 @@ func TestConfigValidation(t *testing.T) {
 		"unanchored regexp":    "server: {endpoint: wss://x/v1/opamp}\nupdate: {certificateIdentityRegexp: 'opentelemetry-collector-releases'}\n",
 		"regexp without end":   "server: {endpoint: wss://x/v1/opamp}\nupdate: {certificateIdentityRegexp: '^https://example\\.test/wf@refs/tags/v1'}\n",
 		"regexp alternation":   "server: {endpoint: wss://x/v1/opamp}\nupdate: {certificateIdentityRegexp: '^a|b$'}\n",
+		"zero header timeout":  "server: {endpoint: wss://x/v1/opamp}\nupdate: {downloadHeaderTimeout: 0s}\n",
+		"neg header timeout":   "server: {endpoint: wss://x/v1/opamp}\nupdate: {downloadHeaderTimeout: -5s}\n",
 		"zero health timeout":  "server: {endpoint: wss://x/v1/opamp}\nupdate: {healthTimeout: 0s}\n",
 		"prefix with creds":    "server: {endpoint: wss://x/v1/opamp}\nupdate: {allowedUrlPrefixes: ['https://u:p@x/']}\n",
 		"prefix relative":      "server: {endpoint: wss://x/v1/opamp}\nupdate: {allowedUrlPrefixes: ['/api/']}\n",
@@ -167,4 +169,15 @@ func TestAnchoredRegexp(t *testing.T) {
 	} {
 		assert.Equal(t, want, anchoredRegexp(pat), pat)
 	}
+}
+
+func TestConfigDownloadHeaderTimeout(t *testing.T) {
+	assert.Equal(t, 60*time.Second, defaultConfigFor("linux").Update.DownloadHeaderTimeout.D())
+	assert.Equal(t, 60*time.Second, defaultConfigFor("windows").Update.DownloadHeaderTimeout.D())
+	cfg, err := ParseConfig([]byte("server: {endpoint: wss://x/v1/opamp}\nupdate: {downloadHeaderTimeout: 90s}\n"))
+	require.NoError(t, err)
+	assert.Equal(t, 90*time.Second, cfg.Update.DownloadHeaderTimeout.D())
+	cfg, err = ParseConfig([]byte("server: {endpoint: wss://x/v1/opamp}\n"))
+	require.NoError(t, err)
+	assert.Equal(t, 60*time.Second, cfg.Update.DownloadHeaderTimeout.D())
 }

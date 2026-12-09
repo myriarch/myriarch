@@ -71,7 +71,7 @@ func TestDownloadClientRefusesRedirectOffAllowlist(t *testing.T) {
 	cfg := defaultConfigFor("linux")
 	cfg.Update.AllowedURLPrefixes = []string{good.URL + "/api/v1/artifacts/"}
 	cfg.Update.DownloadIdleTimeout = Duration(time.Second)
-	c, err := newDownloadClient(cfg)
+	c, err := newDownloadClient(cfg, nil)
 	require.NoError(t, err)
 
 	resp, err := c.Get(good.URL + "/api/v1/artifacts/redirect-same")
@@ -117,14 +117,14 @@ func TestTLSConfigCAFile(t *testing.T) {
 	// without the CA the self-signed server is rejected, with it accepted
 	cfg := defaultConfigFor("linux")
 	cfg.Update.DownloadIdleTimeout = Duration(time.Second)
-	c, err := newDownloadClient(cfg)
+	c, err := newDownloadClient(cfg, nil)
 	require.NoError(t, err)
 	_, err = c.Get(srv.URL)
 	require.Error(t, err)
 
 	pem := tlsCertPEM(srv)
 	cfg.Server.CAFile = writeArchive(t, pem)
-	c, err = newDownloadClient(cfg)
+	c, err = newDownloadClient(cfg, nil)
 	require.NoError(t, err)
 	resp, err := c.Get(srv.URL)
 	require.NoError(t, err)
