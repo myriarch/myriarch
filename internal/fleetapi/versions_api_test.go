@@ -103,7 +103,7 @@ func edgeNL(t *testing.T, mut ...func(f *domain.Fleet)) *apiEnv {
 }
 
 func TestVersionOptionsInsideTheFrame(t *testing.T) {
-	e := edgeNL(t, frame(domain.VersionSelectionSpec{VersionRange: ">=0.160.0, <=0.162.0", RolloutPolicy: "standard"}), func(f *domain.Fleet) { f.Collector.Version = "0.161.0" })
+	e := edgeNL(t, frame(domain.VersionSelectionSpec{VersionRange: ">=0.160.0, <=0.166.0", RolloutPolicy: "standard"}), func(f *domain.Fleet) { f.Collector.Version = "0.161.0" })
 	v := asMap(t, e.expect(e.get("/fleets/edge-nl/version-options"), "getFleetVersionOptions", http.StatusOK))
 	assert.Equal(t, "edge-nl", v["fleet"])
 	assert.Equal(t, "otelcol-contrib", v["distribution"])
@@ -115,7 +115,7 @@ func TestVersionOptionsInsideTheFrame(t *testing.T) {
 	assert.Equal(t, "git", target["source"])
 	assert.Equal(t, "0.161.0", target["version"])
 	assert.Equal(t, true, target["selectionEnabled"])
-	assert.Equal(t, ">=0.160.0, <=0.162.0", target["frame"].(map[string]any)["versionRange"])
+	assert.Equal(t, ">=0.160.0, <=0.166.0", target["frame"].(map[string]any)["versionRange"])
 	assert.Equal(t, []any{map[string]any{"os": "windows", "arch": "amd64", "agents": float64(2)}}, v["platforms"])
 
 	opts := optionsByVersion(t, v)
@@ -123,16 +123,16 @@ func TestVersionOptionsInsideTheFrame(t *testing.T) {
 	for _, o := range v["options"].([]any) {
 		order = append(order, o.(map[string]any)["version"].(string))
 	}
-	assert.Equal(t, []string{"0.162.0", "0.161.0", "0.160.0"}, order, "newest first; known stable releases inside the frame")
+	assert.Equal(t, []string{"0.166.0", "0.165.0", "0.162.0", "0.161.0", "0.160.0"}, order, "newest first; known stable releases inside the frame")
 
-	latest := opts["0.162.0"]
+	latest := opts["0.166.0"]
 	assert.Equal(t, true, latest["selectable"])
 	assert.Equal(t, true, latest["known"])
 	assert.Equal(t, true, latest["isLatest"])
 	assert.Equal(t, false, latest["isCurrentTarget"])
 	assert.Equal(t, false, latest["isDowngrade"])
-	assert.EqualValues(t, 1, latest["agentsToUpdate"], "one member runs 0.161.0")
-	assert.Greater(t, latest["breakingCount"], float64(0), "changes between the current target 0.161.0 and 0.162.0")
+	assert.EqualValues(t, 2, latest["agentsToUpdate"], "one member runs 0.161.0, the other 0.162.0")
+	assert.Greater(t, latest["breakingCount"], float64(0), "changes between the current target 0.161.0 and 0.166.0")
 	assert.NotEmpty(t, latest["publishedAt"])
 
 	cur := opts["0.161.0"]
@@ -546,7 +546,7 @@ func TestReleaseDetailListsUpdatableFleetsAndCountsTheEffectiveTarget(t *testing
 	assert.Equal(t, "outside_frame", be["reasonCode"])
 
 	// edge-be is behind 0.162.0 with its Git target ...
-	assert.EqualValues(t, 1, asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))["items"].([]any)[0].(map[string]any)["fleetsBehind"])
+	assert.EqualValues(t, 1, byKey(t, asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))["items"].([]any), "version", "0.162.0")["fleetsBehind"])
 	assert.Len(t, v["fleetsBehind"], 1)
 	// ... and not any more once an operator selected 0.162.0 for it
 	e.startLeader()
@@ -558,7 +558,7 @@ func TestReleaseDetailListsUpdatableFleetsAndCountsTheEffectiveTarget(t *testing
 	assert.Equal(t, "current_target", be["reasonCode"])
 	assert.Equal(t, "ui", be["target"].(map[string]any)["source"])
 	rel := asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))
-	assert.EqualValues(t, 0, rel["items"].([]any)[0].(map[string]any)["fleetsBehind"])
+	assert.EqualValues(t, 0, byKey(t, rel["items"].([]any), "version", "0.162.0")["fleetsBehind"])
 }
 
 func TestTargetProgressIsNormalizedForTargetsEndedFromOutside(t *testing.T) {

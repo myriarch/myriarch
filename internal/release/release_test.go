@@ -246,21 +246,21 @@ func TestPollFixturesFirstImport(t *testing.T) {
 	for _, r := range contrib {
 		vs = append(vs, r.Version)
 	}
-	assert.Equal(t, []string{"0.162.0", "0.161.0", "0.160.0", "0.159.0", "0.158.0"}, vs, "highest first; the cmd/builder tag is ignored")
+	assert.Equal(t, []string{"0.166.0", "0.165.0", "0.162.0", "0.161.0", "0.160.0", "0.159.0", "0.158.0"}, vs, "highest first; the cmd/builder tag is ignored")
 	sup := e.releases(t, domain.DistributionSupervisor)
 	vs = nil
 	for _, r := range sup {
 		vs = append(vs, r.Version)
 	}
-	assert.Equal(t, []string{"0.162.0", "0.161.0", "0.160.0"}, vs)
+	assert.Equal(t, []string{"0.166.0", "0.165.0", "0.162.0", "0.161.0", "0.160.0"}, vs)
 
-	r, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	r, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 	require.NoError(t, err)
-	assert.Equal(t, "v0.162.0", r.Tag)
+	assert.Equal(t, "v0.166.0", r.Tag)
 	assert.False(t, r.Prerelease)
-	assert.Equal(t, "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.162.0", r.HTMLURL)
+	assert.Equal(t, "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0", r.HTMLURL)
 	require.NotNil(t, r.PublishedAt)
-	assert.Equal(t, time.Date(2026, 9, 29, 12, 34, 7, 0, time.UTC), r.PublishedAt.UTC())
+	assert.Equal(t, time.Date(2026, 11, 24, 23, 51, 22, 0, time.UTC), r.PublishedAt.UTC())
 	assert.Contains(t, r.Notes, "contrib changelog")
 	assert.NotEmpty(t, r.DetectedAt)
 	// assets: primary files only, with OS/arch/format
@@ -273,8 +273,8 @@ func TestPollFixturesFirstImport(t *testing.T) {
 		assert.NotEmpty(t, a.Arch)
 	}
 	assert.ElementsMatch(t, []string{
-		"otelcol-contrib_0.162.0_linux_amd64.tar.gz", "otelcol-contrib_0.162.0_linux_arm64.tar.gz",
-		"otelcol-contrib_0.162.0_windows_amd64.tar.gz", "otelcol-contrib_0.162.0_windows_x64.msi",
+		"otelcol-contrib_0.166.0_linux_amd64.tar.gz", "otelcol-contrib_0.166.0_linux_arm64.tar.gz",
+		"otelcol-contrib_0.166.0_windows_amd64.tar.gz", "otelcol-contrib_0.166.0_windows_x64.msi",
 	}, names)
 
 	// breaking changes: contrib AND core, with source, version, component, issues
@@ -282,21 +282,30 @@ func TestPollFixturesFirstImport(t *testing.T) {
 	var wave *domain.ChangelogEntry
 	for i, b := range r.BreakingChanges {
 		sources[b.Source]++
-		assert.Equal(t, "0.162.0", b.Version)
+		assert.Equal(t, "0.166.0", b.Version)
 		assert.Equal(t, "CHANGELOG.md", b.File)
-		if strings.Contains(b.Text, "wavefront receiver") {
+		if strings.Contains(b.Text, "auth.client_secret") {
 			wave = &r.BreakingChanges[i]
 		}
 	}
-	require.NotNil(t, wave, "contrib v0.162.0 contains: all: Remove the wavefront receiver after a period of deprecation (#51397)")
+	require.NotNil(t, wave, "contrib v0.166.0 contains: exporter/azure_blob: Change the type of the `auth.client_secret` and `auth.connection_string` options ... (#53192)")
 	assert.Equal(t, "contrib", wave.Source)
-	assert.Equal(t, "all", wave.Component)
-	assert.Equal(t, []int{51397}, wave.Issues)
+	assert.Equal(t, "exporter/azure_blob", wave.Component)
+	assert.Equal(t, []int{53192}, wave.Issues)
 	assert.Greater(t, sources["contrib"], 10)
-	assert.Greater(t, sources["core"], 0, "core changelog entries of the same version")
 	assert.NotNil(t, r.Deprecations)
+	// core entries: the core changelog at the newest tag has breaking changes for v0.165.0 (none for v0.166.0)
+	r165, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.165.0")
+	require.NoError(t, err)
+	core165 := 0
+	for _, b := range r165.BreakingChanges {
+		if b.Source == "core" {
+			core165++
+		}
+	}
+	assert.Greater(t, core165, 0, "core changelog entries of the same version")
 
-	// Older versions: the fixtures only have changelogs at tag v0.162.0 -> fallback to the newest tag.
+	// Older versions: the fixtures only have changelogs at tag v0.166.0 -> fallback to the newest tag.
 	r158, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.158.0")
 	require.NoError(t, err)
 	assert.NotEmpty(t, r158.BreakingChanges, "sections of older versions are read from the newest tag's changelog")
@@ -313,9 +322,9 @@ func TestPollFixturesFirstImport(t *testing.T) {
 	assert.Equal(t, 4, coreCount)
 
 	// supervisor releases: only cmd/opampsupervisor entries of the contrib changelog
-	rs, err := e.st.Releases().Get(context.Background(), domain.DistributionSupervisor, "0.162.0")
+	rs, err := e.st.Releases().Get(context.Background(), domain.DistributionSupervisor, "0.166.0")
 	require.NoError(t, err)
-	assert.Equal(t, "cmd/opampsupervisor/v0.162.0", rs.Tag)
+	assert.Equal(t, "cmd/opampsupervisor/v0.166.0", rs.Tag)
 	for _, b := range append(append([]domain.ChangelogEntry{}, rs.BreakingChanges...), rs.Deprecations...) {
 		assert.Equal(t, "cmd/opampsupervisor", b.Component)
 		assert.Equal(t, "contrib", b.Source)
@@ -325,7 +334,7 @@ func TestPollFixturesFirstImport(t *testing.T) {
 		supNames = append(supNames, a.Name)
 		assert.Equal(t, "binary", a.Format)
 	}
-	assert.ElementsMatch(t, []string{"opampsupervisor_0.162.0_linux_amd64", "opampsupervisor_0.162.0_windows_amd64.exe"}, supNames)
+	assert.ElementsMatch(t, []string{"opampsupervisor_0.166.0_linux_amd64", "opampsupervisor_0.166.0_windows_amd64.exe"}, supNames)
 
 	// bus: one event per new release
 	n := 0
@@ -333,7 +342,7 @@ func TestPollFixturesFirstImport(t *testing.T) {
 		<-events
 		n++
 	}
-	assert.Equal(t, 8, n)
+	assert.Equal(t, 12, n)
 
 	// notifications: first import announces only the newest release per distribution
 	ns := e.notif.all()
@@ -342,25 +351,25 @@ func TestPollFixturesFirstImport(t *testing.T) {
 	for _, x := range ns {
 		got[x.DedupKey] = x
 	}
-	c, ok := got["release.new/otelcol-contrib/0.162.0"]
+	c, ok := got["release.new/otelcol-contrib/0.166.0"]
 	require.True(t, ok, "dedup key release.new/<distribution>/<version>: %+v", got)
 	assert.Equal(t, notify.EventReleaseBreaking, c.Event, "breaking changes present")
 	assert.Equal(t, notify.SeverityWarning, c.Severity)
-	assert.Equal(t, "/releases/otelcol-contrib/0.162.0", c.Link)
-	assert.Contains(t, c.Summary, "all: Remove the wavefront receiver")
-	assert.Contains(t, c.Title, "0.162.0")
-	_, ok = got["release.new/opampsupervisor/0.162.0"]
+	assert.Equal(t, "/releases/otelcol-contrib/0.166.0", c.Link)
+	assert.Contains(t, c.Summary, "cmd/opampsupervisor: Remove the deprecated `reports_remote_config` capability option")
+	assert.Contains(t, c.Title, "0.166.0")
+	_, ok = got["release.new/opampsupervisor/0.166.0"]
 	assert.True(t, ok)
 
 	// metric
-	assert.Equal(t, 1.0, metricValue(t, e.reg, "myriarch_release_latest_info", map[string]string{"distribution": "otelcol-contrib", "version": "0.162.0"}))
+	assert.Equal(t, 1.0, metricValue(t, e.reg, "myriarch_release_latest_info", map[string]string{"distribution": "otelcol-contrib", "version": "0.166.0"}))
 	assert.Equal(t, 1.0, metricValue(t, e.reg, "myriarch_release_polls_total", map[string]string{"result": "ok"}))
 
 	// status in the KV store
 	st, err := e.tr.GetStatus(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, 9, st.ReleasesSeen)
-	assert.Equal(t, 8, st.NewReleases)
+	assert.Equal(t, 13, st.ReleasesSeen)
+	assert.Equal(t, 12, st.NewReleases)
 	assert.Empty(t, st.LastError)
 	assert.NotNil(t, st.LastSuccessAt)
 }
@@ -368,9 +377,9 @@ func TestPollFixturesFirstImport(t *testing.T) {
 func TestSecondPollIsIdempotent(t *testing.T) {
 	e := newEnv(t)
 	require.NoError(t, e.tr.Poll(context.Background()))
-	r1, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	r1, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 	ack := time.Date(2026, 10, 7, 9, 0, 0, 0, time.UTC)
-	require.NoError(t, e.st.Releases().Acknowledge(context.Background(), domain.DistributionContrib, "0.162.0", "user:1", ack))
+	require.NoError(t, e.st.Releases().Acknowledge(context.Background(), domain.DistributionContrib, "0.166.0", "user:1", ack))
 	events, cancel := e.bus.Subscribe(eventbus.ReleaseDetected)
 	defer cancel()
 	before := len(e.notif.all())
@@ -378,7 +387,7 @@ func TestSecondPollIsIdempotent(t *testing.T) {
 	require.NoError(t, e.tr.Poll(context.Background()))
 	assert.Len(t, events, 0, "known releases are not detected again")
 	assert.Len(t, e.notif.all(), before)
-	r2, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	r2, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 	assert.Equal(t, r1.DetectedAt, r2.DetectedAt)
 	assert.Equal(t, "user:1", r2.AcknowledgedBy, "acknowledgement survives")
 	assert.Equal(t, len(r1.BreakingChanges), len(r2.BreakingChanges))
@@ -386,12 +395,12 @@ func TestSecondPollIsIdempotent(t *testing.T) {
 
 func TestNewReleaseAfterInitialImportIsAnnounced(t *testing.T) {
 	e := newEnv(t)
-	// Pre-populate the store with everything except 0.162.0 (as if the previous poll happened two weeks ago).
+	// Pre-populate the store with everything except 0.166.0 (as if the previous poll happened two weeks ago).
 	full := newEnv(t)
 	require.NoError(t, full.tr.Poll(context.Background()))
 	for _, d := range []string{domain.DistributionContrib, domain.DistributionSupervisor} {
 		for _, r := range full.releases(t, d) {
-			if r.Version != "0.162.0" {
+			if r.Version != "0.166.0" {
 				_, err := e.st.Releases().Upsert(context.Background(), r)
 				require.NoError(t, err)
 			}
@@ -399,9 +408,9 @@ func TestNewReleaseAfterInitialImportIsAnnounced(t *testing.T) {
 	}
 	require.NoError(t, e.tr.Poll(context.Background()))
 	ns := e.notif.all()
-	require.Len(t, ns, 2, "0.162.0 of both distributions")
+	require.Len(t, ns, 2, "0.166.0 of both distributions")
 	keys := []string{ns[0].DedupKey, ns[1].DedupKey}
-	assert.ElementsMatch(t, []string{"release.new/otelcol-contrib/0.162.0", "release.new/opampsupervisor/0.162.0"}, keys)
+	assert.ElementsMatch(t, []string{"release.new/otelcol-contrib/0.166.0", "release.new/opampsupervisor/0.166.0"}, keys)
 }
 
 func TestReleaseWithoutBreakingChangesIsReleaseNew(t *testing.T) {
@@ -409,15 +418,15 @@ func TestReleaseWithoutBreakingChangesIsReleaseNew(t *testing.T) {
 	copyFixtureWith(t, dir, func(rels []map[string]any) []map[string]any { return rels })
 	// changelogs without any breaking section
 	for _, repo := range []string{"opentelemetry-collector", "opentelemetry-collector-contrib"} {
-		p := filepath.Join(dir, "raw/open-telemetry", repo, "v0.162.0")
+		p := filepath.Join(dir, "raw/open-telemetry", repo, "v0.166.0")
 		require.NoError(t, os.MkdirAll(p, 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(p, "CHANGELOG.md"), []byte("## v0.162.0\n\n### Enhancements\n\n- `x`: nice (#1)\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(p, "CHANGELOG.md"), []byte("## v0.166.0\n\n### Enhancements\n\n- `x`: nice (#1)\n"), 0o644))
 	}
 	e := newEnv(t, func(c *config.ReleasesConfig) { c.FixtureDir = dir })
 	require.NoError(t, e.tr.Poll(context.Background()))
 	var contrib *notify.Notification
 	for _, n := range e.notif.all() {
-		if n.DedupKey == "release.new/otelcol-contrib/0.162.0" {
+		if n.DedupKey == "release.new/otelcol-contrib/0.166.0" {
 			n := n
 			contrib = &n
 		}
@@ -433,7 +442,7 @@ func TestMissingChangelogStoresReleaseWithoutChanges(t *testing.T) {
 	require.NoError(t, os.RemoveAll(filepath.Join(dir, "raw")))
 	e := newEnv(t, func(c *config.ReleasesConfig) { c.FixtureDir = dir })
 	require.NoError(t, e.tr.Poll(context.Background()), "a missing changelog must not stop release tracking")
-	r, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	r, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 	require.NoError(t, err)
 	assert.Empty(t, r.BreakingChanges)
 	assert.NotNil(t, r.BreakingChanges, "never null")
@@ -462,7 +471,7 @@ func TestFiltersDraftsPrereleasesNightliesAndMinVersion(t *testing.T) {
 		}
 		return out
 	}
-	assert.Equal(t, []string{"0.162.0", "0.161.0", "0.160.0", "0.159.0", "0.158.0", "0.120.0"}, versions(domain.DistributionContrib))
+	assert.Equal(t, []string{"0.166.0", "0.165.0", "0.162.0", "0.161.0", "0.160.0", "0.159.0", "0.158.0", "0.120.0"}, versions(domain.DistributionContrib))
 
 	e2 := newEnv(t, func(c *config.ReleasesConfig) { c.FixtureDir = dir; c.IncludePrereleases = true })
 	require.NoError(t, e2.tr.Poll(context.Background()))
@@ -478,7 +487,7 @@ func TestFiltersDraftsPrereleasesNightliesAndMinVersion(t *testing.T) {
 	assert.True(t, has164)
 	latest, err := e2.st.Releases().Latest(context.Background(), domain.DistributionContrib, false)
 	require.NoError(t, err)
-	assert.Equal(t, "0.162.0", latest.Version, "stable latest ignores prereleases")
+	assert.Equal(t, "0.166.0", latest.Version, "stable latest ignores prereleases")
 
 	// only tracked distributions
 	e3 := newEnv(t, func(c *config.ReleasesConfig) { c.FixtureDir = dir; c.Distributions = []string{"otelcol-contrib"} })
@@ -491,15 +500,15 @@ func TestChangedAssetsOfAKnownReleaseAreRefreshed(t *testing.T) {
 	copyFixtureWith(t, dir, func(rels []map[string]any) []map[string]any { return rels })
 	e := newEnv(t, func(c *config.ReleasesConfig) { c.FixtureDir = dir })
 	require.NoError(t, e.tr.Poll(context.Background()))
-	before, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	before, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 
 	// upstream replaced an asset (mutable releases): new size
 	copyFixtureWith(t, dir, func(rels []map[string]any) []map[string]any {
 		for _, r := range rels {
-			if r["tag_name"] == "v0.162.0" {
+			if r["tag_name"] == "v0.166.0" {
 				for _, a := range r["assets"].([]any) {
 					am := a.(map[string]any)
-					if am["name"] == "otelcol-contrib_0.162.0_linux_amd64.tar.gz" {
+					if am["name"] == "otelcol-contrib_0.166.0_linux_amd64.tar.gz" {
 						am["size"] = 1234.0
 					}
 				}
@@ -508,10 +517,10 @@ func TestChangedAssetsOfAKnownReleaseAreRefreshed(t *testing.T) {
 		return rels
 	})
 	require.NoError(t, e.tr.Poll(context.Background()))
-	after, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.162.0")
+	after, _ := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.166.0")
 	var size int64
 	for _, a := range after.Assets {
-		if a.Name == "otelcol-contrib_0.162.0_linux_amd64.tar.gz" {
+		if a.Name == "otelcol-contrib_0.166.0_linux_amd64.tar.gz" {
 			size = a.Size
 		}
 	}
@@ -605,7 +614,7 @@ func TestRefreshPublishesAndRunPolls(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- e.tr.Run(ctx) }()
-	require.Eventually(t, func() bool { return len(e.releases(t, domain.DistributionContrib)) == 5 }, 5*time.Second, 10*time.Millisecond, "initial poll")
+	require.Eventually(t, func() bool { return len(e.releases(t, domain.DistributionContrib)) == 7 }, 5*time.Second, 10*time.Millisecond, "initial poll")
 
 	// remove a release from the store; a refresh request makes the leader poll again
 	require.NoError(t, e.tr.Refresh(ctx))

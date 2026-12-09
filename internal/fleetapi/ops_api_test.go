@@ -227,29 +227,32 @@ func TestRolloutRollbackOverREST(t *testing.T) {
 
 func TestReleasesList(t *testing.T) {
 	e := newAPIEnv(t)
-	e.addAgent("edge-nl-1001") // edge-nl targets 0.162.0 = latest; edge-be targets 0.161.0, datacenter/office/k8s 0.162.0
+	e.addAgent("edge-nl-1001") // edge-be targets 0.161.0, edge-nl/datacenter/office/k8s 0.162.0; the latest release is 0.166.0
 	v := asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))
-	assert.EqualValues(t, 5, v["total"])
+	assert.EqualValues(t, 7, v["total"])
 	items := v["items"].([]any)
-	require.Len(t, items, 5)
+	require.Len(t, items, 7)
 	first := items[0].(map[string]any)
-	assert.Equal(t, "0.162.0", first["version"], "highest first")
+	assert.Equal(t, "0.166.0", first["version"], "highest first")
 	assert.Equal(t, "otelcol-contrib", first["distribution"])
-	assert.Equal(t, "v0.162.0", first["tag"])
+	assert.Equal(t, "v0.166.0", first["tag"])
 	assert.Equal(t, true, first["isLatest"])
 	assert.Equal(t, false, first["acknowledged"])
 	assert.Greater(t, first["breakingCount"], float64(5))
-	assert.EqualValues(t, 1, first["fleetsBehind"], "edge-be targets 0.161.0 < 0.162.0")
+	assert.EqualValues(t, 5, first["fleetsBehind"], "all five fleets target a version below 0.166.0")
 	second := items[1].(map[string]any)
 	assert.Equal(t, false, second["isLatest"])
-	assert.EqualValues(t, 0, second["fleetsBehind"], "edge-be (0.161.0) is not below 0.161.0")
-	last := items[4].(map[string]any)
+	assert.EqualValues(t, 5, second["fleetsBehind"], "all five fleets target a version below 0.165.0")
+	fifth := items[4].(map[string]any)
+	assert.Equal(t, "0.160.0", fifth["version"])
+	assert.EqualValues(t, 0, fifth["fleetsBehind"], "no fleet targets a version below 0.160.0")
+	last := items[6].(map[string]any)
 	assert.Equal(t, "0.158.0", last["version"])
 	assert.EqualValues(t, 0, last["fleetsBehind"])
 
 	sup := asMap(t, e.expect(e.get("/releases?distribution=opampsupervisor"), "listReleases", http.StatusOK))
-	assert.EqualValues(t, 3, sup["total"])
-	assert.EqualValues(t, 1, asMap(t, e.expect(e.get("/releases?limit=1&offset=4"), "listReleases", http.StatusOK))["limit"])
+	assert.EqualValues(t, 5, sup["total"])
+	assert.EqualValues(t, 1, asMap(t, e.expect(e.get("/releases?limit=1&offset=6"), "listReleases", http.StatusOK))["limit"])
 	e.expect(e.get("/releases?distribution=otelcol"), "listReleases", http.StatusBadRequest)
 	e.expect(e.get("/releases?includePrerelease=x"), "listReleases", http.StatusBadRequest)
 }
@@ -260,7 +263,7 @@ func TestReleaseDetailFleetsBehindAndSnippet(t *testing.T) {
 	e.addAgent("edge-nl-1001")  // 0.161.0
 	e.addAgent("office-app-01") // 0.162.0
 	v := asMap(t, e.expect(e.get("/releases/otelcol-contrib/0.162.0"), "getRelease", http.StatusOK))
-	assert.Equal(t, true, v["isLatest"])
+	assert.Equal(t, false, v["isLatest"], "0.166.0 is newer")
 	rel := v["release"].(map[string]any)
 	assert.Equal(t, "0.162.0", rel["version"])
 	assert.NotEmpty(t, rel["breakingChanges"])
@@ -290,7 +293,7 @@ func TestReleaseDetailFleetsBehindAndSnippet(t *testing.T) {
 	assert.EqualValues(t, 0, sup["agentsBehind"])
 
 	latest := asMap(t, e.expect(e.get("/releases/latest"), "getLatestRelease", http.StatusOK))
-	assert.Equal(t, "0.162.0", latest["release"].(map[string]any)["version"])
+	assert.Equal(t, "0.166.0", latest["release"].(map[string]any)["version"])
 	e.expect(e.get("/releases/latest?distribution=opampsupervisor"), "getLatestRelease", http.StatusOK)
 	e.expect(e.get("/releases/otelcol-contrib/9.9.9"), "getRelease", http.StatusNotFound)
 	e.expect(e.get("/releases/otelcol-contrib/v0.162.0"), "getRelease", http.StatusOK) // v prefix tolerated
@@ -320,7 +323,7 @@ func TestRefreshAndAcknowledge(t *testing.T) {
 	rel := asMap(t, e.expect(e.post("/releases/otelcol-contrib/0.162.0/actions/acknowledge", nil), "acknowledgeRelease", http.StatusOK))
 	assert.Equal(t, "user:u-operator", rel["acknowledgedBy"])
 	assert.NotEmpty(t, rel["acknowledgedAt"])
-	sum := asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))["items"].([]any)[0].(map[string]any)
+	sum := byKey(t, asMap(t, e.expect(e.get("/releases"), "listReleases", http.StatusOK))["items"].([]any), "version", "0.162.0")
 	assert.Equal(t, true, sum["acknowledged"])
 	e.expect(e.post("/releases/otelcol-contrib/9.9.9/actions/acknowledge", nil), "acknowledgeRelease", http.StatusNotFound)
 
