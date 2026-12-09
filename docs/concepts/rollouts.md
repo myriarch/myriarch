@@ -273,7 +273,7 @@ from `update.selection.rolloutPolicy` (default `rollout.versionPolicy`).
 | `retry-failed` | Resets failed targets and runs them again. |
 
 They are available at `/api/v1/rollouts/{id}/actions/<action>` and need the permission `rollouts:operate`, which the roles
-`operator` and `admin` have.
+`fleet_operator`, `operator` and `admin` have.
 
 ## Live progress per target
 

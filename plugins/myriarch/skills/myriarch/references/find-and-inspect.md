@@ -2,8 +2,8 @@
 
 Use when: "which hosts run version X", "find the hosts of a site", "why does this host run the wrong configuration",
 "compare the configuration of a host", "what does the collector report", "show the events of a host", "preview a blueprint
-for a host", "who changed what", "save this filter". Role: `viewer` for everything but the audit log; `operator` for the
-audit log.
+for a host", "who changed what", "save this filter". Role: `viewer` for everything but the audit log; `auditor` for the
+audit log (Available from v0.5.0; before that `operator`).
 
 ## Ask before
 
@@ -38,7 +38,7 @@ Saving a filter with *Share with all users* (every user sees it), deleting a sav
 5. **Fleets, policies and executors.** *Fleets* with the tabs *Fleets*, *Rollout policies*, *Executors* and *Which fleet?*:
    `GET /api/v1/fleets`, `GET /api/v1/fleets/<fleet>`, `GET /api/v1/rollout-policies`, `GET /api/v1/executors`. The objects
    of the applied revision: *GitOps* > *Objects*, or `GET /api/v1/gitops/objects`.
-6. **Audit log** (`operator`). *Audit log*: *Actor*, *Action*, *Target type*, *Target ID*, *From*, *To*. API:
+6. **Audit log** (`auditor`). *Audit log*: *Actor*, *Action*, *Target type*, *Target ID*, *From*, *To*. API:
    `GET /api/v1/audit?action=fleet.version.*&from=<RFC 3339 time>` with `actor`, `action` (a trailing `*` matches a prefix),
    `targetType`, `targetId`, `from` and `to`.
 

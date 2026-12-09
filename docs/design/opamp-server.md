@@ -273,7 +273,7 @@ sweeper, housekeeping and the periodic gauges. Everything else runs on every rep
   The post-login redirect must be a relative path. Failures redirect to the login page with `access_denied` or
   `oidc_error` and are audited. Identity providers that omit the groups claim for users with many groups need app
   roles as the claim source.
-- Roles are viewer, operator and admin. Permissions are checked per route from the OpenAPI `x-permission` value.
+- Roles form a chain, and each includes the one before it: viewer, auditor, fleet_operator, operator and admin. Permissions are checked per route from the OpenAPI `x-permission` value.
 - Development login exists only when explicitly enabled outside production and compares in constant time.
 - Caches: sessions and API tokens for 5 seconds, enrollment tokens for 60 seconds (unknown tokens 10 seconds, kept apart from the valid ones).
   Logout, revocation, disabling and role changes publish invalidation events, so every replica drops its cache at once.

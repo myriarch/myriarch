@@ -36,6 +36,10 @@ ERROR: auth: no login path is configured for serve mode: enable auth.oidc (singl
 
 Agents do not use these paths. They authenticate with enrollment tokens or client certificates (section 6).
 
+**SAML and LDAP.** Myriarch speaks OpenID Connect only. To sign in with SAML or LDAP accounts, put an OIDC broker such as
+Dex or Keycloak in front of them: the broker connects to the SAML or LDAP source, and Myriarch trusts the broker as its
+OIDC provider (sections 5.1 and 5.2 show both).
+
 **Recommended setup.** Start with the bootstrap admin to reach the UI, configure OIDC, check that an administrator can
 sign in through it, then deactivate the bootstrap admin (section 2.5). Keep the credential in a vault for emergencies.
 
@@ -353,9 +357,12 @@ auth:
     roleMapping:
       admin: [myriarch-admins]
       operator: [myriarch-operators]
+      fleetOperator: [myriarch-fleet-operators]   # from v0.5.0
+      auditor: [myriarch-auditors]                # from v0.5.0
       viewer: [myriarch-viewers]
       users:
         admin: ["email:alice@example.com"]
+        fleetOperator: ["email:bob@example.com"]  # from v0.5.0
     defaultRole: ""                             # default: deny
 ```
 
@@ -368,23 +375,29 @@ auth:
 | `groupsClaim` | Claim with the groups or roles. A literal key is tried first (URL-like claim names), then a dotted path (`realm_access.roles`). The claim may be a string, a list of strings or an **object**; for an object the keys are used (Zitadel project roles). Default `groups`. |
 | `nameClaim` | Claim for the display name; falls back to `preferred_username` when empty. Default `name`. |
 | `emailClaim` | Claim for the e-mail address that is shown in the UI. Default `email`. `email:` entries of `roleMapping.users` need the default `email`: the verification flag `email_verified` attests only that claim, so with another `emailClaim` the configuration is refused (use `sub:` entries instead). |
-| `roleMapping.admin` / `operator` / `viewer` | Group or role values per role. |
-| `roleMapping.users.admin` / `operator` / `viewer` | Individual users: `sub:<subject>` matches the subject exactly; `email:<address>` matches the e-mail claim case-insensitively and **only when the ID token has `email_verified` true** (boolean `true` or the string `"true"`). |
-| `defaultRole` | Role for users without a match. Default empty: they get `access_denied` and an audit entry with reason `no_role`. |
+| `roleMapping.admin` / `operator` / `fleetOperator` / `auditor` / `viewer` | Group or role values per role. `fleetOperator` and `auditor` exist from v0.5.0. |
+| `roleMapping.users.admin` / `operator` / `fleetOperator` / `auditor` / `viewer` | Individual users: `sub:<subject>` matches the subject exactly; `email:<address>` matches the e-mail claim case-insensitively and **only when the ID token has `email_verified` true** (boolean `true` or the string `"true"`). |
+| `defaultRole` | Role for users without a match: `viewer`, `auditor`, `fleet_operator`, `operator` or `admin`. Default empty: they get `access_denied` and an audit entry with reason `no_role`. |
 | `displayName` | Text of the login button. |
 | `server.publicUrl` | Required. It defines the redirect URI. |
 
 Environment overrides follow the usual scheme, for example `MYRIARCH_AUTH_OIDC_ISSUERURL`,
 `MYRIARCH_AUTH_OIDC_NAMECLAIM` and `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_ADMIN` (comma list).
 
-**Role resolution.** The role is the highest of the group mapping and the users mapping; if none matches, `defaultRole`;
-if that is empty too, the user is denied. Group names are compared exactly (case-sensitive, no Unicode folding), and so
+**Role resolution.** The role is the highest of the group mapping and the users mapping, in the order `admin`, `operator`,
+`fleetOperator`, `auditor`, `viewer` (the roles form a chain, see [Roles](../security/model.md#roles)); if none matches,
+`defaultRole`; if that is empty too, the user is denied. Group names are compared exactly (case-sensitive, no Unicode folding), and so
 is `sub:` in the users mapping; an `email:` entry is compared ignoring the case of ASCII letters only, and only when the
 identity provider states that the address is verified. Create the groups of the mapping so that nobody who can name
 groups at the identity provider can create a look-alike. A role changed manually in the UI stays until an administrator changes it again.
 Changes in the identity provider apply at the next sign-in, at the latest after `auth.sessionMaxAge`. At least one group
 or user entry is required while OIDC is enabled and `defaultRole` is empty, otherwise nobody could sign in and
 `myriarchd` refuses to start.
+
+**Rolling update to v0.5.0.** The roles `auditor` and `fleet_operator` and the keys `roleMapping.auditor` and
+`roleMapping.fleetOperator` (also below `users`) exist from v0.5.0. A replica of an earlier version gives a role that it
+does not know no permissions, and it refuses a configuration that has the new keys, so a restarting replica would not
+start. Upgrade every replica first; then add the keys, and only then assign the new roles to users, tokens or groups.
 
 **`defaultRole` caution.** `defaultRole` gives every authenticated user of the identity provider application access.
 Set it only if the provider restricts who may use the application (assignment required, internal consent screen). With
@@ -563,11 +576,16 @@ provider puts into the ID token, decode a test ID token (it is a JWT; the payloa
   certificate: upload the public certificate under "Certificates & secrets" and configure `clientCertificateFile` and
   `clientKeyFile` instead of the secret.
 - **App roles:** define app roles in the registration with the values `myriarch.admin`, `myriarch.operator` and
-  `myriarch.viewer` (allowed member types: users/groups). In the enterprise application set "Assignment required" to
+  `myriarch.viewer` (allowed member types: users/groups). From v0.5.0 you can add `myriarch.fleet-operator` and
+  `myriarch.auditor` for the two roles between viewer and operator; add them after every replica runs v0.5.0. In the enterprise application set "Assignment required" to
   yes and assign users or groups to the roles.
 - **Why roles and not groups:** Entra omits the groups claim for users in more than 200 groups (group overage).
   App roles are not affected, so use `groupsClaim: roles`. `myriarchd` warns when an Entra issuer is combined with another
-  claim.
+  claim. A token that carries the overage marker (`_claim_names` and `_claim_sources`) but no `roles` claim gives the
+  `defaultRole`, or `access_denied` when it is empty: Myriarch does not follow the pointer to the Graph API. Tests cover
+  both cases.
+- **Another tenant:** an ID token that another tenant issued has another issuer path and is refused by the issuer check,
+  even if its signature and audience are right (the sign-in ends with `oidc_error`, audit reason `id_token_invalid`).
 - **No `email_verified`:** Entra ID tokens carry no `email_verified` claim, so `email:` entries never match. Use group
   or role mappings, or `sub:` entries (the subject is specific to the app registration).
 - **Configuration:**
@@ -584,6 +602,8 @@ provider puts into the ID token, decode a test ID token (it is a JWT; the payloa
       roleMapping:
         admin: [myriarch.admin]
         operator: [myriarch.operator]
+        fleetOperator: [myriarch.fleet-operator]   # from v0.5.0
+        auditor: [myriarch.auditor]                # from v0.5.0
         viewer: [myriarch.viewer]
   ```
 

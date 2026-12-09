@@ -60,8 +60,12 @@ Every setting of the [server configuration](configuration.md) except lists of ob
 | `MYRIARCH_AUTH_OIDC_ISSUERURL` | [`auth.oidc.issuerUrl`](configuration.md#auth) | string |
 | `MYRIARCH_AUTH_OIDC_NAMECLAIM` | [`auth.oidc.nameClaim`](configuration.md#auth) | string |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_ADMIN` | [`auth.oidc.roleMapping.admin`](configuration.md#auth) | list of strings |
+| `MYRIARCH_AUTH_OIDC_ROLEMAPPING_AUDITOR` | [`auth.oidc.roleMapping.auditor`](configuration.md#auth) | list of strings |
+| `MYRIARCH_AUTH_OIDC_ROLEMAPPING_FLEETOPERATOR` | [`auth.oidc.roleMapping.fleetOperator`](configuration.md#auth) | list of strings |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_OPERATOR` | [`auth.oidc.roleMapping.operator`](configuration.md#auth) | list of strings |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_ADMIN` | [`auth.oidc.roleMapping.users.admin`](configuration.md#auth) | list of strings |
+| `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_AUDITOR` | [`auth.oidc.roleMapping.users.auditor`](configuration.md#auth) | list of strings |
+| `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_FLEETOPERATOR` | [`auth.oidc.roleMapping.users.fleetOperator`](configuration.md#auth) | list of strings |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_OPERATOR` | [`auth.oidc.roleMapping.users.operator`](configuration.md#auth) | list of strings |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_USERS_VIEWER` | [`auth.oidc.roleMapping.users.viewer`](configuration.md#auth) | list of strings |
 | `MYRIARCH_AUTH_OIDC_ROLEMAPPING_VIEWER` | [`auth.oidc.roleMapping.viewer`](configuration.md#auth) | list of strings |

@@ -228,7 +228,7 @@ Consequences worth knowing:
 | `POST /api/v1/fleets/{name}/actions/select-version` | Stores a choice and asks the leader to plan the fleet. |
 | `POST /api/v1/fleets/{name}/actions/clear-version-selection` | Deletes the choice. The Git target applies again. Allowed even when `selection.enabled` is false. |
 
-Both actions need the permission `fleets:set_version`, which the roles `operator` and `admin` have. The REST contract is
+Both actions need the permission `fleets:set_version`, which the roles `fleet_operator`, `operator` and `admin` have. The REST contract is
 [`api/openapi.yaml`](../../api/openapi.yaml).
 
 **Errors of `select-version`.**

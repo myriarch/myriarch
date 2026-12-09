@@ -242,7 +242,7 @@ Other operations carry the result:
   release is selectable and why not).
 - `getRollout`, `listRollouts` and the target listing return `Rollout.origin` (required), `Rollout.createdBy` (display
   name), `Rollout.requestReason`, `RolloutSummary.origin` and `RolloutTarget.progress` (`TargetProgress`).
-- `getMe` lists the permission `fleets:set_version` for the roles operator and admin.
+- `getMe` lists the permission `fleets:set_version` for the roles fleet_operator, operator and admin.
 
 ### Preconditions and error codes
 
@@ -272,7 +272,7 @@ reason is a 422 with the issue code `reason_required`.
 
 ### Permission
 
-The permission is `fleets:set_version`, granted to the roles operator and admin. It is separate from the other rollout
+The permission is `fleets:set_version`, granted to the roles fleet_operator, operator and admin. It is separate from the other rollout
 permissions so that it can be assigned independently later.
 
 ### Audit events

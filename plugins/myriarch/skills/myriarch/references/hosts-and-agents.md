@@ -3,7 +3,7 @@
 Use when: "add a host", "create an enrollment token", "which fleet will this host join", "the host is unassigned", "move
 hosts to another fleet", "a cloned VM", "the instance uid is bound to another credential", "restart or resync a collector",
 "revoke an enrollment token", "a token leaked", "remove a host". Role: `admin` for enrollment tokens and re-enrolling;
-`viewer` to render install commands and check the fleet; `operator` to restart, resync and forget agents.
+`viewer` to render install commands and check the fleet; `fleet_operator` to restart and resync agents, `operator` to forget them (Available from v0.5.0).
 
 ## Check first
 
@@ -50,7 +50,7 @@ configuration at once, without waves.
    waves. Count the hosts before the merge request: `GET /api/v1/agents/facets?attr=site.type=office` (`total`; `fleets`
    shows where they are now). `POST /api/v1/fleets/match` checks one host against the applied revision, not against the
    merge request.
-5. **Fix** (`operator`). *Restart* (*Restart collector?*: no telemetry is sent while it restarts) or
+5. **Fix** (`fleet_operator`). *Restart* (*Restart collector?*: no telemetry is sent while it restarts) or
    `POST /api/v1/agents/<id>/actions/restart`; 412 for an offline agent, an OpAMP Bridge or a collector that does not accept restarts.
    *Resync* (*Trigger resync?*: the failed hash is cleared, the desired configuration is sent again and the full state is
    requested) or `POST /api/v1/agents/<id>/actions/resync`. Cloned machines: empty the identity before imaging. "The

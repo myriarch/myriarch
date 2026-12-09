@@ -8,13 +8,13 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 
 | Operation | Request | Permission |
 |---|---|---|
-| [Audit log (newest first)](#audit-log-newest-first) | `GET /audit` | `audit:read` (operator) |
+| [Audit log (newest first)](#audit-log-newest-first) | `GET /audit` | `audit:read` (auditor) |
 
 ## Audit log (newest first)
 
 `GET /api/v1/audit`
 
-Operation `listAuditEvents`. Permission `audit:read` (lowest role: operator).
+Operation `listAuditEvents`. Permission `audit:read` (lowest role: auditor).
 
 ### Parameters
 

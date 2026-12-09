@@ -1318,6 +1318,8 @@ Type: `string`. Values:
 Type: `string`. Values:
 
 - `viewer`
+- `auditor`
+- `fleet_operator`
 - `operator`
 - `admin`
 

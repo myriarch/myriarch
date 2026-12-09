@@ -33,8 +33,11 @@ REST API used by the myriarch web UI, myrctl and automation.
 - Request bodies must be `application/json` (other content types: 415). Sessions have an idle
   timeout and an absolute maximum age. Repeated failed logins or invalid bearer tokens are rate
   limited per client address (429 with `Retry-After`).
-- Roles: `viewer` (read), `operator` (viewer + operational actions), `admin` (operator + users,
-  API tokens, enrollment tokens). Each operation lists its permission in `x-permission`.
+- Roles form a chain, and each role includes the one before it: `viewer` (read), `auditor` (viewer +
+  the audit log), `fleet_operator` (auditor + versions, rollouts, agent restarts and release
+  acknowledgement), `operator` (fleet_operator + GitOps sync, artifacts, test notifications,
+  forgetting agents), `admin` (operator + users, API tokens, enrollment tokens). Each operation
+  lists its permission in `x-permission`.
 
 ### Security schemes
 
@@ -51,15 +54,15 @@ Every operation names the permission that it needs. The table shows the lowest r
 |---|---|---|
 | `read` | viewer | 38 |
 | `saved_filters:write` | viewer | 2 |
+| `audit:read` | auditor | 1 |
+| `agents:operate` | fleet_operator | 2 |
+| `fleets:set_version` | fleet_operator | 2 |
+| `releases:acknowledge` | fleet_operator | 2 |
+| `rollouts:operate` | fleet_operator | 6 |
 | `agents:delete` | operator | 1 |
-| `agents:operate` | operator | 2 |
 | `artifacts:manage` | operator | 2 |
-| `audit:read` | operator | 1 |
-| `fleets:set_version` | operator | 2 |
 | `gitops:sync` | operator | 1 |
 | `notifications:test` | operator | 1 |
-| `releases:acknowledge` | operator | 2 |
-| `rollouts:operate` | operator | 6 |
 | `enrollment:manage` | admin | 4 |
 | `tokens:manage` | admin | 3 |
 | `users:manage` | admin | 2 |
