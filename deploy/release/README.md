@@ -254,6 +254,10 @@ release candidate, `## [X.Y.Z] - YYYY-MM-DD` for a final release.
 * The leading `#` lines (license header and a comment) are dropped. Blocks `<!-- if NAME -->` ... `<!-- end NAME -->` with the names
   `rc`, `final`, `unsigned`, `unsigned-exception` and `signed` show text only when they apply; they do not nest and every block
   must be closed.
+* The relative links of the changelog section (paths from the repository root) become links to the files of the tag,
+  `https://github.com/<repository>/blob/<tag>/<path>` (`tree` for a directory, `raw` for an image, the anchor is kept), because the
+  release page does not resolve relative links. Links with a scheme, `#anchors` and text in code blocks and code spans stay; a link
+  to a path that the commit does not have stops the rendering with `changelog_link`.
 * Placeholders have the form `{{NAME}}`; an unknown placeholder or a leftover `{{` fails the rendering. The complete set:
   `TAG`, `VERSION`, `BASE_VERSION`, `COMMIT`, `REPOSITORY`, `IDENTITY` (the exact certificate identity of the tag),
   `IDENTITY_REGEXP` (the pattern of ADR-0029), `IDENTITY_BOUND_REGEXP` (the pattern bound to the version, as the installers use it),

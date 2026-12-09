@@ -1017,6 +1017,66 @@ v0.1.0-rc.1
 ## not a heading
 - fenced line
 \`\`\`" "$(cat "${NT}/t_min.md")"
+# the relative links of the changelog text become links to the files of the tag (paths from the repository root; the targets come from
+# the tree of HEAD of this checkout)
+LNK="https://github.com/myriarch/myriarch"
+cat > "${NT}/links-changelog.md" <<'CHG'
+# Changelog
+
+## Unreleased
+
+### Changed
+
+- A file with an anchor ([releasing](docs/releasing.md#artifact-hub)) and a directory ([operations](docs/operations)).
+- A file with a query ([x](docs/releasing.md?plain=1)) and a link in angle brackets ([y](<docs/releasing.md>)).
+- A link in a code span `[no](docs/releasing.md)` stays, and so does an absolute one ([site](https://example.com/docs/x.md)) and an anchor ([here](#changed)).
+- A reference link [ref] stays a reference.
+
+[ref]: docs/releasing.md
+
+```markdown
+[in a fence](docs/releasing.md)
+```
+CHG
+CL="${NT}/links-changelog.md"
+expect_ok "notes links: a changelog with relative links" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/links.md"
+n="$(cat "${NT}/links.md")"
+contains "notes links: a file with an anchor" "[releasing](${LNK}/blob/v0.1.0-rc.1/docs/releasing.md#artifact-hub)" "${n}"
+contains "notes links: a directory" "[operations](${LNK}/tree/v0.1.0-rc.1/docs/operations)" "${n}"
+contains "notes links: a query is kept" "[x](${LNK}/blob/v0.1.0-rc.1/docs/releasing.md?plain=1)" "${n}"
+contains "notes links: angle brackets are kept" "[y](<${LNK}/blob/v0.1.0-rc.1/docs/releasing.md>)" "${n}"
+contains "notes links: a reference definition" "[ref]: ${LNK}/blob/v0.1.0-rc.1/docs/releasing.md" "${n}"
+contains "notes links: a link in a code span stays" '`[no](docs/releasing.md)`' "${n}"
+contains "notes links: a link in a fenced block stays" '[in a fence](docs/releasing.md)' "${n}"
+contains "notes links: a link with a scheme stays" "[site](https://example.com/docs/x.md)" "${n}"
+contains "notes links: an anchor of the notes stays" "[here](#changed)" "${n}"
+printf '# Changelog\n\n## [0.1.0] - 2026-10-20\n\n- A [link](docs/releasing.md#x).\n' > "${NT}/links-final-changelog.md"
+CL="${NT}/links-final-changelog.md"
+expect_ok "notes links: a dated section" notes_run v0.1.0 off v0.1.0 "${NT}/signer-off.json" "${NT}/links-dated.md"
+contains "notes links: a dated section points to its tag" "[link](${LNK}/blob/v0.1.0/docs/releasing.md#x)" "$(cat "${NT}/links-dated.md")"
+printf '# Changelog\n\n## Unreleased\n\n- A [gone](docs/does-not-exist.md) link.\n' > "${NT}/links-gone.md"
+CL="${NT}/links-gone.md"
+expect_fail "notes links: a link to a missing path" "changelog_link.*docs/does-not-exist\\.md" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/x-gone.md"
+printf '# Changelog\n\n## Unreleased\n\n- A [out](../../etc/passwd) link.\n' > "${NT}/links-out.md"
+CL="${NT}/links-out.md"
+expect_fail "notes links: a link that leaves the repository" "changelog_link.*leaves the repository" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/x-out.md"
+printf '# Changelog\n\n## Unreleased\n\n- A [root](/docs/releasing.md) link.\n' > "${NT}/links-root.md"
+CL="${NT}/links-root.md"
+expect_fail "notes links: a site-absolute link" "changelog_link.*site-absolute" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/x-root.md"
+python3 -I - "${NT}" <<'PY'
+import sys
+d = sys.argv[1]
+fill = "### Added\n\n" + "".join("- entry number %05d with some words to fill the line up, see [x](docs/releasing.md)\n" % i for i in range(1700)) + "\n"
+upg = "### Upgrade notes\n\n- upgrade note with a [link](docs/operations/install-helm.md#top)\n\n"
+with open(d + "/links-long.md", "w") as f:
+    f.write("# Changelog\n\n## Unreleased\n\n" + upg + fill + "## [0.0.1] - 2026-01-01\n\n- x\n")
+PY
+CL="${NT}/links-long.md"
+expect_ok "notes links: a long section" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/links-long-out.md"
+n="$(cat "${NT}/links-long-out.md")"
+contains "notes links: the kept Upgrade notes have absolute links" "[link](${LNK}/blob/v0.1.0-rc.1/docs/operations/install-helm.md#top)" "${n}"
+lacks "notes links: no relative link is left in the kept part" "](docs/" "${n}"
+CL="${cl_save}"
 # a very long changelog section is replaced by a link; a very long template is refused
 python3 -I - "${NT}" <<'PY'
 import sys

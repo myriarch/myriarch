@@ -26,7 +26,11 @@
 #      headings; HTML comments are removed. An empty section is [changelog_missing]. A section of more than 60,000 characters is
 #      replaced by its subsections "Upgrade notes" and "Security", unchanged, plus one sentence that links CHANGELOG.md at the tag
 #      for the rest. If neither subsection exists, or both with the sentence are longer than 60,000 characters as well, one line
-#      that links CHANGELOG.md at the tag is used instead.
+#      that links CHANGELOG.md at the tag is used instead. Then the relative links of the text (paths from the repository root, as
+#      in CHANGELOG.md) become links to the files of the tag, https://github.com/<repository>/blob/<tag>/<path> (tree for a
+#      directory, raw for an image; the anchor is kept), because the release page does not resolve relative links. Links with a
+#      scheme, #anchors and text in fenced code blocks and code spans stay. A link to a path that the commit HEAD does not have, one
+#      that leaves the repository or starts with / is [changelog_link].
 #   5. The text is at most 100,000 characters [notes_too_long], contains no SPDX line, and ends with exactly one newline.
 #
 # Exit status: 0 ok, 1 refused, 2 usage error.
@@ -93,8 +97,9 @@ python3 -I - "${template}" "${changelog}" "${signer}" "${out}" "${tag}" "${kind}
   "SERVER_IMAGE=${RELEASE_IMAGE_SERVER}" "UPDATER_IMAGE=${RELEASE_IMAGE_UPDATER}" "SERVER_DIGEST=${server_digest}" "UPDATER_DIGEST=${updater_digest}" \
   "IMAGE_TAGS=${tags_md}" "PROVENANCE_ASSET=myriarch_${version}_provenance.intoto.jsonl" \
   "UPDATER_ASSET_LINUX_AMD64=myriarch-updater_${version}_linux_amd64" \
-  "CHANGELOG_URL=https://github.com/${RELEASE_REPOSITORY}/blob/${tag}/CHANGELOG.md" <<'PY'
-import datetime, json, re, sys
+  "CHANGELOG_URL=https://github.com/${RELEASE_REPOSITORY}/blob/${tag}/CHANGELOG.md" "REPO_ROOT=${ROOT}" <<'PY'
+import datetime, json, posixpath, re, subprocess, sys
+from urllib.parse import quote, unquote, urlsplit
 
 (template_path, changelog_path, signer_path, out_path, tag, kind, mode, exception) = sys.argv[1:9]
 values = {}
@@ -260,6 +265,93 @@ def subsections(lines):
     return out
 
 
+
+# ---- absolute links in the changelog text -----------------------------------------------------------------------------------------
+def absolute_links(section):
+    """The relative link targets of the final changelog text (the paths are relative to the repository root, where CHANGELOG.md sits)
+    become https://github.com/<REPOSITORY>/{blob,tree}/<tag>/<path>, with the anchor and the query kept, because the release page
+    does not resolve relative links. Links with a scheme, #anchors and text in fenced code blocks and code spans stay. The targets
+    are read from `git ls-tree` of HEAD; a link to a path that HEAD does not have, one that leaves the repository or starts with /
+    stops the job [changelog_link]."""
+    if "\0" in section:
+        fail("changelog_link", "the changelog section contains a NUL character")
+    out = list(section)
+
+    def blank(a, b):
+        for i in range(a, b):
+            if out[i] != "\n":
+                out[i] = "\0"
+
+    pos, fence, start = 0, None, 0
+    for line in section.splitlines(True):
+        body = line.rstrip("\r\n")
+        if fence is None:
+            m = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", body)
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                fence, start = m.group(1), pos
+        else:
+            m = re.match(r"^ {0,3}(" + re.escape(fence[0]) + "{" + str(len(fence)) + r",})[ \t]*$", body)
+            if m:
+                blank(start, pos + len(body))
+                fence = None
+        pos += len(line)
+    if fence is not None:
+        blank(start, len(section))
+    # a code span may continue over a line ending inside a paragraph, but not over a blank or masked line or into a list item,
+    # heading or table row
+    stop = r"\n[ \t>]*(?:\n|\0|[-*+][ \t]|\d{1,9}[.)][ \t]|#{1,6}[ \t]|\|)"
+    for m in re.finditer(r"(?<!`)(`+)(?!`)(?:(?!" + stop + r").)+?(?<!`)\1(?!`)", "".join(out), re.S):
+        blank(m.start(), m.end())
+    masked = "".join(out)
+    scheme = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+    inline = re.compile(
+        r"(?P<img>!?)\[(?:[^\[\]]|\[[^\[\]]*\])*\]\([ \t\r\n]*(?P<target><[^<>\r\n]*>|[^\s()<>]+)"
+        r"""(?:[ \t\r\n]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t\r\n]*\)"""
+    )
+    refdef = re.compile(r"(?m)^ {0,3}\[[^\]\r\n]+\]:[ \t]*(?:\r?\n[ \t]*)?(?P<target><[^<>\r\n]*>|\S+)")
+    types = None
+    edits = []
+    for rx in (inline, refdef):
+        for m in rx.finditer(masked):
+            t, a, b = m.group("target"), m.start("target"), m.end("target")
+            angle = t.startswith("<") and t.endswith(">")
+            if angle:
+                t = t[1:-1]
+            if scheme.match(t) or t.startswith("#"):
+                continue
+            where = "line %d of the changelog section: " % (section.count("\n", 0, a) + 1)
+            if t == "" or t.startswith("/"):
+                fail("changelog_link", where + "the link '%s' is empty, site-absolute or protocol-relative; write it relative to the repository root" % t)
+            sp = urlsplit(t)
+            rel = posixpath.normpath(unquote(sp.path))
+            if rel == ".." or rel.startswith("../"):
+                fail("changelog_link", where + "the link %s leaves the repository" % t)
+            if types is None:
+                try:
+                    raw = subprocess.run(["git", "-C", values["REPO_ROOT"], "ls-tree", "-r", "-t", "-z", "--full-tree", "HEAD"],
+                                         check=True, capture_output=True).stdout
+                except (OSError, subprocess.CalledProcessError) as e:
+                    fail("changelog_link", "git ls-tree HEAD failed: %s" % type(e).__name__)
+                types = {".": "tree"}
+                for rec in raw.split(b"\0"):
+                    meta, _, p = rec.partition(b"\t")
+                    if p:
+                        types[p.decode("utf-8")] = meta.split()[1].decode("ascii")
+            kind = types.get(rel)
+            if kind not in ("blob", "tree"):
+                fail("changelog_link", where + "the link %s names %s, which is not a file or directory of the commit HEAD" % (t, rel))
+            url = "https://github.com/%s/%s/%s%s" % (values["REPOSITORY"], "raw" if m.groupdict().get("img") else kind, tag,
+                                                      "" if rel == "." else "/" + quote(rel, safe="/"))
+            if sp.query:
+                url += "?" + sp.query
+            if sp.fragment:
+                url += "#" + sp.fragment
+            edits.append((a, b, "<" + url + ">" if angle else url))
+    for a, b, url in sorted(edits, reverse=True):
+        section = section[:a] + url + section[b:]
+    return section
+
+
 version = tag[1:]
 if kind == "rc":
     pick = [b for h, b in sections(changelog_path) if re.match(r"^## \[?Unreleased\]?\s*$", h)]
@@ -299,6 +391,7 @@ if len(section) > SECTION_LIMIT:
     else:
         section = "The changes of this release are listed in [CHANGELOG.md](%s)." % values["CHANGELOG_URL"]
         print("[%s] the changelog section has %d characters; the notes link to CHANGELOG.md instead" % (SCRIPT, full), file=sys.stderr)
+section = absolute_links(section)
 text = text.replace(SENTINEL, section)
 
 text = text.rstrip("\n") + "\n"

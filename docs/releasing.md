@@ -258,7 +258,7 @@ release.
      `docs/operations/upgrade-to-v0-2-0.md`): the migrations, the new and changed settings, the chart values and the installers. The
      notes of the release are rendered from this section, so what is not in it is not in the release. If the section has more than
      60,000 characters, the notes keep only its "Upgrade notes" and "Security" subsections and link to `CHANGELOG.md` for the rest
-     (to `CHANGELOG.md` alone if those two are missing or too long as well), so these two stay complete and short enough.
+     (to `CHANGELOG.md` alone if those two are missing or too long as well), so these two stay complete and short enough. The notes turn the relative links of the section (paths from the repository root) into links to the files of the tag, so write them as in `CHANGELOG.md`; a link to a path that does not exist stops the notes.
    - **Charts.** `Chart.yaml` of both charts (`deploy/helm/myriarch`, `deploy/helm/myriarch-collector`) has the version of `VERSION`,
      and `make check-local` renders both with their schemas. The release packages the charts; it does not take them from the
      repository as they are.
