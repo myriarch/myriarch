@@ -70,9 +70,14 @@ The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-relea
 
 ### v0.5.0, "Run it in your organization"
 
-- A role for fleet operators.
-- Denied accesses in the audit log, and an export of audit data to a SIEM.
-- Published compatibility and deprecation rules on the support page: what alpha, beta and 1.x promise for the REST API, the configuration, the server chart values and the GitOps format. A security overview.
+- **Roles for fleet operators and auditors.**
+- **Denied requests in the audit log**, audit filters and an export of audit data to a SIEM.
+- **Compatibility and deprecation rules** on the support page (what alpha, beta and 1.x promise for the REST API, the configuration, the server chart values and the GitOps format), the changelog sections Deprecated and Removed, and a **security overview**.
+- **Collector 0.166.0** as the tested and default version.
+- **Version updates that survive** a cold server replica and short outages.
+- **More kinds of hosts:** hosts that already run a supervisor and a collector, hosts behind proxies and with private CAs, and hardened RHEL-family hosts.
+- **Kubernetes:** the production guide and the defaults of the chart.
+- **The release tracker and the install plan**, and the rollout runbook.
 
 ### v0.6.0, "Preparing beta"
 
@@ -119,4 +124,5 @@ Within 1.x, an upgrade needs no change to the GitOps repository, the server conf
 - A Terraform provider.
 - A project-owned collector distribution, or a proprietary in-process client that replaces the OpAMP Supervisor. The project builds on the upstream supervisor and the upstream collector.
 - Updating the supervisor and `myriarch-updater` themselves in containers over OpAMP. Their image tag stays authoritative; the collector binary in the pod is updated by the updater in container mode ([ADR-0014](docs/adr/0014-binary-updates-in-the-pod-via-container-mode.md)).
+- Sign-in with SAML, LDAP or a forward-auth proxy. Myriarch signs users in with OpenID Connect, and an OIDC broker connects such directories; the [authentication page](docs/operations/authentication.md#5-provider-recipes) has recipes, for example Dex with its LDAP connector.
 - Editing declarative objects directly in the UI. They stay in Git ([ADR-0003](docs/adr/0003-gitops-as-source-of-truth.md)).
