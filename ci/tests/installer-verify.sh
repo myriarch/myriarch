@@ -20,6 +20,7 @@ set -uo pipefail
 INSTALLER="${ROOT}/deploy/scripts/install-linux.sh"
 TEMPLATES="${ROOT}/deploy"
 need_cmd tar gzip awk
+umask 022   # the cases create directories below a staging root, and the installer refuses group-writable ones
 
 W="${TEST_TMP}"
 REL="${W}/release"            # our myriarch release (updater, checksums.txt, .sig)
@@ -81,7 +82,7 @@ done
 # what the installer needs besides a download tool; a case adds what it needs on top and leaves out what it tests the absence
 # of. Keep the list complete: with a tool missing, a case fails for another reason than the one under test (GNU tar -z runs
 # the external gzip, and without it a valid archive looks like one without its binary).
-INSTALLER_TOOLS=(bash sh tar gzip install cmp awk sed tr cut grep mktemp date id uname sha256sum shasum mv cp ln rm mkdir dirname basename cat head readlink chmod sort wc sleep seq env)
+INSTALLER_TOOLS=(bash sh tar gzip install cmp awk sed tr cut grep mktemp date id uname sha256sum shasum mv cp ln rm mkdir dirname basename cat head readlink chmod sort wc sleep seq env ls rmdir)
 path_dir() { # dir [tool...]: INSTALLER_TOOLS and the given tools (those the host has), without the ones named in $WITHOUT
   local dir="$1" c p; shift
   mkdir -p "${dir}"
@@ -521,6 +522,91 @@ else
   echo "(cosign not in PATH: the real-cosign cases are skipped; ci/install-tools.sh cosign)"
   [ "${CI:-}" != true ] || fail "the real-cosign cases are required in CI: cosign is not in PATH (ci/install-tools.sh cosign)"
 fi
+
+# ---- Working directory below the install prefix ----------------------------------------------------------
+echo "install-linux.sh: working directory below the install prefix, and programs that the system refuses to start"
+no_workdirs() { local d; for d in "$1"/install.*; do [ ! -e "${d}" ] || return 1; done; }
+cat > "${W}/wd-updater" <<'WDEOF'
+#!/bin/sh
+d="$(cd "$(dirname "$0")" && pwd -P)"
+printf '%s %s\n' "${d}" "$(LC_ALL=C ls -ldn "${d}" | cut -c1-10)" >> "${WD_LOG}"
+echo wd-updater
+WDEOF
+chmod 0755 "${W}/wd-updater"
+export WD_LOG="${W}/wd.log"
+WD_ROOT="$(fresh)"
+t_workdir() { local phys n; : > "${WD_LOG}"
+  PATH="${NOCOSIGN}" TMPDIR="${W}/no-such-dir" run_install_require "${WD_ROOT}" --updater-url "file://${W}/wd-updater" --updater-version "${UPDATER_VERSION}" \
+    --updater-sha256 "$(sha256_of "${W}/wd-updater")" || return 1
+  phys="$(cd -P "${WD_ROOT}" && pwd -P)"
+  n="$(grep -c . "${WD_LOG}")"; [ "${n}" = 2 ] || { echo "the verifier ran ${n} times"; return 1; }
+  [ "$(grep -Ec "^${phys}/opt/myriarch/install\.[A-Za-z0-9]* drwx------\$" "${WD_LOG}")" = 2 ] || { cat "${WD_LOG}"; return 1; }
+  no_workdirs "${WD_ROOT}/opt/myriarch" || return 1
+  [ ! -e "${W}/no-such-dir" ]; }
+expect_ok "the verifier copy runs in a private directory below /opt/myriarch (0700), TMPDIR is not read, nothing is left" t_workdir
+
+unsafe_root() { local r; r="$(fresh)"; mkdir -p "${r}/opt"; chmod "$1" "${r}/opt"; printf '%s' "${r}"; }
+UNSAFE_ROOT="$(unsafe_root 0777)"
+t_unsafe_world() { run_install "${UNSAFE_ROOT}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "an install prefix that others can write is refused with directory_unsafe" '\[directory_unsafe\]' t_unsafe_world
+if [ -z "$(ls -A "${UNSAFE_ROOT}/opt")" ]; then ok "  ... before anything was created in it"; else fail "something was created below an unsafe /opt"; fi
+t_unsafe_group() { local r; r="$(fresh)"; mkdir -p "${r}/opt/myriarch"; chmod 0775 "${r}/opt/myriarch"; run_install "${r}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "/opt/myriarch that its group can write is refused with directory_unsafe" '\[directory_unsafe\]' t_unsafe_group
+t_unsafe_sticky() { run_install "$(unsafe_root 1777)" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "a sticky world-writable /opt (1777) is refused with directory_unsafe" '\[directory_unsafe\]' t_unsafe_sticky
+t_unsafe_link() { local r t; r="$(fresh)"; t="$(fresh)"; chmod 0777 "${t}"; ln -s "${t}" "${r}/opt"; run_install "${r}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "a link to a directory that others can write is refused with directory_unsafe" '\[directory_unsafe\]' t_unsafe_link
+t_dangling() { local r; r="$(fresh)"; ln -s "${W}/nowhere" "${r}/opt"; run_install "${r}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "a dangling link at /opt is refused with directory_unsafe" '\[directory_unsafe\]' t_dangling
+t_not_a_dir() { local r; r="$(fresh)"; mkdir -p "${r}/opt"; : > "${r}/opt/myriarch"; run_install "${r}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "a file at /opt/myriarch is refused with directory_unsafe" '\[directory_unsafe\]' t_not_a_dir
+
+t_link_inside() { local r; r="$(fresh)"; mkdir -p "${r}/var/opt"; ln -s var/opt "${r}/opt"
+  run_install "${r}" --updater-sha256 "${UPDATER_SHA}" || return 1
+  [ -f "${r}/var/opt/myriarch/collector/current/otelcol-contrib" ] || return 1
+  no_workdirs "${r}/var/opt/myriarch"; }
+expect_ok "an image-based layout (/opt is a link to var/opt) works" t_link_inside
+
+# /opt/myriarch is a link: it is only as safe as the directory that holds it (here /opt, which others can write)
+t_unsafe_link_holder() { local r; r="$(fresh)"; mkdir -p "${r}/opt" "${r}/srv/myriarch"; chmod 0777 "${r}/opt"
+  ln -s ../srv/myriarch "${r}/opt/myriarch"
+  run_install "${r}" --updater-sha256 "${UPDATER_SHA}" || { no_workdirs "${r}/srv/myriarch"; return 1; }; }
+expect_fail "a link at /opt/myriarch inside an /opt that others can write is refused with directory_unsafe" '\[directory_unsafe\].*/opt can be written' t_unsafe_link_holder
+
+# the next run names the working directory of a run that did not end and leaves it alone
+t_stale_workdir() { local r out; r="$(fresh)"; mkdir -p "${r}/opt/myriarch/install.stale1"
+  out="$(run_install "${r}" --updater-sha256 "${UPDATER_SHA}" 2>&1)" || { echo "${out}"; return 1; }
+  case "${out}" in *"earlier runs that did not end: install.stale1"*) ;; *) echo "the stale directory is not named: ${out}"; return 1 ;; esac
+  [ -d "${r}/opt/myriarch/install.stale1" ] || { echo "the stale directory was removed"; return 1; }; }
+expect_ok "a working directory of an earlier run is named and left in place" t_stale_workdir
+
+CLEAN_ROOT="$(fresh)"
+t_cleanup() { run_install "${CLEAN_ROOT}" --updater-url "file://${W}/missing/${UPDATER_NAME}" --updater-sha256 "${UPDATER_SHA}"; }
+expect_fail "a run that stops early fails with its own code" '\[download_failed\]' t_cleanup
+if [ -z "$(ls -A "${CLEAN_ROOT}")" ]; then ok "  ... removes the working directory and the directories that it made"; else fail "a failed run left files: $(ls -A "${CLEAN_ROOT}")"; fi
+
+# a program that the system refuses to start (status 126): a file whose interpreter does not exist
+printf 'not executable\n' > "${W}/no-interpreter"; chmod 0644 "${W}/no-interpreter"
+mkdir -p "${W}/refused"
+printf '#!%s\necho never\n' "${W}/no-interpreter" > "${W}/refused/myriarch-updater"; chmod 0755 "${W}/refused/myriarch-updater"
+REFUSED_ROOT="$(fresh)"
+t_verifier_refused() { run_release "${REFUSED_ROOT}" --verifier "${W}/refused/myriarch-updater"; }
+expect_fail "a verifier that the system refuses to start ends with file_unreadable and exit status 126" '\[file_unreadable\].*126' t_verifier_refused
+if no_install "${REFUSED_ROOT}"; then ok "  ... and nothing was installed"; else fail "something was installed after a refused verifier"; fi
+
+REFUSED_MIRROR="${W}/mirror-refused"
+mkdir -p "${REFUSED_MIRROR}/v0.161.0" "${REFUSED_MIRROR}/cmd/opampsupervisor/v0.161.0" "${W}/stage-refused"
+printf '#!%s\n' "${W}/no-interpreter" > "${W}/stage-refused/otelcol-contrib"; chmod 0755 "${W}/stage-refused/otelcol-contrib"
+tar -czf "${REFUSED_MIRROR}/v0.161.0/otelcol-contrib_0.161.0_linux_amd64.tar.gz" -C "${W}/stage-refused" otelcol-contrib
+sha256_of "${REFUSED_MIRROR}/v0.161.0/otelcol-contrib_0.161.0_linux_amd64.tar.gz" | tr -d '\n' > "${REFUSED_MIRROR}/v0.161.0/otelcol-contrib_0.161.0_linux_amd64.tar.gz.sha256"
+cp "${MIRROR}/cmd/opampsupervisor/v0.161.0/"* "${REFUSED_MIRROR}/cmd/opampsupervisor/v0.161.0/"
+t_collector_refused() { bash "${INSTALLER}" --root "$(fresh)" "${plain_args[@]}" --release-base-url "file://${REFUSED_MIRROR}" --verify-signatures skip; }
+expect_fail "a collector that the system refuses to start ends with collector_start_failed and exit status 126" '\[collector_start_failed\].*126' t_collector_refused
+
+mkdir -p "${W}/talking"
+printf '#!/bin/sh\necho "verify: no matching signatures (talking-verifier-cause)" >&2\nexit 1\n' > "${W}/talking/myriarch-updater"; chmod 0755 "${W}/talking/myriarch-updater"
+t_verifier_cause() { run_release "$(fresh)" --verifier "${W}/talking/myriarch-updater"; }
+expect_fail "the message of a failing verifier carries its output" '\[sigstore_verification_failed\].*talking-verifier-cause' t_verifier_cause
 
 # ---- Windows (PowerShell) ---------------------------------------------------------------------------
 if have pwsh && [ -f "${CI_DIR}/tests/installer-verify.ps1" ]; then

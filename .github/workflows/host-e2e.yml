@@ -10,7 +10,7 @@
 #
 # Three scenarios. "manual" runs the installer as docs/tasks/connect-a-host.md describes it. "one-command" is the installation from the
 # server (ADR-0046): it creates an enrollment token at run time, renders the command through the API and runs that command unchanged
-# as root, then checks the healthy agent in the expected fleet at the target version of the fleet, a configuration rollout, a version
+# as root, with /tmp mounted noexec as on hardened hosts, then checks the healthy agent in the expected fleet at the target version of the fleet, a configuration rollout, a version
 # update through the updater with a rollback, and the uninstallation. A commit has no signed release, so the scenario builds the
 # installer bundle from the commit and the development server serves it from a directory. A manual run (workflow_dispatch) can name a
 # release in release_tag (for example v0.2.0-rc.1): the scenario then installs from the published installer bundle of that release,

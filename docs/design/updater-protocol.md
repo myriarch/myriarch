@@ -161,11 +161,13 @@ failure after the stop is rolled back.
 
 1. Policy check ([anti-downgrade](#anti-downgrade-policy)) and a check that the supervisor service exists, before any
    download.
-2. Download into the spool directory. Size is limited (default 1 GiB), a stalled read fails after the idle timeout
+2. Download into the spool directory (`downloads/` below the state directory). Size is limited (default 1 GiB), a stalled read fails after the idle timeout
    (default 60 seconds), and there is no overall timeout because archives are large.
 3. Compare the SHA-256 of the spool file with the offered `content_hash`. A missing or wrong hash fails the attempt.
 4. Verify the signature ([below](#signature-verification)).
-5. Unpack only the collector binary from the archive root into a staging directory, preventing path traversal and
+5. Unpack only the collector binary from the archive root into a staging directory in `versions/` (`versions/<version>.tmp-<random>`,
+   on the file system of the installed versions; the updater runs no binary from the temporary directory of the system, so a `/tmp`
+   mounted `noexec` does not affect it), preventing path traversal and
    bounding the size, and make it executable.
 6. Preflight: the new binary must run and its `--version` output must name the expected version. When
    `preflightValidate` is on and the supervisor has written an effective configuration, the binary also runs

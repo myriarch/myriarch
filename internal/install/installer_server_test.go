@@ -392,6 +392,22 @@ func TestServerModeInstallsFromThePlan(t *testing.T) {
 	assert.Equal(t, 2, strings.Count(calls, "--version v0.162.0"))
 	assert.Equal(t, 2, strings.Count(calls, "--tuf-cache "), "the TUF cache of the check is in the working directory of the installer")
 	assert.NotContains(t, calls, "--trusted-root", "the trust root is the verifier's own unless the operator names a file")
+	phys, err := filepath.EvalSymlinks(r.root)
+	require.NoError(t, err)
+	for _, l := range strings.Split(calls, "\n") {
+		if _, v, ok := strings.Cut(l, "--tuf-cache "); ok {
+			v, _, _ = strings.Cut(v, " ")
+			assert.True(t, strings.HasPrefix(v, phys+"/opt/myriarch/install."), "the TUF cache is below the install prefix: %s", v)
+			assert.True(t, strings.HasSuffix(v, "/tuf-cache"), v)
+		}
+	}
+	assert.Contains(t, res.Out, "working directory: "+phys+"/opt/myriarch/install.")
+	left, err := filepath.Glob(filepath.Join(r.root, "opt/myriarch/install.*"))
+	require.NoError(t, err)
+	assert.Empty(t, left, "the working directory is removed at the end")
+	left, err = filepath.Glob(filepath.Join(r.tmp, "myriarch-install.*"))
+	require.NoError(t, err)
+	assert.Empty(t, left, "nothing is made in TMPDIR")
 
 	// a second run changes nothing and asks for a plan again
 	res = r.runWith("--fleet", "linux-hosts", "--site-name", `Edge "north"`, "--environment", "prod")
@@ -418,6 +434,33 @@ func TestServerModeAcceptsATrustedRootFile(t *testing.T) {
 	cfg, err := os.ReadFile(filepath.Join(r.root, "etc/myriarch/updater.yaml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(cfg), `trustedRootFile: "/etc/myriarch/trusted_root.json"`)
+}
+
+// The updater of the bundle is copied and made executable in the working directory, so its mode in the bundle (or the mount that
+// the bundle was unpacked to) does not matter.
+func TestServerModeTakesTheUpdaterOfTheBundleWithoutItsExecuteBit(t *testing.T) {
+	r := newInstallerRig(t, true, "amd64")
+	require.NoError(t, os.Chmod(filepath.Join(r.bundle, "myriarch-updater"), 0o644))
+	res := r.runWith()
+	require.Equal(t, 0, res.Code, res.Out)
+	st, err := os.Stat(filepath.Join(r.root, "opt/myriarch/updater/myriarch-updater"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o755), st.Mode().Perm())
+	assert.Contains(t, r.updaterCalls(), "verify-bundle")
+}
+
+// An install prefix that another account can write stops the run before the server is asked.
+func TestServerModeUnsafeInstallPrefixStopsBeforeTheServerIsAsked(t *testing.T) {
+	r := newInstallerRig(t, true, "amd64")
+	opt := filepath.Join(r.root, "opt")
+	require.NoError(t, os.MkdirAll(opt, 0o755))
+	require.NoError(t, os.Chmod(opt, 0o777))
+	res := r.runWith()
+	assert.Equal(t, 1, res.Code, res.Out)
+	assert.Equal(t, "directory_unsafe", res.failure())
+	assert.Contains(t, res.Out, "chmod go-w")
+	assert.Empty(t, r.seen(), "no request and no token were sent")
+	assert.NoDirExists(t, filepath.Join(opt, "myriarch"))
 }
 
 func (r *installerRig) endpointOfPlan() string {

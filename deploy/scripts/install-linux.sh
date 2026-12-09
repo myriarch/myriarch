@@ -70,6 +70,14 @@
 # retried with pauses of 1, 2, 4, ... s; no attempt starts later than 2 minutes after the first one. Any other failure,
 # a 404 for example, ends the installation at once. Every check above stays as strict as without retries.
 #
+# Working directory: the installer works in a directory that `mktemp -d` makes below /opt/myriarch (install.XXXXXX, mode
+# 0700, owned by root), on the file system of the installed files. The copy of the verifier and the new collector run from
+# there, and the collector moves into place with a rename. TMPDIR and /tmp are never used, so a /tmp that is mounted
+# noexec (a hardening rule of the CIS benchmarks and the DISA STIG) does not matter. Before anything is created there,
+# /opt/myriarch and every directory above it (after links; with --root up to the root) must belong to root and must not be
+# writable by group or others (directory_unsafe); this check comes before the server is asked. The directory is removed at
+# the end. A killed run leaves its directory; the next run names it, and --uninstall removes it.
+#
 # ---- Error code catalog (stable interface; install-windows.ps1 uses the same codes) ----------------
 # Every fatal error prints exactly one line to stderr and exits with status 1:
 #   [myriarch-install] ERROR [<code>] <message>
@@ -96,7 +104,8 @@
 #   updater_hash_source_missing     --with-updater without --updater-sha256 or --updater-checksums-url
 #   insecure_required               plain ws/http endpoint or --verify-signatures skip without --insecure
 #   https_required                  non-https download URL, --server, plan URL or redirect without --insecure
-#   file_unreadable                 token file, CA file, trusted root or verifier is unusable
+#   file_unreadable                 token file, CA file, trusted root or verifier is unusable (a verifier that the system
+#                                   refuses to start ends here too: exit status 126 and the checks)
 #   tool_missing                    a required tool is absent (sha256sum/shasum, curl/wget, tar, gzip, install, awk, od,
 #                                   cmp, systemctl, useradd/adduser); the message names the tool
 #   sigstore_verifier_missing       no Sigstore verifier (cosign or an installed myriarch-updater)
@@ -115,6 +124,9 @@
 #   conflicting_install             otelcol-contrib.service or opampsupervisor.service of a deb or rpm package of the upstream
 #                                   project is active or enabled (Windows: a service otelcol-contrib or opampsupervisor of an
 #                                   MSI exists); the message names the unit or service and the next step, nothing is removed
+#   directory_unsafe                the working directory cannot be made safely below /opt/myriarch: it or a directory above it
+#                                   (after links) is no directory, belongs to another account than root or can be written by
+#                                   its group or by others (the message names the directory); checked before the server is asked
 #   download_failed                 a download did not succeed (a permanent error at once, a transient one after the
 #                                   retry window of 120 s; the message gives the number of attempts)
 #   template_missing                template directory or template file not found
@@ -123,9 +135,12 @@
 #   checksum_mismatch               SHA-256 of a downloaded file differs (the message names the file)
 #   checksum_entry_count            checksums.txt has N != 1 lines for the asset (the message contains N)
 #   checksum_conflict               --updater-sha256 contradicts the signed checksums.txt
-#   sigstore_verification_failed    Sigstore bundle verification failed (wrong identity or version, tampered file)
+#   sigstore_verification_failed    Sigstore bundle verification failed (wrong identity or version, tampered file, no trusted
+#                                   root); the message ends with the exit status and the output of the verifier
 #   archive_invalid                 collector archive has no regular binary in its root
-#   collector_start_failed          the new collector binary cannot be started
+#   collector_start_failed          the new collector binary cannot be started; the message gives the exit status and the output
+#                                   (126: the system refused to start it: a noexec mount, SELinux, fapolicyd or a binary for
+#                                   another architecture)
 #   collector_version_mismatch      the collector reports another version than requested
 #   supervisor_missing              the supervisor binary is not there when the installation step is over: Linux, a missing,
 #                                   non-executable or no regular file at /opt/myriarch/supervisor/opampsupervisor; Windows, a
@@ -138,9 +153,9 @@
 #   token_on_command_line           WARNING: --token is visible in the process list and shell history
 #   updater_unauthenticated         WARNING: the updater binary has no trusted hash (--insecure)
 #
-# Windows-only codes (see install-windows.ps1 and deploy/windows/README.md): authenticode_invalid,
-# directory_unsafe, acl_failed, service_config_failed, updater_install_failed, group_membership_failed,
-# language_mode_unsupported, unexpected_error; service_not_running is fatal there.
+# Windows-only codes (see install-windows.ps1 and deploy/windows/README.md): authenticode_invalid, acl_failed,
+# service_config_failed, updater_install_failed, group_membership_failed, language_mode_unsupported, unexpected_error;
+# service_not_running is fatal there. install-windows.ps1 raises directory_unsafe (above) for its own directories as well.
 # ---- End of error code catalog ---------------------------------------------------------------------
 set -euo pipefail
 
@@ -203,6 +218,8 @@ ROOT_PREFIX=""             # staging mode (image build/tests): all paths under D
 TEMPLATES_DIR=""
 
 TMP_DIR=""
+WORK_TOP=""         # the highest directory that make_work_dir created; cleanup removes it again while it is empty
+STAGE_ROOT_PHYS=""  # with --root: the physical staging root, where check_dir_chain stops
 
 usage() {
   cat <<'USAGE'
@@ -266,10 +283,37 @@ log()  { printf '[myriarch-install] %s\n' "$*"; }
 warn() { local code="$1"; shift; printf '[myriarch-install] WARNING [%s] %s\n' "${code}" "$*" >&2; }
 die()  { local code="$1"; shift; printf '[myriarch-install] ERROR [%s] %s\n' "${code}" "$*" >&2; exit 1; }
 
+# cause_of <text>: program output for a message: one line of A-Z a-z 0-9 space . , : ; ( ) / _ = @ + - only (no control
+# characters, quotes or brackets, so it cannot forge a line or a code), non-empty lines joined with " | ", the last 400 characters.
+cause_of() {
+  printf '%s\n' "$1" | LC_ALL=C tr -c 'A-Za-z0-9 .,:;()/_=@+\012-' ' ' | awk '
+    { gsub(/ +/, " "); sub(/^ /, ""); sub(/ $/, "") }
+    NF { s = (s == "" ? $0 : s " | " $0) }
+    END { if (s == "") s = "no output"; else if (length(s) > 400) s = "..." substr(s, length(s) - 399); print s }'
+}
+
+# start_hint <program> <exit-status>: for 126 (bash: the system refused to start the program) the checks that tell the causes
+# apart; nothing for another status. A program of the working directory is named by the install prefix (the directory is gone later).
+start_hint() {
+  [ "$2" = 126 ] || return 0
+  local where="$1"
+  if [ -n "${TMP_DIR}" ]; then case "$1" in "${TMP_DIR}"/*) where="${P_OPT}" ;; esac; fi
+  printf '; the system refused to start it: check that %s is not on a file system mounted noexec (findmnt -T %s), look for a denial of SELinux or fapolicyd (ausearch -m AVC,FANOTIFY -ts recent), and check the architecture (--arch %s; uname -m shows the one of the host)' "${where}" "${where}" "${ARCH}"
+}
+
 cleanup() {
   if [ -n "${TMP_DIR}" ] && [ -d "${TMP_DIR}" ]; then
     rm -rf "${TMP_DIR}"
   fi
+  # the directories that make_work_dir created go again while they are empty (a run that stopped before it installed anything)
+  if [ -n "${WORK_TOP:-}" ]; then
+    local d="${P_OPT}"
+    while rmdir -- "${d}" 2>/dev/null; do
+      [ "${d}" != "${WORK_TOP}" ] || break
+      d="${d%/*}"
+    done
+  fi
+  return 0
 }
 trap cleanup EXIT
 
@@ -577,7 +621,7 @@ validate_inputs() {
     skip) [ "${INSECURE}" = 1 ] || die insecure_required "--verify-signatures skip is only allowed together with --insecure (lab/tests)" ;;
     *) die option_invalid "--verify-signatures must be require or skip" ;;
   esac
-  if [ -n "${VERIFIER}" ]; then [ -x "${VERIFIER}" ] || die file_unreadable "--verifier is not executable: ${VERIFIER}"; fi
+  if [ -n "${VERIFIER}" ]; then [ -x "${VERIFIER}" ] || die file_unreadable "--verifier is not executable: ${VERIFIER} (check its mode, and that its file system is not mounted noexec: findmnt -T ${VERIFIER})"; fi
   if [ -n "${UPDATER_VERSION}${UPDATER_CHECKSUMS_URL}${UPDATER_BUNDLE_URL}" ] && [ "${WITH_UPDATER}" = 0 ]; then
     die option_conflict "--updater-version/--updater-checksums-url/--updater-bundle-url only apply together with --with-updater"
   fi
@@ -689,6 +733,70 @@ check_foreign_installations() {
   [ -z "${found}" ] || die conflicting_install "an installation of the upstream project is present: ${found}; it provides a second collector next to the one that myriarch manages, and the installer removes nothing - stop and disable it ('systemctl disable --now ${units}'), remove its package with your package manager and run the installer again"
 }
 
+# The installer works in a directory that `mktemp -d` makes below /opt/myriarch, with mode 0700. It holds the downloads, the
+# verifier copy, the unpacked collector, the plan and the token copies. Programs run from there, and the collector moves into
+# place with a rename. The directory is therefore on the file system of the installed files, never in TMPDIR or /tmp (hardened
+# hosts mount /tmp noexec).
+# A root process that works below a directory that another account can change may check one file and use another. That is why
+# /opt/myriarch and every directory above it (after links) must belong to root and must not be writable by group or others.
+# With --root the check stops at the staging root, whose directories may also belong to the account that runs the installer.
+# The directory of a killed run is left in place, because no lock tells whether another run still uses it. The next run names
+# it, and --uninstall removes it.
+check_dir_chain() { # physical-dir
+  local d="$1" line mode uid me
+  me="$(id -u)"
+  while :; do
+    if [ -n "${STAGE_ROOT_PHYS}" ] && [ "${d}" = "${STAGE_ROOT_PHYS}" ]; then return 0; fi
+    line="$(LC_ALL=C ls -ldn -- "${d}" 2>&1)" || die directory_unsafe "cannot read the owner and the mode of ${d}: $(cause_of "${line}")"
+    mode="${line%% *}"
+    uid="$(printf '%s\n' "${line}" | awk '{ print $3; exit }')"
+    case "${mode}" in d*) ;; *) die directory_unsafe "${d} is not a directory" ;; esac
+    if [ "${uid}" != 0 ] && [ "${uid}" != "${me}" ]; then
+      die directory_unsafe "${d} belongs to uid ${uid}: the installer works below ${P_OPT}, and every directory on that path must belong to root; check what ${d} holds, then chown root:root ${d}"
+    fi
+    case "${mode}" in
+      ?????w* | ????????w*) die directory_unsafe "${d} can be written by its group or by others (${mode}): the installer works below ${P_OPT}, and no other account may change a directory on that path; check what ${d} holds, then chmod go-w ${d} and remove an ACL entry that grants write" ;;
+    esac
+    [ "${d}" != / ] || return 0
+    d="${d%/*}"
+    [ -n "${d}" ] || d=/
+  done
+}
+
+make_work_dir() {
+  local d="${P_OPT}" missing=() out phys parent stale="" s
+  if [ "${STAGING_MODE}" = 1 ]; then
+    if [ ! -d "${ROOT_PREFIX}" ]; then
+      out="$(mkdir -p -- "${ROOT_PREFIX}" 2>&1)" || die directory_unsafe "cannot create the staging root ${ROOT_PREFIX}: $(cause_of "${out}")"
+    fi
+    STAGE_ROOT_PHYS="$(cd -P -- "${ROOT_PREFIX}" 2>/dev/null && pwd -P)" || die directory_unsafe "${ROOT_PREFIX} (--root) is not a directory"
+  fi
+  # the directories that do not exist yet, the highest first; the deepest one that exists is checked before anything is made in it
+  while [ ! -e "${d}" ] && [ ! -L "${d}" ]; do
+    missing=("${d}" ${missing[@]+"${missing[@]}"})
+    case "${d}" in */*) d="${d%/*}" ;; *) break ;; esac
+    [ -n "${d}" ] || d=/
+  done
+  phys="$(cd -P -- "${d}" 2>/dev/null && pwd -P)" || die directory_unsafe "${d} is not a directory (or a link to one), so the installer cannot work below it"
+  check_dir_chain "${phys}"
+  for d in ${missing[@]+"${missing[@]}"}; do
+    out="$(mkdir -m 0755 -- "${d}" 2>&1)" || die directory_unsafe "cannot create ${d}: $(cause_of "${out}")"
+    [ -n "${WORK_TOP}" ] || WORK_TOP="${d}"
+  done
+  phys="$(cd -P -- "${P_OPT}" 2>/dev/null && pwd -P)" || die directory_unsafe "${P_OPT} is not a directory (or a link to one), so the installer cannot work below it"
+  check_dir_chain "${phys}"
+  # a link at the place of the prefix is only as safe as the directory that holds it
+  parent="$(cd -P -- "${P_OPT%/*}" 2>/dev/null && pwd -P)" || die directory_unsafe "${P_OPT%/*} is not a directory"
+  [ "${parent}" = "${phys%/*}" ] || check_dir_chain "${parent}"
+  for s in "${phys}"/install.*; do
+    if [ -d "${s}" ] && [ ! -L "${s}" ]; then stale="${stale}${stale:+ }${s##*/}"; fi
+  done
+  [ -z "${stale}" ] || log "${phys} holds working directories of earlier runs that did not end: ${stale}; remove them when no installer runs"
+  out="$(mktemp -d "${phys}/install.XXXXXX" 2>&1)" || die directory_unsafe "cannot create the working directory below ${phys}: $(cause_of "${out}")"
+  TMP_DIR="${out}"
+  log "working directory: ${TMP_DIR}"
+}
+
 # The supervisor must be an executable file at the path of the unit when the installation step is over. A security tool that
 # removes an unsigned binary, a mount with noexec or a copy that went wrong would otherwise show up only as a service that does
 # not start (status 203/EXEC). The next step depends on the case: a file that is gone or cannot run is installed again by the next
@@ -762,7 +870,9 @@ resolve_verifier() {
   if [ -x "${P_UPDATER}/myriarch-updater" ]; then VERIFIER="${P_UPDATER}/myriarch-updater"; return 0; fi
   # the updater downloaded here only counts when its hash comes from --updater-sha256 and not from a file that this
   # verifier is needed for
-  if [ -z "${UPDATER_CHECKSUMS_URL}" ] && [ -n "${UPDATER_BIN:-}" ] && [ -x "${UPDATER_BIN}" ] && [ -n "${UPDATER_SHA256}" ]; then VERIFIER="${UPDATER_BIN}"; return 0; fi
+  # fetch_updater made the file executable; a system that still refuses to start it is named by verify_signature (file_unreadable,
+  # exit status 126)
+  if [ -z "${UPDATER_CHECKSUMS_URL}" ] && [ -n "${UPDATER_BIN:-}" ] && [ -f "${UPDATER_BIN}" ] && [ -n "${UPDATER_SHA256}" ]; then VERIFIER="${UPDATER_BIN}"; return 0; fi
   if [ -n "${problem}" ]; then die_cosign_outdated "${problem}"; fi
   die sigstore_verifier_missing "no Sigstore verifier found: install cosign ${MIN_COSIGN_VERSION} or newer, or pass --verifier <installed myriarch-updater>; a host without a verifier can use --with-updater with --updater-sha256 (verify checksums.txt on an admin host first)"
 }
@@ -776,15 +886,18 @@ verify_signature() { # asset-file bundle-url identity-regexp version
   if is_cosign "${VERIFIER}"; then
     local args=(verify-blob --bundle "${bundle}" --certificate-identity-regexp "${identity}" --certificate-oidc-issuer "${CERT_ISSUER}")
     [ -n "${TRUSTED_ROOT}" ] && args+=(--trusted-root "${TRUSTED_ROOT}")
-    "${VERIFIER}" "${args[@]}" "${file}" >/dev/null 2>&1 || die sigstore_verification_failed "Sigstore verification of $(basename "${file}") failed"
+    args+=("${file}")
   else
     local args=(verify-bundle --bundle "${bundle}" --artifact "${file}" --version "v${version}" --identity-regexp "${identity}" --issuer "${CERT_ISSUER}")
     [ -n "${TRUSTED_ROOT}" ] && args+=(--trusted-root "${TRUSTED_ROOT}")
     # the verifier of the server mode is the updater of this release; its TUF cache lives in the private working directory, so
     # that the check does not depend on the home directory of the account that runs the installer
     [ -n "${SERVER}" ] && [ -z "${TRUSTED_ROOT}" ] && args+=(--tuf-cache "${TMP_DIR}/tuf-cache")
-    "${VERIFIER}" "${args[@]}" >/dev/null 2>&1 || die sigstore_verification_failed "Sigstore verification of $(basename "${file}") failed"
   fi
+  local out="" rc=0
+  out="$("${VERIFIER}" "${args[@]}" 2>&1)" || rc=$?
+  [ "${rc}" != 126 ] || die file_unreadable "the Sigstore verifier ${VERIFIER} cannot be started (exit status 126): $(cause_of "${out}")$(start_hint "${VERIFIER}" 126)"
+  [ "${rc}" = 0 ] || die sigstore_verification_failed "Sigstore verification of $(basename "${file}") failed (exit status ${rc}): $(cause_of "${out}")"
   log "Sigstore signature of $(basename "${file}") ok"
 }
 
@@ -1142,13 +1255,15 @@ apply_plan() {
 
 # The verifier and the updater come from the installer bundle this script was started from: the myriarch-updater next to deploy/,
 # a regular file of the archive whose SHA-256 the command pinned. It is copied into the private working directory first and that
-# copy is used for the checks and installed, so that nothing can replace it in between (install_updater hashes it again).
+# copy is used for the checks and installed, so that nothing can replace it in between (install_updater hashes it again). The
+# copy is made executable (chmod 0755) in the working directory, so neither the mode in the bundle nor the mount that the bundle
+# was unpacked to matters.
 prepare_bundle_updater() {
   local here root src copy
   here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   root="$(cd "${here}/../.." && pwd)"
   src="${root}/${UPDATER_BINARY_NAME}"
-  if [ -f "${src}" ] && [ ! -L "${src}" ] && [ -x "${src}" ]; then
+  if [ -f "${src}" ] && [ ! -L "${src}" ]; then
     copy="${TMP_DIR}/${UPDATER_BINARY_NAME}"
     cp "${src}" "${copy}"
     chmod 0755 "${copy}"
@@ -1158,9 +1273,9 @@ prepare_bundle_updater() {
     return 0
   fi
   [ -z "${VERIFIER}" ] || [ "${WITH_UPDATER}" = 0 ] \
-    || die file_unreadable "the plan asks for the updater, but the installer bundle has no regular, executable file ${src}: run the installer from the unpacked installer bundle of the server"
+    || die file_unreadable "the plan asks for the updater, but the installer bundle has no regular file ${src}: run the installer from the unpacked installer bundle of the server"
   [ -n "${VERIFIER}" ] \
-    || die sigstore_verifier_missing "no Sigstore verifier: the installer bundle has no regular, executable file ${src}; run the installer from the unpacked installer bundle of the server (the command of the web UI does), or pass --verifier <cosign ${MIN_COSIGN_VERSION} or newer>"
+    || die sigstore_verifier_missing "no Sigstore verifier: the installer bundle has no regular file ${src}; run the installer from the unpacked installer bundle of the server (the command of the web UI does), or pass --verifier <cosign ${MIN_COSIGN_VERSION} or newer>"
 }
 
 # The download of the server mode: only from the origin of --server, with the grant of the artifact as the bearer.
@@ -1251,8 +1366,10 @@ install_collector() {
     [ -f "${stage}/${COLLECTOR_ASSET_PREFIX}" ] && [ ! -L "${stage}/${COLLECTOR_ASSET_PREFIX}" ] || die archive_invalid "the archive contains no regular file ${COLLECTOR_ASSET_PREFIX}"
     chmod 0755 "${stage}/${COLLECTOR_ASSET_PREFIX}"
     set_owner "root:root" "${stage}" "${stage}/${COLLECTOR_ASSET_PREFIX}"
-    local vout; vout="$("${stage}/${COLLECTOR_ASSET_PREFIX}" --version 2>&1)" || die collector_start_failed "the new collector binary cannot be started: ${vout}"
-    case "${vout}" in *"version ${COLLECTOR_VERSION}"*) ;; *) die collector_version_mismatch "collector reports \"${vout}\", expected version ${COLLECTOR_VERSION}" ;; esac
+    local vout="" vrc=0
+    vout="$("${stage}/${COLLECTOR_ASSET_PREFIX}" --version 2>&1)" || vrc=$?
+    [ "${vrc}" = 0 ] || die collector_start_failed "the new collector binary cannot be started (exit status ${vrc}): $(cause_of "${vout}")$(start_hint "${stage}/${COLLECTOR_ASSET_PREFIX}" "${vrc}")"
+    case "${vout}" in *"version ${COLLECTOR_VERSION}"*) ;; *) die collector_version_mismatch "collector reports \"$(cause_of "${vout}")\", expected version ${COLLECTOR_VERSION}" ;; esac
     local archive_sha bin_sha
     archive_sha="$(sha256_of "${TMP_DIR}/${asset}")"; bin_sha="$(sha256_of "${stage}/${COLLECTOR_ASSET_PREFIX}")"
     # marker in the same format as myriarch-updater: identical packages are not installed again later
@@ -1334,11 +1451,13 @@ install_config() {
   fi
   printf 'MYRIARCH_ENROLLMENT_TOKEN=%s\n' "${TOKEN}" >> "${env_tmp}"
   if install_if_changed "${env_tmp}" "${env_file}" 0600; then CHANGED=1; log "myriarch.env written (0600)"; fi
+  rm -f "${env_tmp}" # the copy holds the token and the other secrets of the file
   rm -f "${env_file}.bak" # the backup would contain the old token
   set_owner "root:root" "${env_file}"
 
   printf '%s\n' "${TOKEN}" > "${TMP_DIR}/enrollment-token"
   install_if_changed "${TMP_DIR}/enrollment-token" "${P_ETC}/enrollment-token" 0600 || true
+  rm -f "${TMP_DIR}/enrollment-token"
   rm -f "${P_ETC}/enrollment-token.bak"
   set_owner "root:root" "${P_ETC}/enrollment-token"
 }
@@ -1482,7 +1601,7 @@ main() {
   detect_arch
   check_prereqs
   check_foreign_installations
-  TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/myriarch-install.XXXXXX")"
+  make_work_dir
   if [ -n "${SERVER}" ]; then
     fetch_plan
     parse_plan "${PLAN_FILE}"
