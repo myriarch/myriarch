@@ -85,6 +85,7 @@ targets, so you name neither a version nor an endpoint.
 **What you need.** A server of the project's release with `install.enabled` on (the default), a host with systemd, root, `curl`,
 `tar` with `gzip`, `sha256sum` and https access to the server and to the Sigstore TUF repository (`tuf-repo-cdn.sigstore.dev`), and a person who may create an enrollment token (`enrollment:manage`). The host reaches
 the server only; it downloads nothing from GitHub.
+The flows and ports are in [Network flows and firewall rules](../operations/network-and-firewall.md#from-managed-hosts).
 
 A host that cannot reach the TUF repository passes a `trusted_root.json` instead. Create it on a machine that can reach the
 repository with `myriarch-updater fetch-trusted-root --out trusted_root.json`, transfer it by a channel you trust and put it
@@ -313,6 +314,8 @@ on them, so choose them to fit your repository: the example fleets of the quicks
   upstream supervisor exists for amd64 only; on Windows ARM64 pass `-Arch amd64`.
 - https access to `github.com` and its release hosts for the collector, the supervisor and, if you ask for it, the updater, or
   an internal mirror (`--release-base-url`, `--updater-url`; see [What the installers verify](#what-the-installers-verify)).
+- a connection to the server on the port of the OpAMP endpoint (TCP 443); all flows:
+  [Network flows and firewall rules](../operations/network-and-firewall.md#from-managed-hosts).
 - https access to the Sigstore TUF repository, `tuf-repo-cdn.sigstore.dev`. Unless you give a trusted root file, `cosign` and
   `myriarch-updater` fetch the Sigstore trusted root from it, in the checks of step 2 and in the installer. A host without that
   access passes a `trusted_root.json` (`--trusted-root`, `-TrustedRoot`) that you fetched on a connected machine with

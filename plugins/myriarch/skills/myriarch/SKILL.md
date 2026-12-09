@@ -52,7 +52,7 @@ Load the guide of a task before you act. Each names the role, the checks, what t
 | Update collectors to a newly approved version: release, frame in Git, choice in the UI, waves, cleanup | [references/version-update.md](references/version-update.md) |
 | Watch, approve, pause, resume, retry, roll back or abort a rollout | [references/operate-rollouts.md](references/operate-rollouts.md) |
 | Plan rollout policies: canary waves, approvals, failure thresholds, maintenance windows | [references/rollout-policies.md](references/rollout-policies.md) |
-| Install for production with Docker Compose or Helm, keep admin access, API tokens, hardening | [references/production-install.md](references/production-install.md) |
+| Install for production with Docker Compose or Helm, keep admin access, API tokens, hardening, firewall rules | [references/production-install.md](references/production-install.md) |
 | Connect the GitOps repository, the push webhook and sync errors | [references/connect-git.md](references/connect-git.md) |
 | Enrollment tokens, adding hosts, the fleet a host joins, moving, fixing and removing hosts | [references/hosts-and-agents.md](references/hosts-and-agents.md) |
 | Upgrade, back up, restore and monitor the server; notifications | [references/upgrade-backup-monitor.md](references/upgrade-backup-monitor.md) |

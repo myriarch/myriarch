@@ -40,8 +40,8 @@ The [administrator manual](operations/_index.md) is for the people who install a
 [Install with Docker Compose](operations/install-compose.md), [Install with Helm](operations/install-helm.md) and
 [Install the collector with Helm](operations/install-collector-helm.md), [authentication](operations/authentication.md)
 (single sign-on, the bootstrap administrator, API tokens), the [hardening guide and production
-checklist](operations/production-checklist.md), [troubleshooting](operations/troubleshooting.md),
-[High availability](operations/high-availability.md) and [Support levels and tested platforms](operations/tested-platforms.md).
+checklist](operations/production-checklist.md), the [network flows and firewall rules](operations/network-and-firewall.md),
+[troubleshooting](operations/troubleshooting.md), [High availability](operations/high-availability.md) and [Support levels and tested platforms](operations/tested-platforms.md).
 For day-two work it has [Upgrade myriarch](operations/upgrade.md) (the notes of a release are in its entry of the
 [changelog](../CHANGELOG.md)), [Backup and restore](operations/backup-restore.md), [Monitoring](operations/monitoring.md) and
 [Air-gapped installation](operations/air-gapped.md).

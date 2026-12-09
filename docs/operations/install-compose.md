@@ -21,7 +21,8 @@ Until v0.4.0 is released, these files are not part of a release. To use them now
   volume `myriarchd-data`.
 
 You need Docker with Compose v2, a host name that your collectors and your browser resolve, a certificate for it, and a read-only
-token for your Git repository over HTTPS (when you connect one).
+token for your Git repository over HTTPS (when you connect one). The ports and the firewall rules are in
+[Network flows and firewall rules](network-and-firewall.md).
 
 ## Get the files
 
@@ -160,4 +161,5 @@ Keep `compose.yaml`, `myriarchd.yaml` and the `secrets` directory in your own ba
 - A reverse proxy or load balancer. With one in front, the setup changes (`server.trustedProxies`, TLS at the proxy); the
   [production checklist](production-checklist.md) lists the settings.
 - Monitoring: reach the metrics on port 9090 from another container of the project; see [Monitoring](monitoring.md).
-- Hardening beyond these files: the host, the firewall and the Docker daemon are yours.
+- Hardening beyond these files: the host, the firewall and the Docker daemon are yours;
+  [Network flows and firewall rules](network-and-firewall.md) lists the ports.
