@@ -247,7 +247,7 @@ A 422 answer carries these issue codes in `issues[].code`:
 | `reason_required` | `requireReason` is set and no reason was given. This also applies to `clear-version-selection`. |
 | `version_not_allowed` | The version is outside the frame. |
 | `prerelease_not_allowed` | The version is a prerelease. |
-| `unknown_version` | The version is not a known release of the distribution and not listed in `selection.versions`. |
+| `unknown_version` | The version is not a known release of the distribution and not listed in `selection.versions`. A paused release tracker (GitHub rate limit without a token) also causes it: [Troubleshooting](../operations/troubleshooting.md#server-and-gitops). |
 | `downgrade_not_allowed` | `allowDowngrade` is false and the version is lower than the current effective target (without a target: lower than the highest member version). |
 
 Choosing the version that already is the effective target changes nothing and answers 200 with `planned: false`.

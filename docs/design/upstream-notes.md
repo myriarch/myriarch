@@ -35,7 +35,7 @@ bundle as signature because the releases no longer publish a separate certificat
 | Area | Keys and notes |
 |---|---|
 | Server | `server.endpoint` (`ws`, `wss`, `http`, `https`), `server.headers` (values can use `${env:VAR}`, so a token comes from the service environment), `server.tls` (CA file, client certificate, and so on). |
-| Capabilities | `accepts_remote_config` and `reports_available_components` default to `false` and must be enabled. Also `accepts_restart_command`, `reports_effective_config`, `reports_health`, `reports_heartbeat`. `accepts_opamp_connection_settings` should stay off (see below). `reports_remote_config` is deprecated. |
+| Capabilities | `accepts_remote_config` and `reports_available_components` default to `false` and must be enabled. Also `accepts_restart_command`, `reports_effective_config`, `reports_health`, `reports_heartbeat`. `accepts_opamp_connection_settings` should stay off (see below). `reports_remote_config` is deprecated, refused by the supervisor from 0.163.0 and removed in 0.166.0 (a configuration that sets it no longer loads); Myriarch never renders it. |
 | Agent | `agent.executable` (required, read when the supervisor starts), `config_apply_timeout`, `bootstrap_timeout`, `validate_config` (runs `validate` before applying), `automatic_config_rollback` (keeps the last working remote config; off by default according to the supervisor README, read on 2026-10-22), `startup_fallback_configs`, `passthrough_logs` (collector logs to stdout instead of a file in the storage directory), `instance_id` (only used when no state file exists), `description.non_identifying_attributes`, `config_files`, `args`, `env`. |
 | Storage | `storage.directory` holds `persistent_state.yaml`, the merged `effective.yaml` and the last-config files. |
 | Health | `healthcheck.endpoint` serves `/health` and only checks the supervisor, not the collector. |
@@ -59,13 +59,26 @@ The specification still describes `run_as` and `access_dirs`; the code has neith
 - The supervisor first reports its own effective configuration with an empty content type, then the collector reports
   its configuration as YAML.
 - Connection settings offered by a server are kept only in memory, and without a certificate in the offer the supervisor
-  disables TLS verification ([source](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.162.0/cmd/opampsupervisor/supervisor/supervisor.go)).
-  myriarchd therefore never sends connection settings. The heartbeat interval is 30 seconds by default.
+  disables TLS verification up to 0.164.x ([source](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.162.0/cmd/opampsupervisor/supervisor/supervisor.go)).
+  From 0.165.0 it no longer does (seen in the source of v0.165.0 compared with v0.162.0, not in the release notes); the
+  settings are still kept only in memory. myriarchd therefore never sends connection settings. The heartbeat interval is 30 seconds by default.
 
 ### Restart while a remote config is applying
 
 Reviewed on 2026-10-15 in `cmd/opampsupervisor` at the tags v0.162.0 (commit `ae8c507`) and v0.163.0 (commit `df849b5`)
 and on main (commit `d810415`). The functions named below are identical at the three revisions. Nothing was run.
+
+**From supervisor 0.166.0 the behaviour differs** (upstream
+[#52300](https://github.com/open-telemetry/opentelemetry-collector-contrib/pull/52300), listed as a bug fix in the release
+notes of v0.166.0; checked on 2026-12-09 in the release notes and in `supervisor.go` at v0.166.0, not run). After a restart
+the supervisor reports a stored `APPLYING` status as `FAILED` with the original hash and the message "Remote configuration
+application was interrupted by a Supervisor restart"; with `automatic_config_rollback` it runs the last working
+configuration. The list below describes 0.162.0 and 0.163.0. With a 0.166.0 supervisor, a restart (a reboot of the host, for
+example) during an apply therefore ends as `FAILED` for that hash: Myriarch marks the hash failed and does not offer it again,
+the stale-`APPLYING` re-offer of [Server behaviour](opamp-server.md) never applies, and a rollout target of that host
+fails until an operator retries the failed targets. The collector keeps its last working configuration. Hosts of v0.4.0
+keep the supervisor that the installer put there (0.162.0 by default), because the updater replaces only the collector, so
+both behaviours occur in the field.
 
 - **The status survives a restart.** Every remote config status that the supervisor reports is first written to
   `persistent_state.yaml` (`last_remote_config_status`: the status, the hash in hexadecimal and the error message), see
@@ -423,10 +436,11 @@ Since 0.162.0 the contrib changelog uses combined headings such as `## v1.1.0/v0
   panic or timeout; locale and time zone are inherited from the shell; the server does not run as root. A cold start
   needs about ten seconds (download and unpack), a warm start under a second.
 
-## Upstream status (as of 2026-10-15)
+## Upstream status (as of 2026-12-09)
 
-The issue rows were checked on 2026-10-08 through the public GitHub issue pages and API and not again since. The release rows
-and the source review of the supervisor and of the OpAMP Bridge are from 2026-10-15 (tags listed with `git ls-remote`, sources read
+The issue rows were checked on 2026-10-08 through the public GitHub issue pages and API and not again since. The rows on the
+review of 0.163.x to 0.166.0, on v0.163.0, on supervisor 0.166.0 and on `reports_remote_config` are from 2026-12-09. The other
+release rows and the source review of the supervisor and of the OpAMP Bridge are from 2026-10-15 (tags listed with `git ls-remote`, sources read
 in shallow clones).
 
 | Item | Status |
@@ -436,7 +450,10 @@ in shallow clones).
 | [#50685](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/50685), "Package Upgrades - Cosign verifier" | Open, last updated 2026-09-05. A verifier for Cosign keyless signing, the mechanism of the official releases, is in progress. |
 | [#47298](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/47298) (initial skeleton), [#48791](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/48791) (configuration and interfaces), [#49766](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/49766) (tar.gz extractor) | Closed as completed. |
 | Latest contrib release | The tags `v0.163.0` and `cmd/opampsupervisor/v0.163.0` exist (commit of 2026-10-14 UTC). The project is built and tested against [v0.162.0](https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.162.0), published 2026-09-29. |
-| Supervisor: persisted `APPLYING` after a restart | The code of v0.162.0, v0.163.0 and main (2026-10-15) is the same in every function that matters; see [Restart while a remote config is applying](#restart-while-a-remote-config-is-applying). |
+| Review of 0.163.x to 0.166.0 (2026-12-09) | Read: the release notes and changelogs of contrib, core and the releases repository, and the sources of `cmd/opampsupervisor`. The rendered supervisor keys, the command lines (`--config`, `--version`, `validate --config`), the storage files, the health endpoints, the asset names and the archive layout of Myriarch were compared with them, and the 0.166.0 `linux_amd64` archive and the supervisor binary were verified with the pinned cosign against the identities of Myriarch. No change breaks v0.4.0. Not run: nothing of 0.163.x to 0.166.0 ran end to end, and Windows, the Kubernetes images and the pair of a 0.162.0 supervisor with a newer collector were checked only by keys and sources. The project is still built and tested against 0.162.0. Two points are behaviour, not breaks; both follow. |
+| Release v0.163.0 of the releases repository | It has no `otelcol-contrib` archives (16 assets, all for the eBPF profiler). v0.163.1 followed on the same day with the full set; v0.163.2 (2026-10-21) is a rebuild with a newer Go and CA bundle. The supervisor tags `cmd/opampsupervisor/v0.163.0` to `v0.163.2` are complete. The release tracker lists 0.163.0, but a download of it fails with HTTP 404 (never a wrong binary): do not select or allow 0.163.0, use 0.163.1 or later. |
+| Supervisor 0.166.0: restart during an apply | Reported as `FAILED` with the original hash (#52300); see [Restart while a remote config is applying](#restart-while-a-remote-config-is-applying). Up to 0.163.0 the stored `APPLYING` stayed: the code of v0.162.0, v0.163.0 and main (2026-10-15) is the same in every function that matters. |
+| `reports_remote_config` | Refused from 0.163.0, removed in 0.166.0 (#49763). Myriarch never renders it. |
 | OpenTelemetry Operator | The tag `v0.161.0` exists (commit of 2026-10-13); the notes name 0.160.0 as the reviewed version. The Bridge sources of v0.160.0, v0.161.0 and main (2026-10-14) were compared; the identifying facts are the same, see [OpAMP Bridge: identity, modes and remote config](#opamp-bridge-identity-modes-and-remote-config). To confirm again at the Operator release tag that is current when Bridge support is documented. |
 | OpAMP Bridge: standalone mode and mode attribute | Standalone mode first shipped in 0.154.0 ([#4986](https://github.com/open-telemetry/opentelemetry-operator/pull/4986)), the attribute `opentelemetry.io/opamp.bridge.mode` in 0.157.0 ([#5424](https://github.com/open-telemetry/opentelemetry-operator/pull/5424)). |
 

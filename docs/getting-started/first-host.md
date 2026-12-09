@@ -41,6 +41,8 @@ read -rs -p 'Password of the admin: ' MYRIARCH_ADMIN_PASSWORD; echo
 The name `MYRIARCH_HOST` must resolve to this machine for you and for the host: add it to your DNS or to `/etc/hosts`. All commands of the
 sections up to the connection run in `~/myriarch`.
 
+If the server shares its public address with many others (NAT, a proxy, a CI runner), also add a GitHub token for the release tracker: without one, GitHub's limit of 60 requests an hour for each address can pause the tracker, and the installer of the host then ends with `unknown_version`. The [optional step](../operations/install-compose.md#optional-a-github-token-for-the-release-tracker) of the installation guide does it.
+
 ## Get the files
 
 <!-- first-host: files -->

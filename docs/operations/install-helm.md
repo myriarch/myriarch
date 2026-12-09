@@ -365,6 +365,11 @@ GitHub and GitLab access tokens expire. A new token needs no restart: the server
 the key `git-token` of the Secret (the patch command above); the kubelet syncs the mounted file within about a minute, and the
 next fetch uses it.
 
+The optional key `github-token` is a GitHub token for the release tracker (`config.releases.tokenFile`). Without it GitHub
+allows 60 requests an hour for each address, and servers behind a shared address (NAT, proxy) can use that up; the tracker then
+pauses and the server does not learn new collector versions, see [Troubleshooting](troubleshooting.md#server-and-gitops). With the token the limit is 5,000 an
+hour. The token needs read access to public repositories and nothing else.
+
 ## Enrollment tokens and collectors
 
 Collectors present an enrollment token when they connect. The block `enrollmentTokens` of the values above declares a

@@ -11,6 +11,8 @@
 #                                  published SHA-256 on every run; a missing prerequisite or a failed check is a FAIL, not a
 #                                  SKIP (E2E_REAL=auto, the default, runs the step only when the binaries are present;
 #                                  E2E_REAL_BASE_URL replaces the GitHub release download URL, file:// works for tests)
+#   E2E_REAL_VERSION=X.Y.Z         opt-in: the real step takes this collector and supervisor version instead of the OTELCOL_VERSION
+#                                  of ci/versions.env (for example to try a newer upstream release; the pins stay as they are)
 #   E2E_UI=1 scripts/e2e.sh        the UI smoke test is a FAIL instead of a SKIP when playwright-core or a browser is missing
 #   E2E_UI=0 / E2E_HA=0 / E2E_REAL=0   switch single steps off
 #   E2E_KEEP=1                     leave myriarchd/sim running at the end (clean up with scripts/e2e.sh --stop)
@@ -28,6 +30,12 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT" || exit 1
+
+# Opt-in version of the real step; checked before anything starts. Empty or unset: the version of ci/versions.env.
+if [ -n "${E2E_REAL_VERSION:-}" ] && ! [[ "$E2E_REAL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "E2E_REAL_VERSION must be a version such as 0.166.0 (digits and two dots, no leading v), got: ${E2E_REAL_VERSION}" >&2
+  exit 2
+fi
 
 E2E_DIR=${E2E_DIR:-$ROOT/.e2e}
 PORT_A=${E2E_PORT_A:-18080}
@@ -457,14 +465,14 @@ check_ge "compare releases" 3 "$(a '/releases/compare?from=0.158.0&to=0.162.0' |
 check_ge "audit log has the actions of the steps above" 8 "$(a '/audit?limit=200' | jq '[.items[].action]|unique|length')"
 
 # ------------------------------------------------------ 7. real supervisor --
-# The collector version comes from ci/versions.env. On darwin and linux (amd64, arm64) both binaries are downloaded from
+# The collector version comes from ci/versions.env (E2E_REAL_VERSION replaces it). On darwin and linux (amd64, arm64) both binaries are downloaded from
 # the upstream release (E2E_REAL_BASE_URL) and verified against the published SHA-256 on EVERY run (scripts/lib/real-binaries.sh).
 # E2E_REAL=1 makes an unsupported platform or a failed download or check a FAIL; auto only runs when the binaries exist.
 # shellcheck source=scripts/lib/real-binaries.sh
 . "$ROOT/scripts/lib/real-binaries.sh"
 REAL=${E2E_REAL:-auto}
 REAL_FORCED=0; [ "$REAL" = 1 ] && REAL_FORCED=1
-REAL_V=$(sed -n 's/^OTELCOL_VERSION=//p' "$ROOT/ci/versions.env" | head -n 1)
+REAL_V=${E2E_REAL_VERSION:-$(sed -n 's/^OTELCOL_VERSION=//p' "$ROOT/ci/versions.env" | head -n 1)}
 REAL_BASE=${E2E_REAL_BASE_URL:-https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download}
 REAL_PLAT=$(real_platform) || REAL_PLAT=""
 if [ "$REAL" = auto ]; then [ -x "$REAL_DIR/opampsupervisor" ] && [ -x "$REAL_DIR/otelcol-contrib" ] && REAL=1 || REAL=0; fi

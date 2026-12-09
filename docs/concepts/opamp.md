@@ -57,7 +57,7 @@ binary. Its configuration accepts `accepts_packages`, but in version 0.162.0 its
 time. Upstream tracks the work in [issue #47272](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/47272),
 a staged plan that was open when the issue was last checked on 2026-10-08; an earlier issue,
 [#33947](https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/33947), was closed as not planned on 2025-04-04.
-The [upstream status](../design/upstream-notes.md#upstream-status-as-of-2026-10-15) has the details.
+The [upstream status](../design/upstream-notes.md#upstream-status-as-of-2026-12-09) has the details.
 
 A new collector version therefore needs something besides the Supervisor. Myriarch starts the update through the executor of the
 fleet, for example the host agent `myriarch-updater`, a webhook or an AWX job template, and a host counts as updated only when its

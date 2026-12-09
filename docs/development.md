@@ -1090,6 +1090,7 @@ batched webhook calls, which the serial smoke run never does.
 | `E2E_REAL=0\|1` | `0` switches the real supervisor step off; `1` downloads, verifies and runs it and turns an unsupported platform or a failed download or check into a failure (default `auto`: it runs only when `opampsupervisor` and `otelcol-contrib` are already in `E2E_REAL_DIR`, and then verifies them as well) |
 | `E2E_REAL_DIR` | directory of the supervisor and collector (default `.e2e/real`; the verified downloads stay in its `dl/` subdirectory) |
 | `E2E_REAL_BASE_URL` | download location of the upstream release files (default: the GitHub releases of `opentelemetry-collector-releases`; `file://` is accepted for tests) |
+| `E2E_REAL_VERSION` | opt-in: `X.Y.Z` replaces the `OTELCOL_VERSION` of `ci/versions.env` for the collector and the supervisor of the real step (for example to try a newer upstream release); anything else stops the script with exit code 2 before it starts. The pins in `ci/versions.env` and the images do not change. |
 | `NO_BUILD=1` | use the existing binaries in `bin/` |
 | `E2E_KEEP=1` | leave everything running at the end |
 | `E2E_STEP_TIMEOUT` | seconds per rollout phase (default 600) |
