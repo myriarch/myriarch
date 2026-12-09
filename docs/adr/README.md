@@ -71,5 +71,6 @@ Some early operational decisions were not kept as separate records. They are des
 | [0053](0053-the-agent-skill-is-apache-2-0.md) | The agent skill is Apache-2.0 | Accepted |
 | [0054](0054-fixes-ship-in-the-next-release-from-main.md) | Fixes ship in the next release from main | Accepted |
 | [0055](0055-built-in-roles-for-fleet-operators-and-auditors.md) | Built-in roles for fleet operators and auditors | Accepted |
+| [0056](0056-compatibility-and-deprecation-rules.md) | Compatibility and deprecation rules | Accepted |
 
 The Status column names the later records that refine, amend or supersede an earlier record; for example, [ADR-0024](0024-container-registry-and-image-set.md) supersedes the "own combined image" aspect of [ADR-0008](0008-kubernetes-supervisor-and-collector-in-one-pod.md) for published artifacts, and [ADR-0026](0026-collector-version-updates-on-kubernetes.md) refines [ADR-0008](0008-kubernetes-supervisor-and-collector-in-one-pod.md) and [ADR-0014](0014-binary-updates-in-the-pod-via-container-mode.md) (gitops-pr as the Kubernetes default, container mode as an opt-in).
