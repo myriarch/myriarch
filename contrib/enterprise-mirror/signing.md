@@ -70,8 +70,7 @@ KMS that cosign supports works (AWS KMS, Google Cloud KMS, Azure Key Vault, Hash
 
 ## Authenticode with a private PKI
 
-The Windows files of a release are signed by the project (Authenticode, see [`deploy/release/README.md`](../../deploy/release/README.md)).
-An organization with a private PKI that wants its own signature on `myriarch-updater.exe` re-signs the file with `osslsigncode`
+Once the project signs the Windows files of its releases (Authenticode; [`deploy/release/README.md`](../../deploy/release/README.md) has the current state), an organization with a private PKI that wants its own signature on `myriarch-updater.exe` re-signs the file with `osslsigncode`
 (the version pinned in `ci/versions.env`, `ci/install-tools.sh osslsigncode`):
 
 ```bash
