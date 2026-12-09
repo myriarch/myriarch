@@ -69,7 +69,7 @@ spec:
 ```
 
 `spec.collector.version` (here the Git version 0.166.0 of the template fleet; keep your own) must stay inside the frame, and
-`selection.enabled: true` needs an executor other than `none`. The template fleets have no `selection` block; add it to your
+`selection.enabled: true` needs an executor other than `none`. The `updater` template fleets have the block commented out (Available from v0.5.0); uncomment it in your
 fleet file in this merge request, and change nothing else: never a configuration change next to a version change. `myrctl validate --strict --components <list> config` exits 0. After the merge, `GET /api/v1/gitops/status`
 shows `state: ok` and version-options lists 0.167.0 as `selectable`. Without the UI: set `spec.collector.version: 0.167.0` in
 Git instead (inside the frame); the merge starts the version rollout and deletes an active UI choice.
