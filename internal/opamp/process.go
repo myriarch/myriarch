@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -292,11 +293,55 @@ func (s *Server) processEffectiveConfig(ctx context.Context, sess *session, ec *
 	return nil
 }
 
+// restartReportText is the part of the error message that a supervisor of
+// 0.166.0 or newer reports for an apply that a restart interrupted ("Remote
+// configuration application was interrupted by a Supervisor restart"). It is
+// an upstream text, not a product identifier. If upstream changes the message,
+// only the one retry is lost (docs/design/upstream-notes.md, "Restart while a
+// remote config is applying"; docs/design/opamp-server.md, "Supervisor restart
+// during an apply").
+const restartReportText = "interrupted by a Supervisor restart"
+
+// isRestartReport reports whether st is a FAILED status for a hash with the
+// message of a restart during an apply.
+func isRestartReport(st domain.RemoteConfigState) bool {
+	return st.Status == domain.RemoteConfigFailed && !st.LastHash.IsZero() &&
+		strings.Contains(st.ErrorMessage, restartReportText)
+}
+
 func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, rcs *protobufs.RemoteConfigStatus, pr *processResult) error {
 	a := sess.agent
 	st := remoteConfigStatusFromProto(rcs)
 	prev := a.RemoteConfig
-	if prev.Status == st.Status && prev.LastHash.Equal(st.LastHash) && prev.ErrorMessage == st.ErrorMessage {
+	var outcome store.RestartReportOutcome
+	now := s.now()
+	if isRestartReport(st) {
+		// The store decides on the stored row, not on the cache: on a pooled HTTP
+		// session the cache can be older than a status that another replica stored.
+		st.UpdatedAt = &now
+		var err error
+		if outcome, err = s.deps.Store.Agents().SetRestartReport(ctx, sess.id, st); err != nil {
+			return fmt.Errorf("set restart report: %w", err)
+		}
+		if outcome == store.RestartReportRepeat {
+			// The same report again (the first message of a connection, the
+			// full-state reply): never a new failure. The stored status equals the
+			// report, so the cache learns it (the pooled session of a replica
+			// may have held an older one).
+			if !prev.LastHash.Equal(st.LastHash) || prev.Status != st.Status || prev.ErrorMessage != st.ErrorMessage {
+				st.UpdatedAt = nil
+				a.RemoteConfig = st
+			}
+			sess.trackApplying(st, true, now)
+			return nil
+		}
+		switch outcome {
+		case store.RestartReportGranted:
+			a.Assignment.RestartRetryConfigHash = append(domain.Hash(nil), st.LastHash...)
+		case store.RestartReportExhausted:
+			a.Assignment.FailedConfigHash = append(domain.Hash(nil), st.LastHash...)
+		}
+	} else if prev.Status == st.Status && prev.LastHash.Equal(st.LastHash) && prev.ErrorMessage == st.ErrorMessage {
 		// An identical FAILED report after the marker was cleared (retry-failed,
 		// resync) is a new failure of the retry: mark the hash again, or it would
 		// be offered forever.
@@ -313,13 +358,13 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 		// A status the server stored already, reported again: the agent
 		// reconnected or restarted. Nothing is written; an APPLYING that the agent
 		// keeps reporting becomes stale (staleapplying.go).
-		sess.trackApplying(st, true, s.now())
+		sess.trackApplying(st, true, now)
 		return nil
-	}
-	now := s.now()
-	st.UpdatedAt = &now
-	if err := s.deps.Store.Agents().SetRemoteConfigState(ctx, sess.id, st); err != nil {
-		return fmt.Errorf("set remote config state: %w", err)
+	} else {
+		st.UpdatedAt = &now
+		if err := s.deps.Store.Agents().SetRemoteConfigState(ctx, sess.id, st); err != nil {
+			return fmt.Errorf("set remote config state: %w", err)
+		}
 	}
 	a.RemoteConfig = st
 	pr.change("remote_config")
@@ -330,16 +375,24 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 	case domain.RemoteConfigFailed:
 		// the offer is finished; a retry must not wait for the re-offer guard
 		sess.offeredConfig = nil
-		if !desired.IsZero() && st.LastHash.Equal(desired) {
+		wasDesired := !desired.IsZero() && st.LastHash.Equal(desired)
+		if outcome == "" && wasDesired {
 			// never offer this hash again automatically (apply/rollback loops with
 			// the supervisor's automatic_config_rollback)
 			if err := s.deps.Store.Agents().SetFailedConfig(ctx, sess.id, desired); err != nil {
 				return fmt.Errorf("set failed config: %w", err)
 			}
 			a.Assignment.FailedConfigHash = desired
+			s.log.Debug("failed config is not offered again", "agent_id", sess.id, "hash", st.LastHash.String())
+		}
+		if outcome == store.RestartReportGranted {
+			s.emit(sess.id, domain.AgentEventConfigFailed, "error",
+				fmt.Sprintf("config %s was interrupted by a supervisor restart (%s); it is offered once more", st.LastHash.Short(), st.ErrorMessage),
+				map[string]any{"hash": st.LastHash.String(), "error": st.ErrorMessage, "wasDesired": true, "restartRetry": true})
+			break
 		}
 		s.emit(sess.id, domain.AgentEventConfigFailed, "error", fmt.Sprintf("config %s failed: %s", st.LastHash.Short(), st.ErrorMessage),
-			map[string]any{"hash": st.LastHash.String(), "error": st.ErrorMessage, "wasDesired": !desired.IsZero() && st.LastHash.Equal(desired)})
+			map[string]any{"hash": st.LastHash.String(), "error": st.ErrorMessage, "wasDesired": wasDesired || outcome == store.RestartReportExhausted})
 	case domain.RemoteConfigApplied:
 		if prev.Status != domain.RemoteConfigApplied || !prev.LastHash.Equal(st.LastHash) {
 			s.emit(sess.id, domain.AgentEventConfigApplied, "info", fmt.Sprintf("config %s applied", st.LastHash.Short()),

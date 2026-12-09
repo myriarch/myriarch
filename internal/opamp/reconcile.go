@@ -127,7 +127,10 @@ func (s *Server) reconcile(sess *session, flags uint64) *protobufs.ServerToAgent
 // an APPLIED report for the old hash afterwards), so LastHash == desired does
 // not mean "reported". It is offered again only after an operator cleared the
 // failed marker (retry-failed, resync); a repeated failure sets the marker
-// again, so this cannot loop.
+// again, so this cannot loop. One exception is deliberate: the report of a
+// supervisor restart during an apply does not set the marker the first time
+// (docs/design/opamp-server.md, "Supervisor restart during an apply"), so the
+// hash is offered once more; the second such report sets it.
 func configNeedsOffer(a *domain.Agent, desired domain.Hash) bool {
 	if desired.Equal(a.Assignment.FailedConfigHash) {
 		return false
