@@ -140,8 +140,11 @@ jobs:
           python3 --version
           jq --version
       - name: Build the binaries
+        id: build
         run: make build
       # HOST_E2E=1 says that this machine is a throwaway VM; the scripts refuse to run without it.
+      # A scenario that follows another one runs after that one failed, so that one failure does not hide the others; only a failed
+      # build or a cancelled run stops them (a failed scenario ends with the reset of the host, so the next one starts on a fresh host).
       # The step has a timeout of its own, below that of the job. A step that runs out of time counts as failed, so the upload below
       # runs; a job that runs out of time is cancelled, and failure() is false for a cancelled job, so nothing would be uploaded.
       # ci/tests/workflow-artifacts-check.py holds the margin for the steps around it (checkout, toolchain, build and upload).
@@ -153,6 +156,7 @@ jobs:
         run: scripts/host-e2e/linux.sh manual
       # The release tag reaches the script through the environment and is checked there (vX.Y.Z or vX.Y.Z-rc.N), never pasted into code.
       - name: 'Scenario one-command: the command of the server, run unchanged'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 40
         env:
           HOST_E2E: '1'
@@ -160,6 +164,7 @@ jobs:
         run: scripts/host-e2e/linux.sh one-command
       # The host of the previous release (hack/kind/versions.env) upgraded with the bundle of this commit, or of release_tag.
       - name: 'Scenario upgrade: the host of the previous release, upgraded'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 35
         env:
           HOST_E2E: '1'

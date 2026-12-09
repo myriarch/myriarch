@@ -35,9 +35,10 @@
 #      with /tmp mounted noexec, as on hardened hosts (a release tag before 0.4.1 runs without it)
 #   6. the host registers: a healthy collector in the expected fleet at the target version of that fleet, the updater linked
 #   7. a configuration rollout: a changed blueprint in Git reaches the collector
-#   8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
-#      retry succeeds)
-#   9. install-linux.sh --uninstall --purge, and nothing is left (also the working directory of the command below /root)
+#   8. a version update through the updater: the new collector is killed during the health check, the updater rolls back and the
+#      rollout pauses
+#   9. retry-failed: the update succeeds
+#  10. install-linux.sh --uninstall --purge, and nothing is left (also the working directory of the command below /root)
 # Scenario "upgrade" (ADR-0048; the host side only: myriarchd is not a host service, the kind probe covers the server). It proves the
 # pairing of server N with the updater of the release before it, and what the host keeps through the installer of release N:
 #   1. the published installer bundle of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env), checked keyless
@@ -116,7 +117,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   if [ -n "${cold}" ]; then he_cold_cache_refilled "${cold}"; fi
   # A preflight that the system refused to start ("operation not permitted") is no failure of the collector: find out which sandbox
   # setting of the updater unit refuses it while the installation is still in place (the uninstall at the end removes it).
-  if he_sudo journalctl -u myriarch-updater.service --no-pager -n 400 2>/dev/null | grep -q 'operation not permitted'; then
+  if he_sudo journalctl -u "$(he_updater_unit).service" --no-pager -n 400 2>/dev/null | grep -q 'operation not permitted'; then
     he_probe_preflight_sandbox
   fi
   he_wait_for 60 he_agent_is "${col}" .agent.version "${v_old}"
@@ -131,11 +132,11 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   he_settle "package status of the updater reports the failed install" 30 install_failed he_package_status "${upd}"
   he_check_eq "rollout paused after the failed target (policy onFailure: pause)" paused "$(he_api GET "/rollouts/${r1}" | jq -r .status)"
   he_check_eq "collector reports ${v_old} again" "${v_old}" "$(he_api GET "/agents/${col}" | jq -r .agent.version)"
-  he_check_eq "current -> versions/${v_old} again" "versions/${v_old}" "$(readlink /opt/myriarch/collector/current)"
+  he_check_eq "current -> versions/${v_old} again" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
   he_check_contains "step rolling_back is done" "rolling_back:done" "$(he_steps_of "${r1}")"
   he_check_contains "step health_check failed" "health_check:failed" "$(he_steps_of "${r1}")"
   he_check_eq "target status" failed "$(he_api GET "/rollouts/${r1}/targets" | jq -r '.items[0].status')"
-  he_check_eq "the rolled back version is removed from versions/" no "$([ -e "/opt/myriarch/collector/versions/${v_new}" ] && echo yes || echo no)"
+  he_check_eq "the rolled back version is removed from versions/" no "$([ -e "$(he_collector_version_dir "${v_new}")" ] && echo yes || echo no)"
   he_check_ge "the fault injector killed the new collector at least once" 1 "$(grep -c '^killed otelcol-contrib' "${HE_DIR}/fault.log")"
   he_check_eq "otelcol-supervisor is active again" active "$(he_unit_state otelcol-supervisor)"
 
@@ -152,12 +153,12 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   he_check_not_contains "no rolling_back step in the successful attempt" "rolling_back" "$(he_steps_of "${r1}")"
   he_wait_for 60 he_agent_is "${col}" .agent.version "${v_new}"
   he_check_eq "collector reports ${v_new}" "${v_new}" "$(he_api GET "/agents/${col}" | jq -r .agent.version)"
-  he_check_eq "current -> versions/${v_new}" "versions/${v_new}" "$(readlink /opt/myriarch/collector/current)"
-  he_check_eq "the running collector is the binary of versions/${v_new}" "/opt/myriarch/collector/versions/${v_new}/otelcol-contrib" "$(he_collector_binary)"
+  he_check_eq "current -> versions/${v_new}" "versions/${v_new}" "$(readlink "$(he_collector_current)")"
+  he_check_eq "the running collector is the binary of versions/${v_new}" "$(he_collector_version_dir "${v_new}")/otelcol-contrib" "$(he_collector_binary)"
   he_wait_for 60 he_agent_is "${col}" .agent.health.healthy true
   he_check_eq "collector healthy" true "$(he_api GET "/agents/${col}" | jq -r .agent.health.healthy)"
   he_check_eq "package status installed" installed "$(he_package_status "${upd}")"
-  he_check_eq "the old version is kept for the step back (keepVersions 2)" yes "$([ -d "/opt/myriarch/collector/versions/${v_old}" ] && echo yes || echo no)"
+  he_check_eq "the old version is kept for the step back (keepVersions 2)" yes "$([ -d "$(he_collector_version_dir "${v_old}")" ] && echo yes || echo no)"
   he_check_eq "selection recorded: who and why" "admin/host-e2e failure case" \
     "$(he_api GET "/fleets/${fleet}" | jq -r '"\(.status.versionTarget.selection.selectedBy)/\(.status.versionTarget.selection.reason)"')"
   he_check_ge "audit: fleet.version.select" 1 "$(he_api GET "/audit?action=fleet.version.select&targetType=fleet&targetId=${fleet}" | jq '.items | length')"
@@ -223,13 +224,13 @@ scenario_manual() {
   he_check_contains "installer verified the collector against its Sigstore bundle" "Sigstore signature of otelcol-contrib_${v_old}_linux_${arch}.tar.gz ok" "$(cat "${ilog}")"
   he_check_contains "installer verified the supervisor against its Sigstore bundle" "Sigstore signature of opampsupervisor_${v_old}_linux_${arch} ok" "$(cat "${ilog}")"
   he_check_eq "otelcol-supervisor is active" active "$(he_unit_state otelcol-supervisor)"
-  he_check_eq "myriarch-updater is active" active "$(he_unit_state myriarch-updater)"
-  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled myriarch-updater.service)"
-  he_check_eq "current -> versions/${v_old}" "versions/${v_old}" "$(readlink /opt/myriarch/collector/current)"
-  he_check_eq "supervisor version file" "${v_old}" "$(cat /opt/myriarch/supervisor/VERSION)"
+  he_check_eq "myriarch-updater is active" active "$(he_unit_state "$(he_updater_unit)")"
+  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled "$(he_updater_unit).service")"
+  he_check_eq "current -> versions/${v_old}" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
+  he_check_eq "supervisor version file" "${v_old}" "$(cat "${HE_INSTALL_ROOT}/supervisor/VERSION")"
   he_check_eq "myriarch.env and the token file are 0600 root:root" "600 root:root/600 root:root" \
-    "$(he_sudo stat -c '%a %U:%G' /etc/myriarch/myriarch.env)/$(he_sudo stat -c '%a %U:%G' /etc/myriarch/enrollment-token)"
-  he_check_eq "the CA of myriarchd is in the configuration directory" "644 root:root" "$(he_sudo stat -c '%a %U:%G' /etc/myriarch/ca.pem)"
+    "$(he_sudo stat -c '%a %U:%G' "${HE_CONFIG_DIR}/myriarch.env")/$(he_sudo stat -c '%a %U:%G' "${HE_CONFIG_DIR}/enrollment-token")"
+  he_check_eq "the CA of myriarchd is in the configuration directory" "644 root:root" "$(he_sudo stat -c '%a %U:%G' "${HE_CONFIG_DIR}/ca.pem")"
   he_wait_for 60 he_collector_running
   he_check_eq "the collector runs as otelcol" otelcol "$(ps -o user= -p "$(he_collector_pid)" 2>/dev/null | tr -d ' ')"
 
@@ -255,7 +256,7 @@ scenario_manual() {
   he_section "5. a second run of the installer changes nothing"
   pid_a="$(he_collector_pid)"
   main_a="$(he_main_pid otelcol-supervisor)"
-  upd_main_a="$(he_main_pid myriarch-updater)"
+  upd_main_a="$(he_main_pid "$(he_updater_unit)")"
   if he_installer "${install_args[@]}" > "${HE_DIR}/install-2.log" 2>&1; then
     he_pass "installer: second run with the same arguments"
   else
@@ -263,7 +264,7 @@ scenario_manual() {
   fi
   pid_b="$(he_collector_pid)"
   main_b="$(he_main_pid otelcol-supervisor)"
-  upd_main_b="$(he_main_pid myriarch-updater)"
+  upd_main_b="$(he_main_pid "$(he_updater_unit)")"
   he_check_eq "the supervisor and the collector were not restarted" "${main_a}/${pid_a}" "${main_b}/${pid_b}"
   he_check_eq "the updater was not restarted" "${upd_main_a}" "${upd_main_b}"
 
@@ -278,8 +279,8 @@ scenario_manual() {
   else
     he_check_contains "installer refuses a tampered collector archive" "[sigstore_verification_failed]" "$(cat "${HE_DIR}/install-tampered.log")"
   fi
-  he_check_eq "current still -> versions/${v_old}" "versions/${v_old}" "$(readlink /opt/myriarch/collector/current)"
-  he_check_eq "nothing of ${v_new} was installed" no "$([ -e "/opt/myriarch/collector/versions/${v_new}" ] && echo yes || echo no)"
+  he_check_eq "current still -> versions/${v_old}" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
+  he_check_eq "nothing of ${v_new} was installed" no "$([ -e "$(he_collector_version_dir "${v_new}")" ] && echo yes || echo no)"
   he_check_eq "the supervisor keeps running" active "$(he_unit_state otelcol-supervisor)"
   he_check_eq "the collector still reports ${v_old}" "${v_old}" "$(he_api GET "/agents/${col}" | jq -r .agent.version)"
 
@@ -385,16 +386,16 @@ scenario_one_command() {
   he_check_contains "the installer verified the collector against its Sigstore bundle" "Sigstore signature of otelcol-contrib_${v_old}_linux_${arch}.tar.gz ok" "${log}"
   he_check_contains "the installer verified the supervisor against its Sigstore bundle" "Sigstore signature of opampsupervisor_${v_old}_linux_${arch} ok" "${log}"
   he_check_eq "otelcol-supervisor is active" active "$(he_unit_state otelcol-supervisor)"
-  he_check_eq "myriarch-updater is active" active "$(he_unit_state myriarch-updater)"
-  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled myriarch-updater.service)"
-  he_check_eq "current -> versions/${v_old}" "versions/${v_old}" "$(readlink /opt/myriarch/collector/current)"
+  he_check_eq "myriarch-updater is active" active "$(he_unit_state "$(he_updater_unit)")"
+  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled "$(he_updater_unit).service")"
+  he_check_eq "current -> versions/${v_old}" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
   he_check_eq "myriarch.env and the token file are 0600 root:root" "600 root:root/600 root:root" \
-    "$(he_sudo stat -c '%a %U:%G' /etc/myriarch/myriarch.env)/$(he_sudo stat -c '%a %U:%G' /etc/myriarch/enrollment-token)"
+    "$(he_sudo stat -c '%a %U:%G' "${HE_CONFIG_DIR}/myriarch.env")/$(he_sudo stat -c '%a %U:%G' "${HE_CONFIG_DIR}/enrollment-token")"
   left="$(he_sudo bash -c 'ls -d /root/myriarch-setup.* 2>/dev/null' || true)"
   he_check_eq "the working directory of the command below /root is gone" "" "${left}"
   if [ "${hardened}" = 1 ]; then
-    he_check_contains "the installer worked below /opt/myriarch" "working directory: /opt/myriarch/install." "${log}"
-    he_check_eq "no working directory is left below /opt/myriarch or in /tmp" "" "$(ls -d /opt/myriarch/install.* /tmp/myriarch-install.* 2>/dev/null || true)"
+    he_check_contains "the installer worked below ${HE_INSTALL_ROOT}" "working directory: ${HE_INSTALL_ROOT}/install." "${log}"
+    he_check_eq "no working directory is left below ${HE_INSTALL_ROOT} or in /tmp" "" "$(ls -d "${HE_INSTALL_ROOT}"/install.* /tmp/myriarch-install.* 2>/dev/null || true)"
   fi
   he_wait_for 60 he_collector_running
   he_check_eq "the collector runs as otelcol" otelcol "$(ps -o user= -p "$(he_collector_pid)" 2>/dev/null | tr -d ' ')"
@@ -420,7 +421,7 @@ scenario_one_command() {
   # minutes: the same values as the scenario "manual" puts into its templates.
   if he_tune_installed_updater; then he_pass "waits of the installed updater shortened for the test (/etc/myriarch/updater.yaml)"; else he_fail "waits of the installed updater shortened for the test"; return 1; fi
   he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
-  he_check_eq "myriarch-updater is active after the restart" active "$(he_unit_state myriarch-updater)"
+  he_check_eq "myriarch-updater is active after the restart" active "$(he_unit_state "$(he_updater_unit)")"
 
   # ---- 7. a configuration rollout
   he_section "7. a configuration rollout: a changed blueprint in Git reaches the collector"
@@ -462,7 +463,7 @@ he_rollout_is_new() { [ "$(he_latest_rollout "$1")" != "$2" ]; } # fleet rollout
 scenario_upgrade() {
   local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
   local arch prev prev_sha token_file cmd_file ilog ilog_up extra col upd cmd
-  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver yaml cold_sha r_update r_back
+  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver cold_sha r_update r_back
 
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
@@ -475,6 +476,12 @@ scenario_upgrade() {
   he_section "1. the published installer bundle of the previous release"
   prev="$(sed -n 's/^UPGRADE_PREVIOUS_VERSION=//p' "${HE_ROOT}/hack/kind/versions.env")"
   if ! [[ "${prev}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then he_fail "UPGRADE_PREVIOUS_VERSION of hack/kind/versions.env" "'${prev}'"; return 1; fi
+  # A release that is not newer than the previous one has nothing to upgrade to (the board tests a candidate against the pin, and a
+  # patch of the previous minor or the pin itself would install the same release twice).
+  if he_tag_not_newer "${HE_RELEASE_TAG}" "${prev}"; then
+    he_skip "upgrade scenario" "release tag ${HE_RELEASE_TAG} is not newer than the previous release ${prev} pinned in hack/kind/versions.env: nothing to upgrade"
+    return 0
+  fi
   if he_bundle_fetch_release "v${prev}"; then
     prev_sha="$(he_sha256 "${HE_BUNDLES}/${HE_BUNDLE_FILE}")"
     he_pass "installer bundle of v${prev} ready, checksums.txt verified keyless" "${HE_BUNDLE_FILE} ${prev_sha}"
@@ -590,10 +597,12 @@ scenario_upgrade() {
     he_wait_for 90 he_agent_is "${upd}" .agent.version "${new_ver}"
     he_check_eq "the updater reports the version ${new_ver}" "${new_ver}" "$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
   fi
-  # install-linux.sh writes updater.yaml from the template of the new bundle again, so the shortened waits are gone
-  yaml="$(he_sudo cat "$(he_updater_config_file)")"
-  he_check_contains "updater.yaml is the template of the new bundle again (the waits of the operator are gone)" "healthTimeout: 120s" "${yaml}"
-  he_check_not_contains "... without the shortened waits" "healthTimeout: 40s" "${yaml}"
+  # install-linux.sh writes updater.yaml from the template of the new bundle again, so the shortened waits are gone: every key that the
+  # test shortened (tune-updater.py) has the value of that template again, and none keeps the shortened value
+  he_bundle_member "${HE_BUNDLES}/${HE_BUNDLE_FILE}" deploy/updater/linux/updater.yaml > "${HE_DIR}/updater-template.yaml"
+  he_sudo cat "$(he_updater_config_file)" > "${HE_DIR}/updater-installed.yaml"
+  he_check_eq "updater.yaml is the template of the new bundle again (the waits of the operator are gone)" "" \
+    "$(he_updater_waits_restored "${HE_DIR}/updater-template.yaml" "${HE_DIR}/updater-installed.yaml")"
   he_check_eq "myriarch.env is unchanged" unchanged "$(he_digest_state "${env_before}" "$(he_file_digest "${HE_CONFIG_DIR}/myriarch.env")")"
   he_check_eq "the enrollment token file is unchanged" unchanged "$(he_digest_state "${tok_before}" "$(he_file_digest "${HE_CONFIG_DIR}/enrollment-token")")"
 

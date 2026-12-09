@@ -941,4 +941,96 @@ expect_ok "the path helpers derive from HE_INSTALL_ROOT, HE_CONFIG_DIR and inter
 t_paths_default() { bash -c '. "$1"; [ "$(he_collector_current)" = /opt/myriarch/collector/current ] && [ "$(he_updater_config_file)" = /etc/myriarch/updater.yaml ]' _ "${LIB}"; }
 expect_ok "... and default to the directories of the installer" t_paths_default
 
+# ---- the backlog helpers: tag against the pin, SHA-256 of a stream, members of a bundle, the tuned keys, the step numbers ---------------
+t_tag_not_newer() {
+  local t rc=0
+  for t in v0.4.1 v0.4.1-rc.1 v0.4.0 v0.3.9 v0.4.0-rc.2; do in_lib -- he_tag_not_newer "${t}" 0.4.1 || { echo "${t} is not newer than 0.4.1"; rc=1; }; done
+  for t in v0.4.2 v0.5.0 v0.5.0-rc.1 v0.10.0 v1.0.0 ""; do ! in_lib -- he_tag_not_newer "${t}" 0.4.1 || { echo "'${t}' is newer than 0.4.1"; rc=1; }; done
+  return "${rc}"
+}
+expect_ok "he_tag_not_newer: the pin, its pre-release and older tags are not newer; newer tags, their pre-releases and an empty tag are" t_tag_not_newer
+t_upgrade_skip() { # a tag that is not newer than the pin: SKIP with the reason, status 0, nothing started
+  local pin
+  pin="$(sed -n 's/^UPGRADE_PREVIOUS_VERSION=//p' "${ROOT}/hack/kind/versions.env")"
+  rm -rf "${W}/skipdir"; mkdir -p "${W}/skipdir"
+  body_of "${HE}/linux.sh" scenario_upgrade > "${W}/skipdir/scenario.sh"
+  HOST_E2E_RELEASE_TAG="v${pin}" bash -c '. "$1"; HE_DIR="$2"; HE_RESULTS="$2/results.txt"; : > "${HE_RESULTS}"
+    he_bundle_fetch_release() { echo "downloaded"; return 1; }
+    he_server_start() { echo "server started"; return 1; }
+    . "$3"; scenario_upgrade; echo "rc=$? skipped=${HE_SKIPPED} failed=${HE_FAILED}"' _ "${LIB}" "${W}/skipdir" "${W}/skipdir/scenario.sh" 2>&1
+}
+OUT="$(t_upgrade_skip)"
+case "${OUT}" in *"rc=0 skipped=1 failed=0"*) ok "the scenario upgrade skips a release tag that is not newer than the pin, with status 0" ;; *) fail "upgrade skip: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+case "${OUT}" in *"not newer than the previous release"*"nothing to upgrade"*) ok "... and says why" ;; *) fail "the skip has no reason: ${OUT}" ;; esac
+case "${OUT}" in *downloaded*|*"server started"*) fail "the skipped scenario went on: ${OUT}" ;; *) ok "... before it downloads or starts anything" ;; esac
+printf 'stdin content\n' > "${W}/sha-input"
+WANT="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "${W}/sha-input")"
+[ "$(in_lib -- he_sha256 "${W}/sha-input")" = "${WANT}" ] && ok "he_sha256 hashes a file" || fail "he_sha256 of a file"
+[ "$(bash -c ". '${LIB}'; he_sha256 < '${W}/sha-input'")" = "${WANT}" ] && ok "he_sha256 hashes standard input when no file is given" || fail "he_sha256 of standard input"
+# a bundle in both layouts: the updater at the top (the release archive) and below ./ (he_bundle_build)
+mkdir -p "${W}/bundle/top/deploy/updater/linux" "${W}/bundle/dot/deploy/updater/linux"
+UPD_NAME="$(bash -c ". '${LIB}'; he_brand UpdaterBinary")"
+printf 'update:\n  healthTimeout: 120s\n' > "${W}/bundle/top/deploy/updater/linux/updater.yaml"
+cp "${W}/bundle/top/deploy/updater/linux/updater.yaml" "${W}/bundle/dot/deploy/updater/linux/updater.yaml"
+printf 'binary bytes\n' > "${W}/bundle/top/${UPD_NAME}"; cp "${W}/bundle/top/${UPD_NAME}" "${W}/bundle/dot/${UPD_NAME}"
+tar -C "${W}/bundle/top" -czf "${W}/bundle-top.tar.gz" "${UPD_NAME}" deploy
+tar -C "${W}/bundle/dot" -czf "${W}/bundle-dot.tar.gz" .
+WANT="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "${W}/bundle/top/${UPD_NAME}")"
+for b in top dot; do
+  [ "$(in_lib -- he_bundle_updater_sha256 "${W}/bundle-${b}.tar.gz")" = "${WANT}" ] && ok "he_bundle_updater_sha256: the updater at the ${b} of the archive" || fail "he_bundle_updater_sha256 (${b})"
+  [ "$(in_lib -- he_bundle_member "${W}/bundle-${b}.tar.gz" deploy/updater/linux/updater.yaml)" = "$(cat "${W}/bundle/top/deploy/updater/linux/updater.yaml")" ] \
+    && ok "he_bundle_member: a template of the archive (${b})" || fail "he_bundle_member (${b})"
+done
+# the tuned keys: the values come from tune-updater.py and the template, never from a literal of the scenario
+t_tune_print() { [ "$(python3 -I "${HE}/tune-updater.py" --print | tr '\n' ' ')" = "healthTimeout=40s healthInterval=2s failedRetryBackoff=15s " ]; }
+expect_ok "tune-updater.py --print names the keys and the shortened values and edits nothing" t_tune_print
+TPLY="${ROOT}/deploy/updater/linux/updater.yaml"
+cp "${TPLY}" "${W}/yaml-restored.yaml"
+cp "${TPLY}" "${W}/yaml-tuned.yaml"; python3 -I "${HE}/tune-updater.py" "${W}/yaml-tuned.yaml"
+cp "${TPLY}" "${W}/yaml-half.yaml"; sed -i.bak 's/^  healthTimeout: .*/  healthTimeout: 40s/' "${W}/yaml-half.yaml"; rm -f "${W}/yaml-half.yaml.bak"
+cp "${TPLY}" "${W}/yaml-backoff.yaml"; python3 - "${W}/yaml-backoff.yaml" <<'EOF_PY'
+import re, sys
+t = open(sys.argv[1]).read()
+open(sys.argv[1], "w").write(re.sub(r"^(update:[ \t]*\n)", r"\1  failedRetryBackoff: 15s\n", t, count=1, flags=re.M))
+EOF_PY
+[ -z "$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-restored.yaml")" ] && ok "a file that is the template passes the check of the tuned keys" || fail "the template fails the tuned-keys check"
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-tuned.yaml")"
+case "${OUT}" in *"healthTimeout is \"40s\""*"healthInterval"*"failedRetryBackoff"*) ok "a file with the shortened waits fails it, for each key" ;; *) fail "tuned file: ${OUT}" ;; esac
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-half.yaml")"
+case "${OUT}" in *"healthTimeout still has the shortened value"*) ok "... also when only one key is still shortened" ;; *) fail "half-tuned file: ${OUT}" ;; esac
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-backoff.yaml")"
+case "${OUT}" in *"failedRetryBackoff"*) ok "... and a key that the template does not have" ;; *) fail "extra key: ${OUT}" ;; esac
+# the numbers of the steps: the list in the header of each scenario, the numbers that it prints, and the list of the development guide
+steps_header() { # file scenario: the numbers of the list of "Scenario NAME" in the header comment
+  awk -v n="$2" '$0 ~ "^[# ]*Scenario \"" n "\"" { on = 1; next } on && /^[# ]*Scenario "/ { on = 0 } on && /^[# ]+[0-9]+\. / { x = $0; sub(/^[# ]+/, "", x); sub(/\..*/, "", x); print x }' "$1"
+}
+steps_printed() { # file scenario-function: he_section numbers plus the two numbers that he_update_with_rollback is given
+  body_of "$1" "$2" | awk '
+    match($0, /he_section "[0-9]+\./) { x = substr($0, RSTART + 12, RLENGTH - 13); print x }
+    /he_update_with_rollback "/ { n = split($0, a, " "); for (i = 1; i <= n; i++) if (a[i] == "\"${v_new}\"") { print a[i + 1]; print a[i + 2] } }'
+}
+steps_doc() { # scenario: the numbers of the list that follows "The scenario `NAME`" in the development guide
+  awk -v n="$1" 'index($0, "The scenario `" n "`") == 1 { on = 1; next } on && (/^The scenario `/ || /^Nothing in the log/ || /^#### /) { on = 0 } on && /^[0-9]+\. / { x = $0; sub(/\..*/, "", x); print x }' "${ROOT}/docs/development.md"
+}
+t_steps() {
+  local sc fn h p d rc=0
+  for sc in manual one-command upgrade; do
+    fn="scenario_${sc//-/_}"
+    h="$(steps_header "${HE}/linux.sh" "${sc}" | sort -n | tr '\n' ' ')"
+    p="$(steps_printed "${HE}/linux.sh" "${fn}" | sort -n | tr '\n' ' ')"
+    d="$(steps_doc "${sc}" | sort -n | tr '\n' ' ')"
+    [ -n "${h}" ] && [ "${h}" = "${p}" ] || { echo "${sc}: the header lists '${h}', the scenario prints '${p}'"; rc=1; }
+    [ "${h}" = "${d}" ] || { echo "${sc}: the header lists '${h}', docs/development.md lists '${d}'"; rc=1; }
+  done
+  return "${rc}"
+}
+expect_ok "the steps of linux.sh: header, printed numbers and docs/development.md agree for each scenario" t_steps
+t_steps_windows() {
+  local h p
+  h="$(awk '/^  Scenario "one-command"/ { on = 1; next } on && /^  The token is masked/ { on = 0 } on && /^ +[0-9]+\. / { x = $0; sub(/^ +/, "", x); sub(/\..*/, "", x); print x }' "${WIN}" | sort -n | tr '\n' ' ')"
+  p="$(awk '/Write-HeSection .[0-9]+\./ { x = $0; sub(/.*Write-HeSection .?/, "", x); sub(/\..*/, "", x); print x } /-N1 [0-9]+ -N2 [0-9]+/ { n = split($0, a, " "); for (i = 1; i <= n; i++) if (a[i] == "-N1" || a[i] == "-N2") { x = a[i + 1]; sub(/[^0-9].*/, "", x); print x } }' "${WIN}" | sort -n | tr '\n' ' ')"
+  [ -n "${h}" ] && [ "${h}" = "${p}" ] || { echo "windows.ps1: the header lists '${h}', the scenario prints '${p}'"; return 1; }
+}
+expect_ok "the steps of windows.ps1: the header and the printed numbers agree" t_steps_windows
+
 finish_tests "host-e2e-test"

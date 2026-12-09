@@ -30,9 +30,10 @@
     6. the host registers: a healthy collector in the fleet windows-hosts at the target version of that fleet, the updater linked;
        the services, the account of the supervisor, the registry key and the ACLs are what the documentation promises
     7. a configuration rollout: a changed blueprint in Git reaches the collector
-    8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
-       retry succeeds)
-    9. install-windows.ps1 -Uninstall -Purge, and nothing is left: no service, no file, no registry key, no process, no listener,
+    8. a version update through the updater: the new collector is killed during the health check, the updater rolls back and the
+       rollout pauses
+    9. retry-failed: the update succeeds
+   10. install-windows.ps1 -Uninstall -Purge, and nothing is left: no service, no file, no registry key, no process, no listener,
        no working directory of the command, and the throwaway CA is out of the machine store
   The token is masked in the log; the upload takes the files of an allow-list only, never the token file or the rendered command.
   After a failure the logs, the state of both services and of the files and the Application event log are collected as artifacts

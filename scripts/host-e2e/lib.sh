@@ -3,16 +3,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Harness of the host end-to-end test (docs/development.md, "Host end-to-end test"). Sourced by the scenario scripts
-# (scripts/host-e2e/linux.sh), never executed. bash 3.2 compatible, so that the unit test (ci/tests/host-e2e-test.sh) runs on a
-# developer Mac too; the scenarios themselves run on Ubuntu runners of GitHub Actions only.
+# (scripts/host-e2e/linux.sh and first-host.sh), never executed. bash 3.2 compatible, so that the unit test (ci/tests/host-e2e-test.sh)
+# runs on a developer Mac too; the scenarios themselves run on Ubuntu runners of GitHub Actions only.
 #
 # Why this is a library: a scenario is a function that uses the pieces below, and a second scenario (another way to install the
 # host, another platform) reuses them. The structure is part of the design:
 #   * lib.sh holds the harness: the guard, the results, a throwaway CA, an https file server, the mirror of the collector and
 #     supervisor files, the myriarchd server (he_server_start accepts extra flags), the REST helper, the host reset and the
 #     collection of the artifacts that CI uploads;
-#   * a scenario lives in a script of its own (linux.sh: "manual", the installer as docs/tasks/connect-a-host.md describes it, and
-#     "one-command", the command that the server renders, run unchanged);
+#   * a scenario lives in a script of its own: linux.sh has "manual" (the installer as docs/tasks/connect-a-host.md describes it),
+#     "one-command" (the command that the server renders, run unchanged) and "upgrade" (a host of the previous release against the
+#     server of this commit, upgraded); first-host.sh runs the start page docs/getting-started/first-host.md;
 #   * every scenario ends with `install-linux.sh --uninstall --purge` and the check that nothing is left (he_reset_host), and
 #     the workflow calls scenarios by name, so adding one means adding a function and a workflow step.
 #
@@ -32,8 +33,9 @@
 #
 # Environment: CI, HOST_E2E (guard), HOST_E2E_DIR (work directory), HOST_E2E_BIN_DIR (myriarchd, myriarch-updater and myrctl,
 # default bin/), HOST_E2E_DEPLOY_DIR (the deploy/ tree with the installer and templates, default the checkout),
-# HOST_E2E_RELEASE_TAG (the scenario "one-command" installs from the published installer bundle of this release, for example
-# v0.2.0-rc.1, instead of a bundle built from the checkout),
+# HOST_E2E_RELEASE_TAG (the scenarios "one-command", "upgrade" and first-host use the published release of this tag, for example
+# v0.2.0-rc.1: "one-command" installs from its installer bundle instead of a bundle built from the checkout, "upgrade" upgrades with it,
+# first-host tests that release),
 # HOST_E2E_PORT_SERVER, _PG, _MIRROR, _EVIL (ports, defaults 18443, 54341, 19443, 19444).
 
 # shellcheck disable=SC2034  # the HE_* settings are used by the scripts that source this library
@@ -138,8 +140,10 @@ he_arch() {
   esac
 }
 
-he_sha256() { # file
-  if he_have sha256sum; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi
+# he_sha256 [file]: the SHA-256 (lower-case hex) of the file, or of standard input when no file is given (shasum where there is no sha256sum,
+# as on a Mac).
+he_sha256() {
+  if he_have sha256sum; then sha256sum ${1+"$1"} | awk '{print $1}'; else shasum -a 256 ${1+"$1"} | awk '{print $1}'; fi
 }
 
 # ----------------------------------------------------------------------------------------------------- the guard ---
@@ -161,18 +165,20 @@ he_require_sudo() {
 # Prints one line for every trace of an installation (files, user, units, processes, listeners); nothing means clean. Also the
 # check of he_reset_host ("nothing is left") and, before a scenario, the proof that the host is fresh.
 he_host_leftovers() {
-  local p name pid f
-  for p in /opt/myriarch /etc/myriarch /var/lib/otelcol /var/lib/myriarch-updater \
-    /etc/systemd/system/otelcol-supervisor.service /etc/systemd/system/myriarch-updater.service; do
+  local p name pid f updater unit
+  updater="$(he_brand UpdaterBinary)"
+  unit="$(he_updater_unit)"
+  for p in "${HE_INSTALL_ROOT}" "${HE_CONFIG_DIR}" /var/lib/otelcol "/var/lib/${updater}" \
+    /etc/systemd/system/otelcol-supervisor.service "/etc/systemd/system/${unit}.service"; do
     if [ -e "${HE_FS_ROOT}${p}" ] || [ -L "${HE_FS_ROOT}${p}" ]; then echo "path ${p}"; fi
   done
   if [ -d "${HE_FS_ROOT}/etc/systemd/system" ]; then
-    find "${HE_FS_ROOT}/etc/systemd/system" -maxdepth 3 \( -name 'otelcol-supervisor*' -o -name 'myriarch-updater*' \) 2>/dev/null \
+    find "${HE_FS_ROOT}/etc/systemd/system" -maxdepth 3 \( -name 'otelcol-supervisor*' -o -name "${unit}*" \) 2>/dev/null \
       | while IFS= read -r f; do echo "path ${f#"${HE_FS_ROOT}"}"; done
   fi
   if id -u otelcol >/dev/null 2>&1; then echo "user otelcol"; fi
   if he_have pgrep; then
-    for name in opampsupervisor otelcol-contrib myriarch-updater; do
+    for name in opampsupervisor otelcol-contrib "${updater}"; do
       # the comm of a process is cut to 15 characters
       pid="$(pgrep -x "$(printf '%.15s' "${name}")" 2>/dev/null | head -n 1)"
       if [ -n "${pid}" ]; then echo "process ${name} (pid ${pid})"; fi
@@ -182,8 +188,8 @@ he_host_leftovers() {
     ss -Hltn 2>/dev/null | awk '{print $4}' | grep -E ':(13133|13134)$' | while IFS= read -r f; do echo "listener ${f}"; done
   fi
   if he_have systemctl; then
-    systemctl list-unit-files --no-legend 'otelcol-supervisor.service' 'myriarch-updater.service' 2>/dev/null \
-      | awk '$1 ~ /^(otelcol-supervisor|myriarch-updater)\.service$/ {print "unit-file " $1}'
+    systemctl list-unit-files --no-legend 'otelcol-supervisor.service' "${unit}.service" 2>/dev/null \
+      | awk -v u="${unit}.service" '$1 == "otelcol-supervisor.service" || $1 == u {print "unit-file " $1}'
   fi
 }
 
@@ -396,7 +402,7 @@ he_https_start() { # name docroot port: serves the directory over https on 127.0
 # plus the myriarch-updater of this checkout under updater/. The mirror builder verifies SHA-256 and the Sigstore bundle of every
 # file offline against a trusted root it fetches through TUF, so the test runs real upstream files and not copies of them.
 he_updater_asset() { # prints the file name of the updater below updater/ (version of this checkout, as in a release)
-  printf 'myriarch-updater_%s_linux_%s' "$(tr -d '[:space:]' < "${HE_ROOT}/VERSION")" "$(he_arch)"
+  printf '%s_%s_linux_%s' "$(he_brand UpdaterBinary)" "$(tr -d '[:space:]' < "${HE_ROOT}/VERSION")" "$(he_arch)"
 }
 
 he_mirror_build() {
@@ -697,8 +703,32 @@ he_prepare_templates() {
 # The same shortening for the updater that is installed (the scenario "one-command" installs the templates of the bundle unchanged, as
 # a person would, and tunes the configuration afterwards, as an operator may): the file is edited as root and the updater restarted.
 he_tune_installed_updater() {
-  he_sudo python3 -I "${HE_LIB_DIR}/tune-updater.py" /etc/myriarch/updater.yaml || return 1
-  he_sudo systemctl restart myriarch-updater.service
+  he_sudo python3 -I "${HE_LIB_DIR}/tune-updater.py" "$(he_updater_config_file)" || return 1
+  he_sudo systemctl restart "$(he_updater_unit).service"
+}
+
+# The value of a key of the update: block of an updater.yaml (indented by two spaces); nothing when the key is not there.
+he_yaml_update_value() { # file key
+  awk -v k="$2" '
+    /^update:[ \t]*$/ { on = 1; next }
+    on && /^[^ \t#]/ { on = 0 }
+    on && index($0, "  " k ":") == 1 { v = substr($0, length(k) + 4); sub(/[ \t]*#.*$/, "", v); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v); print v; exit }
+  ' "$1"
+}
+
+# he_updater_waits_restored TEMPLATE UPDATER-YAML: what the second run of the installer has to do to an updater.yaml that the test
+# shortened. Every key that tune-updater.py sets has the value of the template again (or is absent, as in the template), and none has the
+# shortened value. The shortened values come from tune-updater.py (--print), the template values from the template of the bundle. Prints
+# one line per problem and nothing when the file is as the template leaves it.
+he_updater_waits_restored() {
+  local key tuned want got
+  while IFS='=' read -r key tuned; do
+    [ -n "${key}" ] || continue
+    want="$(he_yaml_update_value "$1" "${key}")"
+    got="$(he_yaml_update_value "$2" "${key}")"
+    if [ "${got}" != "${want}" ]; then printf '%s is "%s", the template has "%s"; ' "${key}" "${got}" "${want}"; fi
+    if [ "${got}" = "${tuned}" ] && [ "${want}" != "${tuned}" ]; then printf '%s still has the shortened value; ' "${key}"; fi
+  done < <(python3 -I "${HE_LIB_DIR}/tune-updater.py" --print)
 }
 
 # ---------------------------------------------------------------------------------- installer bundle and command ---
@@ -765,11 +795,15 @@ he_bundle_prepare() {
   HE_BUNDLE_SHA="$(he_sha256 "${HE_BUNDLES}/${HE_BUNDLE_FILE}")"
 }
 
-# The SHA-256 of the myriarch-updater inside an installer bundle (the release archive has it at the top, the one of he_bundle_build as ./).
+# The content of one file of an installer bundle on standard output. The release archive lists its files at the top, the archive of
+# he_bundle_build below ./, so both spellings are tried.
+he_bundle_member() { # bundle-file member
+  tar -xzOf "$1" "$2" 2>/dev/null || tar -xzOf "$1" "./$2"
+}
+
+# The SHA-256 of the myriarch-updater inside an installer bundle.
 he_bundle_updater_sha256() { # bundle-file
-  local updater
-  updater="$(he_brand UpdaterBinary)"
-  { tar -xzOf "$1" "${updater}" 2>/dev/null || tar -xzOf "$1" "./${updater}"; } | sha256sum | awk '{print $1}'
+  he_bundle_member "$1" "$(he_brand UpdaterBinary)" | he_sha256
 }
 
 # Renders the command for this host through the API, as the dialog does: the variant with the token in the command (a placeholder, which
@@ -806,13 +840,13 @@ he_command_run() { # commandfile logfile
 he_diag() {
   local d="${HE_DIR}/diag" u
   he_log "collecting diagnostics"
-  for u in otelcol-supervisor myriarch-updater; do
+  for u in otelcol-supervisor "$(he_updater_unit)"; do
     he_sudo systemctl status "${u}.service" --no-pager -l > "${d}/status-${u}.txt" 2>&1 || true
     he_sudo journalctl -u "${u}.service" --no-pager -n 600 > "${d}/journal-${u}.txt" 2>&1 || true
   done
-  he_sudo find /opt/myriarch /etc/myriarch /var/lib/otelcol /var/lib/myriarch-updater -maxdepth 4 -ls > "${d}/files.txt" 2>&1 || true
-  he_sudo cat /etc/myriarch/supervisor.yaml > "${d}/supervisor.yaml" 2>/dev/null || true
-  he_sudo cat /etc/myriarch/updater.yaml > "${d}/updater.yaml" 2>/dev/null || true
+  he_sudo find "${HE_INSTALL_ROOT}" "${HE_CONFIG_DIR}" /var/lib/otelcol "/var/lib/$(he_brand UpdaterBinary)" -maxdepth 4 -ls > "${d}/files.txt" 2>&1 || true
+  he_sudo cat "${HE_CONFIG_DIR}/supervisor.yaml" > "${d}/supervisor.yaml" 2>/dev/null || true
+  he_sudo cat "$(he_updater_config_file)" > "${d}/updater.yaml" 2>/dev/null || true
   ps -eo pid,user,args 2>/dev/null | grep -E 'opampsupervisor|otelcol-contrib|myriarch|python3' | grep -v grep > "${d}/processes.txt" || true
   if he_have ss; then ss -ltnp > "${d}/listeners.txt" 2>&1 || true; fi
   if [ -f "${HE_JAR}" ] && [ -n "${HE_CSRF:-}" ]; then
@@ -835,13 +869,14 @@ he_diag() {
 # to diag/preflight-sandbox.txt and to the log. The probe files live in /usr/local/libexec while it runs (ProtectHome and PrivateTmp
 # hide the work directory from the units) and are removed afterwards.
 he_probe_preflight_sandbox() {
-  local out="${HE_DIR}/diag/preflight-sandbox.txt" unit=/etc/systemd/system/myriarch-updater.service account bin stage line i j label
+  local out="${HE_DIR}/diag/preflight-sandbox.txt" unit account bin stage line i j label
   local dir="${HE_WORK}/preflight-probe" lib=/usr/local/libexec/he-preflight-probe target
   local -a props=() args=() targets=()
+  unit="/etc/systemd/system/$(he_updater_unit).service"
   mkdir -p "${dir}" "${HE_DIR}/diag"
   : > "${out}"
   account="$(he_sudo systemctl show -p User --value otelcol-supervisor.service 2>/dev/null)"
-  bin="$(readlink -f /opt/myriarch/collector/current 2>/dev/null)/otelcol-contrib"
+  bin="$(readlink -f "$(he_collector_current)" 2>/dev/null)/otelcol-contrib"
   if [ -z "${account}" ] || [ ! -x "${bin}" ]; then echo "nothing to probe (account '${account}', binary ${bin})" >> "${out}"; return 0; fi
   while IFS= read -r line; do props+=("${line}"); done < <(sed -n '/^\[Service\]/,/^\[Install\]/p' "${unit}" \
     | grep -E '^(NoNewPrivileges|PrivateTmp|ProtectHome|ProtectSystem|ReadWritePaths|StateDirectory|ProtectKernelTunables|ProtectKernelModules|ProtectKernelLogs|ProtectControlGroups|ProtectClock|ProtectHostname|PrivateDevices|RestrictAddressFamilies|RestrictNamespaces|RestrictSUIDSGID|LockPersonality|SystemCallArchitectures|CapabilityBoundingSet|LimitNOFILE)=')
@@ -913,7 +948,7 @@ GO
   fi
   he_sudo install -d -m 0755 "${lib}" && he_sudo install -m 0755 "${dir}/probe" "${dir}/probe.py" "${lib}/" || return 0
   # the installed binary, and a copy in a staging directory as the updater makes one (versions/<v>.tmp-<suffix>, 0755)
-  stage=/opt/myriarch/collector/versions/probe.tmp-he
+  stage="$(he_collector_version_dir probe.tmp-he)"
   he_sudo install -d -m 0755 "${stage}" && he_sudo install -m 0755 "${bin}" "${stage}/otelcol-contrib" && targets+=("${stage}/otelcol-contrib")
   targets=("${bin}" "${targets[@]}")
   {
@@ -1043,14 +1078,23 @@ he_prepare_shared() {
   else he_fail "mirror serves the supervisor in the layout cmd/opampsupervisor/v<version>/"; fi
 }
 
-# Hardened hosts mount /tmp noexec (a rule of the CIS benchmarks and of the DISA STIG). The window below is a bind mount of /tmp onto
-# itself that is then remounted noexec, nosuid and nodev: the files stay where they are, and umount -l takes the window away.
 # he_tag_before <tag> <X.Y.Z>: true when the release tag is lower than X.Y.Z (a pre-release of X.Y.Z counts as X.Y.Z; an empty tag is
 # never before: a run from this checkout has no tag).
 he_tag_before() {
   [ -n "$1" ] || return 1
   awk -v a="${1#v}" -v b="$2" 'BEGIN { sub(/-.*/, "", a); split(a, x, "."); split(b, y, "."); for (i = 1; i <= 3; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 } exit 1 }'
 }
+
+# he_tag_not_newer <tag> <X.Y.Z>: true when the release tag is not newer than X.Y.Z: lower, or the same version (a pre-release of X.Y.Z
+# is the same version). An empty tag is never "not newer": a run from this checkout has no tag, and its bundle is the newest there is.
+he_tag_not_newer() {
+  [ -n "$1" ] || return 1
+  he_tag_before "$1" "$2" && return 0
+  [ "$(printf '%s' "${1#v}" | sed 's/-.*//')" = "$2" ]
+}
+
+# Hardened hosts mount /tmp noexec (a rule of the CIS benchmarks and of the DISA STIG). The window below is a bind mount of /tmp onto
+# itself that is then remounted noexec, nosuid and nodev: the files stay where they are, and umount -l takes the window away.
 
 # he_tmp_is_noexec [dir]: true when a program in the directory (default /tmp) does not start (status 126).
 he_tmp_is_noexec() {

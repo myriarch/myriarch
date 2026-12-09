@@ -1206,9 +1206,9 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    same `scripts/host-e2e/tune-updater.py`), so that the rollback and the retry take minutes.
 7. A configuration rollout: the blueprint of the GitOps fixture changes, `POST /gitops/actions/sync`, the configuration rollout
    completes, the collector is `in_sync` again and reports the changed configuration.
-8. The update to 0.166.0 with a failure, the rollback by the updater and the retry, as in steps 7 and 8 of `manual`
-   (`he_update_with_rollback`).
-9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
+8. The update to 0.166.0 with a failure and the rollback by the updater, as in step 7 of `manual` (`he_update_with_rollback`).
+9. `retry-failed`: the update succeeds, as in step 8 of `manual`.
+10. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
 
 The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) tests a Linux host of the release pinned in
 `hack/kind/versions.env` against the server of the commit: the updater of the previous release updates the collector through a cold
@@ -1250,7 +1250,12 @@ protocol.
 10. `install-linux.sh --uninstall --purge` and the proof that nothing is left.
 
 The scenario adds about three minutes to the job. With `HOST_E2E_RELEASE_TAG` the flow is the same; step 7 uses the published bundle of
-that release.
+that release, and a tag that is not newer than the pinned release (or a pre-release of it) is a SKIP with the reason, because there is
+nothing to upgrade to.
+
+Each scenario has one numbering of its steps: the list in the header of its script, the numbers that it prints and the list in this
+guide agree, and `ci/tests/host-e2e-test.sh` compares them. The workflow runs the scenarios `one-command` and `upgrade` also after a
+failed earlier scenario, so one failure does not hide the next one; only a failed build or a cancelled run stops them.
 
 Nothing in the log or the upload may hold the token: the harness masks it, the installer and the command never print it, and the
 upload takes the allow-list of files only, never the token file, `command.sh` or `commands-response.json`. The test of the script
@@ -1358,7 +1363,7 @@ to at least five minutes below that of the job, with copies of the workflow that
 | `HOST_E2E_DIR` | work directory (default `.cache/host-e2e`) |
 | `HOST_E2E_BIN_DIR` | the directory with `myriarchd`, `myriarch-updater` and `myrctl` (default `bin/`; `make build` makes them) |
 | `HOST_E2E_DEPLOY_DIR` | the `deploy/` tree with the installer and the templates (default the checkout) |
-| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout; for `upgrade`: upgrade with the bundle of this release |
+| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout; for `upgrade`: upgrade with the bundle of this release (the scenario is skipped when the tag is not newer than `UPGRADE_PREVIOUS_VERSION`: there is nothing to upgrade) |
 | `HOST_E2E_PORT_SERVER`, `_PG`, `_MIRROR`, `_EVIL` | ports of `myriarchd`, its PostgreSQL, the mirror and the tampered mirror (18443, 54341, 19443, 19444) |
 
 A failed run: download the artifact `host-e2e-linux-<runner>` (Windows: `host-e2e-windows-<shell>`) of the run; `results.txt` lists every check, `diag/journal-*.txt` the
