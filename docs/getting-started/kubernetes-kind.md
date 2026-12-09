@@ -27,7 +27,7 @@ checkout instead, add `QUICKSTART_SOURCE=commit` to the commands ([below](#start
 | kind cluster `myriarch` | One control plane and two workers, with its own kubeconfig (`.cache/kind/kubeconfig`); `~/.kube` is never touched. |
 | `myriarch` (namespace `myriarch`) | The server from the chart `myriarch`, two replicas, GitOps over SSH, Pod Security level `restricted`, a bootstrap admin with a one-time token. |
 | PostgreSQL and a Git server (namespace `probe-infra`) | The demo database and the Git repository that holds the fleets, blueprints and policies. |
-| `kind-gw` | The chart `myriarch-collector` as a **StatefulSet** with two replicas in container mode: the fleet `kind-gateway`. It starts on collector 0.161.0, so that you can update it. |
+| `kind-gw` | The chart `myriarch-collector` as a **StatefulSet** with two replicas in container mode: the fleet `kind-gateway`. It starts on collector 0.165.0, so that you can update it. |
 | `kind-nodes` | The same chart as a **DaemonSet**, one collector per worker node: the fleet `kind-nodes`. |
 | Simulator (optional) | `QUICKSTART_SIM=1` adds 20 simulated collectors in the fleets `sim-edge` and `sim-dc`. |
 
@@ -45,7 +45,7 @@ production-like policy waits minutes; see [Rollouts](../concepts/rollouts.md#hea
   `KIND_SYSTEM_TOOLS` out; that needs Go, `make` and a few minutes more).
 - Go (the script builds the small tool that fetches the Sigstore root of trust and validates the Git repository), `git`, `make`,
   `curl`, `jq`, `python3`, `openssl` and `ssh-keygen`.
-- Network access to `ghcr.io`, Docker Hub, GitHub (the collector 0.162.0 is downloaded from its release),
+- Network access to `ghcr.io`, Docker Hub, GitHub (the collector 0.166.0 is downloaded from its release),
   `tuf-repo-cdn.sigstore.dev`, the Go module proxy (`proxy.golang.org`, and `sum.golang.org` for the checksums) and the Alpine
   package mirror (`dl-cdn.alpinelinux.org`, which the pod of the Git server installs `git` and `openssh-server` from). Two more
   are needed only in some cases: `dl.k8s.io` for the pinned `kubectl` (not with `KIND_SYSTEM_TOOLS=1`), and the npm registry
@@ -117,8 +117,8 @@ contains `timeout: 7s`.
 
 ## Your first version rollout
 
-The gateway runs collector 0.161.0; the frame in Git offers 0.161.0 and 0.162.0. Open the fleet `kind-gateway` and choose *Update to
-version 0.162.0* in the section *Target version*. The dialog preselects 0.162.0 under *Target version*; select *Update to 0.162.0*.
+The gateway runs collector 0.165.0; the frame in Git offers 0.165.0 and 0.166.0. Open the fleet `kind-gateway` and choose *Update to
+version 0.166.0* in the section *Target version*. The dialog preselects 0.166.0 under *Target version*; select *Update to 0.166.0*.
 The server downloads the collector from its GitHub release (about 110 MB, once) and
 verifies its SHA-256 and Sigstore bundle; the `myriarch-updater` in each gateway pod downloads it from the server, verifies it
 again offline against the trusted root in the ConfigMap `myriarch-trust`, swaps the binary on the volume `binaries` and

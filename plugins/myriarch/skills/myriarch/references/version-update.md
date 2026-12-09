@@ -1,6 +1,6 @@
 # Update collectors to a newly approved version
 
-Use when: "update the collectors to 0.163.1", "approve version X for the fleet", "choose a version in the UI", "the fleet is on
+Use when: "update the collectors to 0.167.0", "approve version X for the fleet", "choose a version in the UI", "the fleet is on
 hold", "clear the version choice", "which collectors still run the old version". Role: `fleet_operator` for choose, clear and the
 rollout actions and `auditor` for the audit check (Available from v0.5.0; before that `operator`); `viewer` for the other checks; write access to the GitOps repository for the
 cleanup. Do [version-frame.md](version-frame.md) first: the release, the frame in Git, the executor, the policy, prefetch and the component list.
@@ -17,7 +17,7 @@ be a downgrade), deleting an artifact.
 UI: the fleet page, section *Target version*, button *Update to version {{version}}* (*Update version* when nothing is
 selectable), the reason in *Reason (stored in the audit log)*, then *Update to {{version}}*. The release page offers the same
 button for the fleets whose frame allows it. API: `POST /api/v1/fleets/<fleet>/actions/select-version` with
-`{"version":"0.163.1","reason":"canary first","expectedTargetVersion":"0.162.0"}`. The reason has at most 500 characters and is
+`{"version":"0.167.0","reason":"canary first","expectedTargetVersion":"0.166.0"}`. The reason has at most 500 characters and is
 required when the frame sets `requireReason`. The call waits up to 10 seconds for the plan; read `message`:
 
 - `planned: true` with `rolloutId` and `targets`: the rollout exists.
@@ -33,17 +33,17 @@ Errors: 409, the target changed meanwhile (read it again); 412, `allowed` is fal
 
 With [operate-rollouts.md](operate-rollouts.md): `GET /api/v1/rollouts?fleet=<fleet>&kind=version&active=true`;
 `GET /api/v1/rollouts/<id>/targets?wave=0` shows `progress.phase` per collector. Before an approval the canary collectors report
-0.163.1 and are healthy, and the component list is saved. `{"wave":1}` is *Approve wave 2* in the UI.
+0.167.0 and are healthy, and the component list is saved. `{"wave":1}` is *Approve wave 2* in the UI.
 
 ## Verify
 
-The rollout is `completed`; `GET /api/v1/agents/facets?kind=collector&fleet=<fleet>` lists only 0.163.1. Offline collectors are
+The rollout is `completed`; `GET /api/v1/agents/facets?kind=collector&fleet=<fleet>` lists only 0.167.0. Offline collectors are
 `skipped` and join a later rollout when they come back. *Outdated only* on *Agents* means below the newest stable release, not
 below the fleet target.
 
 ## Cleanup
 
-A merge request: one commit sets `spec.collector.version: 0.163.1` (the UI choice is deleted; Git now names what runs, so no
+A merge request: one commit sets `spec.collector.version: 0.167.0` (the UI choice is deleted; Git now names what runs, so no
 rollout follows) and narrows the frame if wanted. Never narrow the frame below an active choice: it becomes invalid and puts the
 fleet on hold. Check `status.versionTarget.source` is `git` and the audit entry `fleet.version.superseded` with
 `GET /api/v1/audit?targetType=fleet&targetId=<fleet>`. Old artifacts leave the cache above `artifacts.maxCacheBytes`, least

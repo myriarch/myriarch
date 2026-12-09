@@ -35,8 +35,8 @@ The fleets `linux-hosts` and `windows-hosts` of the example repository use the e
    previous one itself.
 4. The collector reports the new version and the target is complete.
 
-With the simulator running ([Simulate a fleet](simulate-a-fleet.md)), the simulated edge hosts start on 0.161.0, one version
-below the Git target 0.162.0, so `myriarchd` creates version rollouts as soon as it starts. The first rollout downloads the
+With the simulator running ([Simulate a fleet](simulate-a-fleet.md)), the simulated edge hosts start on 0.161.0, below
+the Git target 0.166.0, so `myriarchd` creates version rollouts as soon as it starts. The first rollout downloads the
 release archives from GitHub (several hundred megabytes for all platforms); `GET /api/v1/artifacts` shows each artifact with
 its status (`pending`, `downloading`, `ready` or `failed` with the error) and `POST /api/v1/artifacts/actions/prefetch` loads versions in
 advance.
@@ -80,12 +80,12 @@ Git sets the frame, the UI chooses within it. A fleet that enables selection lis
 spec:
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0              # the Git target
+    version: 0.166.0              # the Git target
   update:
     executor: updater
     selection:
       enabled: true
-      versionRange: ">=0.161.0, <=0.162.0"
+      versionRange: ">=0.165.0, <=0.166.0"
 ```
 
 On the page of such a fleet, the section "Target version" offers **Update to version** *X* for the newest selectable version, and **Update version** when none is selectable. The dialog lists the selectable
@@ -95,14 +95,14 @@ choice, and the leader creates a version rollout with the fleet's version policy
 frame names one. A running version rollout to another version is superseded. The role *fleet_operator* is required.
 
 The same operation over the REST API. The example frame above is the one of the quickstart fleet `linux-hosts`, whose Git
-target is already `0.162.0`: it marks `0.162.0` as `current_target` and `0.161.0` as `downgrade_not_allowed`, so nothing is
+target is already `0.166.0`: it marks `0.166.0` as `current_target` and `0.165.0` as `downgrade_not_allowed`, so nothing is
 selectable. To try a choice, widen the frame in your working copy, for example with `allowDowngrade: true` (then
-`0.161.0` is selectable), or with a `versionRange` that includes a newer release. The call below assumes such a working copy
-whose Git target is `0.162.0` and a selection of `0.161.0`:
+`0.165.0` is selectable), or with a `versionRange` that includes a newer release. The call below assumes such a working copy
+whose Git target is `0.166.0` and a selection of `0.165.0`:
 
 ```bash
 api localhost:8080/api/v1/fleets/linux-hosts/version-options | jq '.options[] | {version, selectable}'
-api -X POST -d '{"version":"0.161.0","reason":"known good version","expectedTargetVersion":"0.162.0"}' \
+api -X POST -d '{"version":"0.165.0","reason":"known good version","expectedTargetVersion":"0.166.0"}' \
   localhost:8080/api/v1/fleets/linux-hosts/actions/select-version
 api -X POST -d '{"reason":"back to Git"}' localhost:8080/api/v1/fleets/linux-hosts/actions/clear-version-selection
 ```
@@ -180,7 +180,7 @@ see the [development guide](../development.md).
 ## Work offline with a local mirror
 
 `artifacts.sourceBaseUrl` can point to any server with the layout of the upstream releases,
-`<base>/<tag>/<asset>` (for example `v0.162.0/otelcol-contrib_0.162.0_linux_amd64.tar.gz` and the matching `.sha256`). For
+`<base>/<tag>/<asset>` (for example `v0.166.0/otelcol-contrib_0.166.0_linux_amd64.tar.gz` and the matching `.sha256`). For
 local experiments with the simulator, `scripts/e2e/mirror.py` serves synthetic archives for every version, so that no
 network access is needed:
 
