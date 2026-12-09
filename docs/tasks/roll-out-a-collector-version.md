@@ -54,7 +54,7 @@ window in local time as a comment. See [Rollouts](../concepts/rollouts.md#mainte
 The policy `canary-then-all` has `onFailure: pause`: the updater already restored the failed host, and a person decides
 whether the rest of the fleet is updated (`resume`, `retry-failed`, `abort` or `rollback` on the rollout, buttons in the UI
 or the API actions described in [Roll out a configuration change](roll-out-a-config-change.md)). After a failed installation
-the updater does not retry the same content for 10 minutes (`update.failedRetryBackoff` in `updater.yaml`); the package status
+the updater does not retry the same content for 10 minutes, or for one minute after a download whose body was cut (`update.failedRetryBackoff` in `updater.yaml`); the package status
 `INSTALL_FAILED` then carries the message "install of v... failed ... ago (...); not retrying for another ...". "Retry failed" on the rollout is the short way.
 
 ### Policies on the host
