@@ -165,7 +165,7 @@ failure after the stop is rolled back.
    (default 60 seconds), and there is no overall timeout because archives are large.
 3. Compare the SHA-256 of the spool file with the offered `content_hash`. A missing or wrong hash fails the attempt.
 4. Verify the signature ([below](#signature-verification)).
-5. Unpack only the collector binary from the archive root into a staging directory next to `versions/` (`<version>.tmp-<random>`,
+5. Unpack only the collector binary from the archive root into a staging directory in `versions/` (`versions/<version>.tmp-<random>`,
    on the file system of the installed versions; the updater runs no binary from the temporary directory of the system, so a `/tmp`
    mounted `noexec` does not affect it), preventing path traversal and
    bounding the size, and make it executable.

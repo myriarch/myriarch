@@ -159,7 +159,7 @@ You do not need to run these steps for a host that you install with the scripts:
   replace the verification above, and none of them removes anything. The Windows installer checks first that PowerShell runs it
   in the full language mode (`language_mode_unsupported`). Both installers stop at a package of the upstream project, whose
   collector service would run next to the one that myriarch manages (`conflicting_install`), and the Windows installer stops
-  on ARM64 without `-Arch amd64` (`unsupported_platform`), all before they download or write anything. When the installation
+  on ARM64 without `-Arch amd64` (`unsupported_platform`), all before they download or write anything. The Linux installer also checks before that that `/opt/myriarch`, which holds its working directory, and the directories above it cannot be changed by other users (`directory_unsafe`). When the installation
   step of the supervisor is over, they check that the file is there: a regular file at the path of the service, on Windows
   with the SHA-256 that was verified (`supervisor_missing`). The causes and the next steps are in
   [Connect a host](../tasks/connect-a-host.md#when-the-installer-stops).

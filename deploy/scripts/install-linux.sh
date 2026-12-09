@@ -1369,7 +1369,7 @@ install_collector() {
     local vout="" vrc=0
     vout="$("${stage}/${COLLECTOR_ASSET_PREFIX}" --version 2>&1)" || vrc=$?
     [ "${vrc}" = 0 ] || die collector_start_failed "the new collector binary cannot be started (exit status ${vrc}): $(cause_of "${vout}")$(start_hint "${stage}/${COLLECTOR_ASSET_PREFIX}" "${vrc}")"
-    case "${vout}" in *"version ${COLLECTOR_VERSION}"*) ;; *) die collector_version_mismatch "collector reports \"${vout}\", expected version ${COLLECTOR_VERSION}" ;; esac
+    case "${vout}" in *"version ${COLLECTOR_VERSION}"*) ;; *) die collector_version_mismatch "collector reports \"$(cause_of "${vout}")\", expected version ${COLLECTOR_VERSION}" ;; esac
     local archive_sha bin_sha
     archive_sha="$(sha256_of "${TMP_DIR}/${asset}")"; bin_sha="$(sha256_of "${stage}/${COLLECTOR_ASSET_PREFIX}")"
     # marker in the same format as myriarch-updater: identical packages are not installed again later

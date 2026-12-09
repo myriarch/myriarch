@@ -567,6 +567,19 @@ t_link_inside() { local r; r="$(fresh)"; mkdir -p "${r}/var/opt"; ln -s var/opt 
   no_workdirs "${r}/var/opt/myriarch"; }
 expect_ok "an image-based layout (/opt is a link to var/opt) works" t_link_inside
 
+# /opt/myriarch is a link: it is only as safe as the directory that holds it (here /opt, which others can write)
+t_unsafe_link_holder() { local r; r="$(fresh)"; mkdir -p "${r}/opt" "${r}/srv/myriarch"; chmod 0777 "${r}/opt"
+  ln -s ../srv/myriarch "${r}/opt/myriarch"
+  run_install "${r}" --updater-sha256 "${UPDATER_SHA}" || { no_workdirs "${r}/srv/myriarch"; return 1; }; }
+expect_fail "a link at /opt/myriarch inside an /opt that others can write is refused with directory_unsafe" '\[directory_unsafe\].*/opt can be written' t_unsafe_link_holder
+
+# the next run names the working directory of a run that did not end and leaves it alone
+t_stale_workdir() { local r out; r="$(fresh)"; mkdir -p "${r}/opt/myriarch/install.stale1"
+  out="$(run_install "${r}" --updater-sha256 "${UPDATER_SHA}" 2>&1)" || { echo "${out}"; return 1; }
+  case "${out}" in *"earlier runs that did not end: install.stale1"*) ;; *) echo "the stale directory is not named: ${out}"; return 1 ;; esac
+  [ -d "${r}/opt/myriarch/install.stale1" ] || { echo "the stale directory was removed"; return 1; }; }
+expect_ok "a working directory of an earlier run is named and left in place" t_stale_workdir
+
 CLEAN_ROOT="$(fresh)"
 t_cleanup() { run_install "${CLEAN_ROOT}" --updater-url "file://${W}/missing/${UPDATER_NAME}" --updater-sha256 "${UPDATER_SHA}"; }
 expect_fail "a run that stops early fails with its own code" '\[download_failed\]' t_cleanup

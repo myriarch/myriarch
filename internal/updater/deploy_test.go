@@ -1208,6 +1208,19 @@ func runInstallerFunction(t *testing.T, env []string, args []string, snippet str
 	return out.String(), err
 }
 
+// The copies of the token that the installer makes in its working directory (the environment file and the token file) are
+// deleted right after they are installed, not only when the run ends.
+func TestInstallLinuxScriptRemovesTokenCopiesFromTheWorkingDirectory(t *testing.T) {
+	root := t.TempDir()
+	args := append([]string{"--root", root, "--arch", "amd64", "--templates-dir", deployDir, "--insecure", "--verify-signatures", "skip"}, baseArgs()...)
+	out, err := runInstallerFunction(t, nil, args, "make_work_dir; ensure_dirs; install_config; echo \"left:$(ls -A \"${TMP_DIR}\" | tr '\\n' ' ')\"\n")
+	require.NoError(t, err, out)
+	assert.Regexp(t, `(?m)^left:\s*(supervisor\.yaml\s*)?$`, out, "no copy of the token stays in the working directory")
+	assert.NotContains(t, out, "myriarch.env\n")
+	assert.NotContains(t, out, "enrollment-token")
+	assert.FileExists(t, filepath.Join(root, "etc/myriarch/myriarch.env"))
+}
+
 // A run without a staging root on a host where otelcol-contrib.service is active stops with conflicting_install and changes
 // nothing. The run is main() itself, in a shell that loaded the script, as root on Linux with every command that changes
 // something replaced by a function that fails the run: nothing of this touches the host that runs the test, whatever the

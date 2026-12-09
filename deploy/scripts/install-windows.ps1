@@ -174,7 +174,8 @@ $script:MinCosignVersion = [Version]'3.0.4'
 # Windows-only codes:
 #   authenticode_invalid       the Authenticode signature of the updater is invalid or from another certificate
 #   directory_unsafe           reparse point, hard link, wrong owner, unexpected ACE, or not a directory; also a -Verifier in a
-#                              directory that unprivileged accounts can change
+#                              directory that unprivileged accounts can change (install-linux.sh raises the code for
+#                              /opt/myriarch and the directories above it)
 #   acl_failed                 icacls failed
 #   service_config_failed      sc.exe failed
 #   updater_install_failed     "myriarch-updater install" failed

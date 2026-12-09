@@ -1190,9 +1190,12 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    harness puts the token into a copy of the command (a file with mode 0600, deleted right after the run, never uploaded).
 5. That command, run unchanged by the user of the test: it starts the privileged shell itself, writes the token to a private
    directory below `/root`, downloads the bundle from the server, checks the pinned SHA-256, unpacks it and starts `install-linux.sh
-   --server`. The installer asks for the plan, downloads collector and supervisor from the server with install grants and verifies
+   --server`. The harness bind-mounts `/tmp` onto itself and remounts it `noexec,nosuid,nodev` for the run (`he_tmp_noexec_on`,
+   taken away again by `he_tmp_noexec_off` and `he_finish_scenario`), because hardened hosts mount `/tmp` that way; a
+   `HOST_E2E_RELEASE_TAG` before 0.4.1 runs without the window. The installer asks for the plan, downloads collector and supervisor from the server with install grants and verifies
    them with the `myriarch-updater` of the bundle against the upstream identity and, over TUF, the public trusted root. The test
-   checks the log, both units, the files, and that the private directory is gone.
+   checks the log, both units, the files, that the installer worked below `/opt/myriarch` and left no `install.*` directory, and
+   that the private directory is gone.
 6. The host registers: a healthy collector in the fleet `host-e2e` at the target version of the fleet, `in_sync`, the updater linked.
    Then the waits of the installed updater are shortened in `/etc/myriarch/updater.yaml` (the same values as in `manual`, through the
    same `scripts/host-e2e/tune-updater.py`), so that the rollback and the retry take minutes.
