@@ -44,15 +44,15 @@ images:
   collector:
     registry: docker.io
     repository: otel/opentelemetry-collector-contrib
-    tag: 0.162.0
-    digest: sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6
+    tag: 0.166.0
+    digest: sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     pullPolicy: IfNotPresent
   # opampsupervisor: the main container.
   supervisor:
     registry: docker.io
     repository: otel/opentelemetry-collector-opampsupervisor
-    tag: 0.162.0
-    digest: sha256:13af4526381fe8279fb78f211628fea5cae693bf413737f234ee3587d9a44fb6
+    tag: 0.166.0
+    digest: sha256:6bf00a945b45fe8646dd805a5a07a7d03e3c5ad9edeaf1496f2e1416dc71f61f
     pullPolicy: IfNotPresent
 # Secrets for pulling the images from a private registry.
 imagePullSecrets: []

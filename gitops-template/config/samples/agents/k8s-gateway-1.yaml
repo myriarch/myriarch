@@ -3,7 +3,7 @@
 name: k8s-gateway-1
 attributes:
   service.name: otelcol-contrib
-  service.version: 0.162.0
+  service.version: 0.166.0
   os.type: linux
   host.name: otel-gateway-1
   host.arch: amd64

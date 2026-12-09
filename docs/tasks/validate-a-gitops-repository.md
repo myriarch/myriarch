@@ -23,7 +23,7 @@ In [Manage many OpenTelemetry Collectors with OpAMP and Git](manage-many-collect
 Run the command from the root of your repository, or pass the directory:
 
 ```bash
-myrctl validate --strict --components ci/components-otelcol-contrib-0.162.0.json config
+myrctl validate --strict --components ci/components-otelcol-contrib-0.166.0.json config
 ```
 
 `validate` loads all objects below the directory, checks them against the rules of the format, renders every fleet for the
@@ -39,7 +39,7 @@ A successful run prints `OK:` with the same summary. Useful options:
 | Option | Effect |
 |---|---|
 | `--strict` | Treats warnings as errors. Use it in CI. |
-| `--components FILE` | A component list (JSON). It enables the `unknown_component` check for all sample renderings. Export the list of a real collector from `GET /api/v1/agents/<id>/components`, or start from `examples/sim/components-otelcol-contrib-0.162.0.json`. |
+| `--components FILE` | A component list (JSON). It enables the `unknown_component` check for all sample renderings. Export the list of a real collector from `GET /api/v1/agents/<id>/components`, or start from `examples/sim/components-otelcol-contrib-0.166.0.json`. |
 | `-o json` | Machine-readable report with `valid`, `errors`, `warnings`, the object counts and the list of issues (`severity`, `code`, `message`, `file`, `line`, `path`, `object`). |
 
 Exit codes: `0` valid (warnings are allowed unless `--strict`), `1` validation errors, `2` usage or internal error, for
@@ -85,7 +85,7 @@ Any other CI system needs only the validate step:
 
 ```bash
 myrctl version
-myrctl validate config --strict --components ci/components-otelcol-contrib-0.162.0.json --output json > validate.json
+myrctl validate config --strict --components ci/components-otelcol-contrib-0.166.0.json --output json > validate.json
 ```
 
 Keep these rules in mind for the pipeline:

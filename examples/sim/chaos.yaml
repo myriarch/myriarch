@@ -3,7 +3,7 @@
 # About 5 % of the config applies fail, 3 % of the hosts become unhealthy after the apply, 10 % of the updates fail
 # (INSTALL_FAILED after a simulated rollback), and 2 % of the agents briefly go offline per minute.
 seed: 7
-components: components-otelcol-contrib-0.162.0.json
+components: components-otelcol-contrib-0.166.0.json
 groups:
   - name: windows-edge
     weight: 70

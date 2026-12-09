@@ -263,7 +263,7 @@ open(p, "w").write(t.replace(sys.argv[2], sys.argv[3], 1))' "${W}/$1" "$2" "$3" 
 }
 cmut cc-noslot '    digest: ""' '    digest: "sha256:"' values.yaml
 expect_fail "collector package: values.yaml without the empty updater digest" "chart_digest_slot" cp_coll package --chart "${W}/cc-noslot" --version 0.2.0 --image-digest "${D1}" --out "${W}/o8"
-cmut cc-twoslots 'digest: sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6' 'digest: ""' values.yaml
+cmut cc-twoslots 'digest: sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f' 'digest: ""' values.yaml
 expect_fail "collector package: a second empty digest slot is not filled in silently" "image_not_digest" cp_coll package --chart "${W}/cc-twoslots" --version 0.2.0 --image-digest "${D1}" --out "${W}/o8"
 cmut cc-slot2 'images:' 'images:
   updater2:
@@ -274,12 +274,12 @@ cmut cc-noann 'image: ghcr.io/myriarch/myriarch-updater' 'image: ghcr.io/example
 expect_fail "collector package: Chart.yaml without the updater placeholder entry" "chart_annotation_slot" cp_coll package --chart "${W}/cc-noann" --version 0.2.0 --image-digest "${D1}" --out "${W}/o9"
 cmut cc-repo 'repository: myriarch/myriarch-updater' 'repository: example/other' values.yaml
 expect_fail "collector package: the digest of another repository is refused" "image_not_digest.*ghcr.io/example/other@${D1}" cp_coll package --chart "${W}/cc-repo" --version 0.2.0 --image-digest "${D1}" --out "${W}/o10"
-cmut cc-pin 'digest: sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6' "digest: sha256:$(printf 'd4%.0s' $(seq 32))" values.yaml
+cmut cc-pin 'digest: sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f' "digest: sha256:$(printf 'd4%.0s' $(seq 32))" values.yaml
 expect_fail "collector package: a changed upstream pin (collector) is refused" "image_not_digest.*neither.*upstream pin.*docker.io/otel/opentelemetry-collector-contrib@sha256:d4d4" cp_coll package --chart "${W}/cc-pin" --version 0.2.0 --image-digest "${D1}" --out "${W}/o11"
-cmut cc-pin2 'digest: sha256:13af4526381fe8279fb78f211628fea5cae693bf413737f234ee3587d9a44fb6' "digest: sha256:$(printf 'd5%.0s' $(seq 32))" values.yaml
+cmut cc-pin2 'digest: sha256:6bf00a945b45fe8646dd805a5a07a7d03e3c5ad9edeaf1496f2e1416dc71f61f' "digest: sha256:$(printf 'd5%.0s' $(seq 32))" values.yaml
 expect_fail "collector package: a changed upstream pin (supervisor) is refused" "image_not_digest.*opampsupervisor@sha256:d5d5" cp_coll package --chart "${W}/cc-pin2" --version 0.2.0 --image-digest "${D1}" --out "${W}/o12"
-cmut cc-tagonly 'digest: sha256:13af4526381fe8279fb78f211628fea5cae693bf413737f234ee3587d9a44fb6' 'digest: ""' values.yaml
-expect_fail "collector package: an upstream image by tag only is refused" "image_not_digest.*opampsupervisor:0.162.0" cp_coll package --chart "${W}/cc-tagonly" --version 0.2.0 --image-digest "${D1}" --out "${W}/o13"
+cmut cc-tagonly 'digest: sha256:6bf00a945b45fe8646dd805a5a07a7d03e3c5ad9edeaf1496f2e1416dc71f61f' 'digest: ""' values.yaml
+expect_fail "collector package: an upstream image by tag only is refused" "image_not_digest.*opampsupervisor:0.166.0" cp_coll package --chart "${W}/cc-tagonly" --version 0.2.0 --image-digest "${D1}" --out "${W}/o13"
 cp -R "${CCHART}" "${W}/cc-extra"
 printf 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: extra\nspec:\n  containers:\n    - name: x\n      image: ghcr.io/example/tools:1.0\n' > "${W}/cc-extra/templates/extra.yaml"
 expect_fail "collector package: a fourth image is refused" "image_not_digest.*ghcr.io/example/tools:1.0" cp_coll package --chart "${W}/cc-extra" --version 0.2.0 --image-digest "${D1}" --out "${W}/o14"
@@ -288,7 +288,7 @@ python3 -I -c '
 import sys
 p = sys.argv[1] + "/Chart.yaml"
 t = open(p).read()
-open(p, "w").write(t.replace("image: docker.io/otel/opentelemetry-collector-contrib@sha256:39923a8e431bd1f57be82411999d389fcfe40857492e4365456d97a4c1f74be6", "image: docker.io/otel/opentelemetry-collector-contrib:0.162.0", 1))' "${W}/cc-noupd"
+open(p, "w").write(t.replace("image: docker.io/otel/opentelemetry-collector-contrib@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f", "image: docker.io/otel/opentelemetry-collector-contrib:0.166.0", 1))' "${W}/cc-noupd"
 expect_ok "collector package: the upstream annotation entries are not rewritten (only the updater entry is)" cp_coll package --chart "${W}/cc-noupd" --version 0.2.0 --image-digest "${D1}" --out "${W}/o15"
 expect_fail "usage: the digest is required (collector)" "usage:" cp_coll verify --package "${CPKG}"
 

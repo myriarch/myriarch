@@ -56,8 +56,8 @@ HE_BASE="https://127.0.0.1:${HE_PORT_SERVER}"
 # The two collector versions of the update. They are tied to the GitOps fixture (the frame of fleets/host-e2e.yaml), to the
 # component list of examples/sim and to the release fixtures of internal/release/testdata; ci/tests/host-e2e-test.sh keeps them
 # in step with OTELCOL_VERSION of ci/versions.env.
-HE_VERSION_OLD=0.161.0
-HE_VERSION_NEW=0.162.0
+HE_VERSION_OLD=0.165.0
+HE_VERSION_NEW=0.166.0
 
 # State of the run (he_init sets the per scenario values)
 HE_SCENARIO=""
@@ -440,7 +440,7 @@ he_server_start() { # [extra myriarchd dev flags...]
   mkdir -p "${gitops}"
   cp -R "${HE_LIB_DIR}/gitops/." "${gitops}/"
   cp -R "${HE_ROOT}/internal/release/testdata/fixtures" "${fixtures}"
-  if "${HE_BIN}/myrctl" validate --strict --components "${HE_ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${gitops}" > "${HE_DIR}/validate.log" 2>&1; then
+  if "${HE_BIN}/myrctl" validate --strict --components "${HE_ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${gitops}" > "${HE_DIR}/validate.log" 2>&1; then
     he_pass "myrctl validate --strict of the GitOps fixture" "$(tail -n 1 "${HE_DIR}/validate.log")"
   else
     he_fail "myrctl validate --strict of the GitOps fixture" "$(tail -n 3 "${HE_DIR}/validate.log" | tr '\n' ' ')"

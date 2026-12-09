@@ -47,8 +47,8 @@ func TestMixedFleetProfileParses(t *testing.T) {
 
 	list, err := LoadComponentList(p.ComponentsPath())
 	require.NoError(t, err)
-	assert.Equal(t, "0.162.0", list.CollectorVersion)
-	assert.Equal(t, 242, list.Count())
+	assert.Equal(t, "0.166.0", list.CollectorVersion)
+	assert.Equal(t, 315, list.Count())
 }
 
 func TestMixedFleetGroupDistributionIsExact(t *testing.T) {
@@ -308,7 +308,7 @@ func TestAllExampleProfilesParse(t *testing.T) {
 		require.NoError(t, err, f)
 		list, err := LoadComponentList(p.ComponentsPath())
 		require.NoError(t, err, f)
-		assert.Equal(t, 242, list.Count())
+		assert.Equal(t, 315, list.Count())
 		for _, n := range []int{20, 1000} {
 			sum := 0
 			for _, c := range p.Allocate(n) {

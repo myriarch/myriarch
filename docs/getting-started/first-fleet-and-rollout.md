@@ -66,7 +66,7 @@ spec:
     gatewayEndpoint: gateway.example.com:4317
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0
+    version: 0.166.0
   rollout:
     configPolicy: two-waves
     versionPolicy: two-waves
@@ -114,7 +114,7 @@ for configuration rollouts and for version rollouts.
 Check the directory exactly as the server will check it, and render the collector configuration of the sample agent:
 
 ```bash
-bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.162.0.json .dev/first-fleet
+bin/myrctl validate --strict --components examples/sim/components-otelcol-contrib-0.166.0.json .dev/first-fleet
 bin/myrctl render --dir .dev/first-fleet --fleet linux-hosts --sample linux-edge-01
 ```
 
@@ -177,13 +177,13 @@ second:
 
 ```yaml
 seed: 7
-components: ../examples/sim/components-otelcol-contrib-0.162.0.json   # relative to this file
+components: ../examples/sim/components-otelcol-contrib-0.166.0.json   # relative to this file
 groups:
   - name: lab-edge
     weight: 1
     os: linux
     arch: amd64
-    version: 0.162.0
+    version: 0.166.0
     updater: false
     hostnamePattern: "lab-%02d.example.com"
     siteIdPattern: "edge-%03d"

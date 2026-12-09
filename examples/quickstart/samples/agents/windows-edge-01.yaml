@@ -3,7 +3,7 @@
 name: windows-edge-01
 attributes:
   service.name: otelcol-contrib
-  service.version: 0.161.0
+  service.version: 0.165.0
   os.type: windows
   host.name: WIN-EDGE-01
   host.arch: amd64

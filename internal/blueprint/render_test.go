@@ -359,7 +359,7 @@ func TestWindowHelpers(t *testing.T) {
 
 // The Go alias table must equal the verified fixture.
 func TestAliasTableMatchesFixture(t *testing.T) {
-	raw, err := os.ReadFile("testdata/component-aliases-0.162.0.json")
+	raw, err := os.ReadFile("testdata/component-aliases-0.166.0.json")
 	require.NoError(t, err)
 	var f struct {
 		Aliases map[string]map[string]string `json:"aliases"`
@@ -370,7 +370,7 @@ func TestAliasTableMatchesFixture(t *testing.T) {
 	for _, m := range builtinAliases {
 		total += len(m)
 	}
-	assert.Equal(t, 56, total)
+	assert.Equal(t, 69, total)
 }
 
 func comps(kind string, types ...string) *domain.ComponentSet {

@@ -128,12 +128,12 @@ schema and `values.yaml`; edit `values.schema.source.yaml`, never the schema or 
 | `images.updater.pullPolicy` | enum | `"IfNotPresent"` | Image pull policy. |
 | `images.collector.registry` | string | `"docker.io"` | Registry host, with an optional port, of the image, for example ghcr.io. It applies when repository has no registry host of its own, and global.imageRegistry takes precedence over it. Empty means the default registry of the container runtime. |
 | `images.collector.repository` | string | `"otel/opentelemetry-collector-contrib"` | Repository of the image without a registry host, for example myriarch/myriarch-updater. A repository that starts with a registry host is used unchanged and neither registry nor global.imageRegistry applies. |
-| `images.collector.tag` | string | `"0.162.0"` | Image tag. Empty means the appVersion of the chart. |
+| `images.collector.tag` | string | `"0.166.0"` | Image tag. Empty means the appVersion of the chart. |
 | `images.collector.digest` | string | see `values.yaml` | Image digest, sha256: followed by 64 hexadecimal characters. When set, the image is referenced as repository@digest and the tag is ignored. |
 | `images.collector.pullPolicy` | enum | `"IfNotPresent"` | Image pull policy. |
 | `images.supervisor.registry` | string | `"docker.io"` | Registry host, with an optional port, of the image, for example ghcr.io. It applies when repository has no registry host of its own, and global.imageRegistry takes precedence over it. Empty means the default registry of the container runtime. |
 | `images.supervisor.repository` | string | `"otel/opentelemetry-collector-opampsupervisor"` | Repository of the image without a registry host, for example myriarch/myriarch-updater. A repository that starts with a registry host is used unchanged and neither registry nor global.imageRegistry applies. |
-| `images.supervisor.tag` | string | `"0.162.0"` | Image tag. Empty means the appVersion of the chart. |
+| `images.supervisor.tag` | string | `"0.166.0"` | Image tag. Empty means the appVersion of the chart. |
 | `images.supervisor.digest` | string | see `values.yaml` | Image digest, sha256: followed by 64 hexadecimal characters. When set, the image is referenced as repository@digest and the tag is ignored. |
 | `images.supervisor.pullPolicy` | enum | `"IfNotPresent"` | Image pull policy. |
 | `imagePullSecrets` | array | `[]` | Secrets for pulling the images from a private registry. |
