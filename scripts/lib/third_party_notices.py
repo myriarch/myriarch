@@ -400,6 +400,9 @@ def collect_npm(vite_path, texts):
         notes = []
         entry = stored.get(name)
         if text:
+            if entry is not None:
+                raise NoticeError("the stored license text of %s is stale: the bundled package %s %s ships its own license text (remove the entry)"
+                                  % (name, name, version))
             text = normalize(text)
         else:
             if entry is None:
