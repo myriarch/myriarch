@@ -62,6 +62,8 @@ The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-
 - **The documentation split** into a user manual and an administrator manual, with a page on network flows and firewall rules.
 - The Windows files of v0.4.0 ship without an Authenticode signature, under a reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)); see Authenticode signing under "Later".
 
+**v0.4.1** is a patch release: the Linux installer works on hosts that mount `/tmp` with `noexec`, the Windows updater retries when another process holds the new collector binary, the database, connection and resource notes of the Helm guide and the chart are corrected, an `/opt/myriarch` that other accounts can change is refused, and the optional GitHub token of the release tracker is documented. It needs no migration, adds no setting and keeps the support levels of v0.4.0; the upgrade notes are in the [changelog](CHANGELOG.md). Its Windows files ship without an Authenticode signature, under a reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)).
+
 ## Next
 
 The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.

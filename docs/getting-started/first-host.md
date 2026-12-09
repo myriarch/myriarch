@@ -21,13 +21,13 @@ page names these values; set them in your shell:
 
 | Variable | Value |
 |---|---|
-| `MYRIARCH_VERSION` | The release to install, without the `v` (for example `0.4.0`). It names the image and the files. |
+| `MYRIARCH_VERSION` | The release to install, without the `v` (for example `0.4.1`). It names the image and the files. |
 | `MYRIARCH_HOST` | The name of the server, for example `myriarch.example.com`. The certificate and `server.publicUrl` carry it. |
 | `MYRIARCH_ADMIN_PASSWORD` | The password of the bootstrap admin, 12 to 72 bytes. |
 | `GITOPS_URL`, `GITOPS_BRANCH`, `GITOPS_PATH` | The address of your GitOps repository, its branch (`main`) and the directory of the objects (`config`). |
 
 ```bash
-export MYRIARCH_VERSION=0.4.0 MYRIARCH_HOST=myriarch.example.com
+export MYRIARCH_VERSION=0.4.1 MYRIARCH_HOST=myriarch.example.com
 export GITOPS_URL=https://git.example.com/platform/myriarch-gitops.git GITOPS_BRANCH=main GITOPS_PATH=config
 mkdir -p ~/myriarch/secrets && cd ~/myriarch
 ```
