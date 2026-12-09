@@ -175,15 +175,15 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Cache the embedded PostgreSQL binaries (macOS, restore only)
         if: runner.os == 'macOS' && github.ref != 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the Go tests
         env:
           ONLY: go-test
@@ -213,10 +213,12 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ---- database matrix: the database tests on an embedded PostgreSQL with TLS and with a collation other than C -------------------
-  # go-test-linux runs the whole suite against the plain PostgreSQL service (C collation, no TLS). This job repeats the
-  # database-facing packages in the two environments the service container can not offer (internal/testutil/pgtest, PGTEST_TLS and
-  # PGTEST_COLLATION). The upgrade tests from an empty database and from the schema of v0.1.0 run in every job above.
+  # ---- database matrix: the database tests on an embedded PostgreSQL with TLS, with a collation other than C and on PostgreSQL 15 ---
+  # go-test-linux runs the whole suite against the plain PostgreSQL 17 service (C collation, no TLS). This job repeats the
+  # database-facing packages in the environments the service container can not offer (internal/testutil/pgtest, PGTEST_TLS,
+  # PGTEST_COLLATION and PGTEST_PG_VERSION). PostgreSQL 15 is the documented minimum and 17 the newest version that the docs name, so
+  # the two ends are tested; every leg names its version in its job name, and the test TestServerRunsTheRequestedMajor fails when a
+  # leg runs on another major. The upgrade tests from an empty database and from the schema of v0.1.0 run in every job above.
   db-matrix:
     name: db-matrix (${{ matrix.name }})
     runs-on: ubuntu-24.04
@@ -225,13 +227,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: tls
+          # pg is the major of PostgreSQL in the name of the leg and in the cache key; pg_version is the embedded version for
+          # PGTEST_PG_VERSION (empty: the default of internal/testutil/pgtest, which is 17).
+          - name: tls, pg17
+            pg: '17'
+            pg_version: ''
             tls: '1'
             collation: ''
-          - name: collation
+          - name: collation, pg17
+            pg: '17'
+            pg_version: ''
             tls: ''
             collation: en_US.UTF-8
+          - name: pg15
+            pg: '15'
+            pg_version: 15.13.0
+            tls: ''
+            collation: ''
     env:
+      PGTEST_PG_VERSION: ${{ matrix.pg_version }}
       PGTEST_TLS: ${{ matrix.tls }}
       PGTEST_COLLATION: ${{ matrix.collation }}
     steps:
@@ -242,22 +256,24 @@ jobs:
       - name: Set up the toolchain
         uses: ./.github/actions/setup
       # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. This job is the only
-      # one that writes the entry pgtest-Linux-X64-* (on main); the e2e and host-e2e jobs and pull requests restore it and save
-      # nothing. restore-keys lets a change of go.sum restore the newest earlier entry.
+      # one that writes the entries pgtest-17-Linux-X64-* and pgtest-15-Linux-X64-* (on main); the e2e and host-e2e jobs restore the
+      # entry of 17, pull requests restore the entry of their leg, and neither saves anything. The major of PostgreSQL is part of the
+      # key, so the prefix of one version never restores the entry of another. restore-keys lets a change of go.sum restore the newest
+      # earlier entry.
       - name: Cache the embedded PostgreSQL binaries
         if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-${{ matrix.pg }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ matrix.pg }}-${{ runner.os }}-${{ runner.arch }}-
       - name: Restore the embedded PostgreSQL binaries
         if: github.ref != 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-${{ matrix.pg }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ matrix.pg }}-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the database tests (-race, embedded PostgreSQL)
         run: |
           ulimit -n 10240
