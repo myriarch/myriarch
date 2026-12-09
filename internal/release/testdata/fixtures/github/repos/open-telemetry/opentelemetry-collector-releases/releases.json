@@ -1,5 +1,289 @@
 [
   {
+    "url": "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/457473018",
+    "html_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0",
+    "id": 457473018,
+    "tag_name": "v0.166.0",
+    "name": "v0.166.0",
+    "draft": false,
+    "prerelease": false,
+    "immutable": false,
+    "created_at": "2026-11-24T23:48:31Z",
+    "published_at": "2026-11-24T23:51:22Z",
+    "body": "Check the [v0.166.0 contrib changelog](https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.166.0) and the [v0.166.0 core changelog](https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.166.0) for changelogs on specific components.\r\n\r\n## v0.166.0\r\n\r\n### 💡 Enhancements 💡\r\n\r\n- `all`: Generate config schema for each distribution (#1757)\r\n- `otelcol-k8s`: Add Windows binaries for 386 and arm64. Windows container images stay amd64 only. (#412)\r\n\r\n\r\n## Changelog\r\n* d104c3ca0d4086782b1fc6a23c34df1fe6cc2497 Update version to 0.166.0 (#1782)\r\n* 7760e344a9c9806f6fa5bfb32bdcac143447f6c0 Update OpenTelemetry Collector Components (#1778)\r\n* d3b1a09f79e2f2f2dce4cb7324a34bcde32ca69e Update GoReleaser Pro to v2.20.3 (#1776)\r\n* 581b642309a4c065afb96b8407b75b699db5cb2c Update github-actions deps (#1777)\r\n\r\n",
+    "assets": [
+      {
+        "name": "otelcol-contrib_0.166.0_linux_amd64.tar.gz",
+        "size": 115397016,
+        "digest": "sha256:928cb39c115d428c53211818b7e33cd8b26810b8896dc74e0bd13b8d1457c391",
+        "content_type": "application/gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_amd64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_linux_amd64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:4f29ea6b57f839898598321f25e70bc471b6bd5c2ebbf0f4e10bcf82ed3e77de",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_amd64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_linux_amd64.tar.gz.sigstore.json",
+        "size": 11015,
+        "digest": "sha256:699528000e53b319edec9049bf89548b2bd0f10fe35a3507d0a63035004deb2f",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_amd64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_linux_arm64.tar.gz",
+        "size": 104392525,
+        "digest": "sha256:595e0f99e24d6e161f6fb4a0deea28ac18c4b93c5a4ee482fd3c0f85cbf15582",
+        "content_type": "application/gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_arm64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_linux_arm64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:26054e830e7a8747de28ddc2e5baa8e1ff276df4ae63801f8475d4a0af14dd46",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_arm64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_linux_arm64.tar.gz.sigstore.json",
+        "size": 10967,
+        "digest": "sha256:54f801f84d2565c6735aa58cd903bfdf5f4f9b229078d059016b0bb00e8a2c53",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_linux_arm64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_windows_amd64.tar.gz",
+        "size": 105187303,
+        "digest": "sha256:713e506e766a22deca7a58806b166918649140f1d97bed89a4f8f2997b8e859f",
+        "content_type": "application/x-gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_windows_amd64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_windows_amd64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:3e8d4804c07757e40976761317a15dd022e0c561b57d893d7d275993e0f29124",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_windows_amd64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_windows_amd64.tar.gz.sigstore.json",
+        "size": 11163,
+        "digest": "sha256:a04a92a817391af0002a81a970ba006487dab5abd1aeb850db524d517037b17e",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_windows_amd64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.166.0_windows_x64.msi",
+        "size": 102883328,
+        "digest": "sha256:d48fc75dffb56ff5b2f9e10bc4581f5a249074201120d90f974e241ff5387874",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol-contrib_0.166.0_windows_x64.msi"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/457477306",
+    "html_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/cmd/opampsupervisor/v0.166.0",
+    "id": 457477306,
+    "tag_name": "cmd/opampsupervisor/v0.166.0",
+    "name": "cmd/opampsupervisor/v0.166.0",
+    "draft": false,
+    "prerelease": false,
+    "immutable": false,
+    "created_at": "2026-11-24T23:48:44Z",
+    "published_at": "2026-11-24T23:58:09Z",
+    "body": "### Release of OpAMP supervisor artifacts\n\n",
+    "assets": [
+      {
+        "name": "opampsupervisor_0.166.0_linux_amd64",
+        "size": 32174240,
+        "digest": "sha256:d8a6dab6d7333471d1ae7298597a5233ba1ebb23c6beb400007a8d08a13663de",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_linux_amd64"
+      },
+      {
+        "name": "opampsupervisor_0.166.0_linux_amd64.sha256",
+        "size": 64,
+        "digest": "sha256:230e7b0a9927f1617f345f7e598492aa8f8b6bf97b521e856fb7464cdefabada",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_linux_amd64.sha256"
+      },
+      {
+        "name": "opampsupervisor_0.166.0_linux_amd64.sigstore.json",
+        "size": 11299,
+        "digest": "sha256:8e7b9afc7cb9d09fcfa67270114e61d7080c15ca6fa4bb1e1a16f3a29ed76ca3",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_linux_amd64.sigstore.json"
+      },
+      {
+        "name": "opampsupervisor_0.166.0_windows_amd64.exe",
+        "size": 33135104,
+        "digest": "sha256:3497c31b03a94a423d64d67e8dc1d54f82c6f5aec5889a664195788649645a0e",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_windows_amd64.exe"
+      },
+      {
+        "name": "opampsupervisor_0.166.0_windows_amd64.exe.sha256",
+        "size": 64,
+        "digest": "sha256:840c19b04dda83fbb09054737ebc965858ce716da68d626c417132e76e69fadc",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_windows_amd64.exe.sha256"
+      },
+      {
+        "name": "opampsupervisor_0.166.0_windows_amd64.exe.sigstore.json",
+        "size": 11355,
+        "digest": "sha256:72e2a9a808fc9f9fa796f5ff5942f936829745cb99de8f9e60646c00232e994d",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.166.0/opampsupervisor_0.166.0_windows_amd64.exe.sigstore.json"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/437348854",
+    "html_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.165.0",
+    "id": 437348854,
+    "tag_name": "v0.165.0",
+    "name": "v0.165.0",
+    "draft": false,
+    "prerelease": false,
+    "immutable": false,
+    "created_at": "2026-11-07T04:55:45Z",
+    "published_at": "2026-11-07T05:02:43Z",
+    "body": "Check the [v0.165.0 contrib changelog](https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.165.0) and the [v0.165.0 core changelog](https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.165.0) for changelogs on specific components.\r\n\n\n## Changelog\n* b9425f263115f328bc3bd4e65b825101b499f144 Update version to 0.165.0 (#1760)\n* 05ba854be2c25767a5c908723db6e438b264dbde Update OpenTelemetry Collector Components (#1759)\n\n",
+    "assets": [
+      {
+        "name": "otelcol-contrib_0.165.0_linux_amd64.tar.gz",
+        "size": 114481108,
+        "digest": "sha256:bd6e73d94bf3359ad6fac25529a8ee308adb9b0b8a0e8af034ed3891fbe5aa33",
+        "content_type": "application/gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_amd64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_linux_amd64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:fd4256a7bd5ef8521e97a1aed36996da903c2fbc75ee0a35d82cb45cb34c27bb",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_amd64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_linux_amd64.tar.gz.sigstore.json",
+        "size": 11247,
+        "digest": "sha256:3bd9bc7f1c5375d0297ec6ffc74738c3820b2e0dc3cedbfef815ad234c0f26a3",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_amd64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_linux_arm64.tar.gz",
+        "size": 103664601,
+        "digest": "sha256:376420729c862230807bc89811d07d10031eaeca3f6481fe371a2bdcefd2c8fa",
+        "content_type": "application/gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_arm64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_linux_arm64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:f052c7caf6042f5a76fc0bf956528b1258acf264aa51cc8306e14e6f3a6f75ff",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_arm64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_linux_arm64.tar.gz.sigstore.json",
+        "size": 11215,
+        "digest": "sha256:e6e0c2f20b9c8c78ce3266ce014935971a6617a7124bd9339842902d260a2442",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_linux_arm64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_windows_amd64.tar.gz",
+        "size": 104140159,
+        "digest": "sha256:e728b24c23f54ec304845112a3e3c7a555c9a19d5edc6417afc9819d2ab892b0",
+        "content_type": "application/x-gzip",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_windows_amd64.tar.gz"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_windows_amd64.tar.gz.sha256",
+        "size": 64,
+        "digest": "sha256:64de3affe97912b16f973a76ba203dcac442497f7c64049882077fe710faa5e4",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_windows_amd64.tar.gz.sha256"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_windows_amd64.tar.gz.sigstore.json",
+        "size": 11011,
+        "digest": "sha256:f3e61a4a97bf9a2f53ac06d913872bd3b30bad5857560572162685183f12b401",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_windows_amd64.tar.gz.sigstore.json"
+      },
+      {
+        "name": "otelcol-contrib_0.165.0_windows_x64.msi",
+        "size": 101855232,
+        "digest": "sha256:55b4856c936c8880dbc226a303ad2c4d622e4fa63dcceb1b8164c1ab5f05f1c1",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.165.0/otelcol-contrib_0.165.0_windows_x64.msi"
+      }
+    ]
+  },
+  {
+    "url": "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/437348796",
+    "html_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/cmd/opampsupervisor/v0.165.0",
+    "id": 437348796,
+    "tag_name": "cmd/opampsupervisor/v0.165.0",
+    "name": "cmd/opampsupervisor/v0.165.0",
+    "draft": false,
+    "prerelease": false,
+    "immutable": false,
+    "created_at": "2026-11-07T04:55:58Z",
+    "published_at": "2026-11-07T05:02:45Z",
+    "body": "### Release of OpAMP supervisor artifacts\n\n",
+    "assets": [
+      {
+        "name": "opampsupervisor_0.165.0_linux_amd64",
+        "size": 32391328,
+        "digest": "sha256:e80ed475476fcf261d7cb7c8204d63530a40bd7ae3551cbbd4095d482ace2f8c",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_linux_amd64"
+      },
+      {
+        "name": "opampsupervisor_0.165.0_linux_amd64.sha256",
+        "size": 64,
+        "digest": "sha256:392387e77dd5a1d4a340adee90c63d783288e6a263b54aed28d90a96a67e7050",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_linux_amd64.sha256"
+      },
+      {
+        "name": "opampsupervisor_0.165.0_linux_amd64.sigstore.json",
+        "size": 11491,
+        "digest": "sha256:9820abb0db8a022d8886da180a39afc83bb0784b6360a1abb700165a872d2b31",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_linux_amd64.sigstore.json"
+      },
+      {
+        "name": "opampsupervisor_0.165.0_windows_amd64.exe",
+        "size": 33360896,
+        "digest": "sha256:833785f5a4d4eed0d3156ea929935e8a220d76184ee18ba36960864ad097839a",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_windows_amd64.exe"
+      },
+      {
+        "name": "opampsupervisor_0.165.0_windows_amd64.exe.sha256",
+        "size": 64,
+        "digest": "sha256:cecbc5e2719721785b59b2773633afdc6a7e0696221301517b04206ff99cf75a",
+        "content_type": "application/octet-stream",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_windows_amd64.exe.sha256"
+      },
+      {
+        "name": "opampsupervisor_0.165.0_windows_amd64.exe.sigstore.json",
+        "size": 11295,
+        "digest": "sha256:cc080f721555e5a124e532268b8c750492380cb2875319d0d7a7fe9f08c9eb6c",
+        "content_type": "application/json",
+        "browser_download_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd/opampsupervisor/v0.165.0/opampsupervisor_0.165.0_windows_amd64.exe.sigstore.json"
+      }
+    ]
+  },
+  {
     "url": "https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/399129980",
     "html_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.162.0",
     "id": 399129980,

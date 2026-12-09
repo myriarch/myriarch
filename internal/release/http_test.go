@@ -78,11 +78,11 @@ func newGH(t *testing.T) *ghServer {
 		}
 	}))
 	t.Cleanup(g.srv.Close)
-	// changelogs from the fixtures, served like raw.githubusercontent.com (only at tag v0.162.0)
+	// changelogs from the fixtures, served like raw.githubusercontent.com (only at tag v0.166.0)
 	for _, repo := range []string{"opentelemetry-collector", "opentelemetry-collector-contrib"} {
-		c, err := os.ReadFile(filepath.Join(fixtures, "raw/open-telemetry", repo, "v0.162.0/CHANGELOG.md"))
+		c, err := os.ReadFile(filepath.Join(fixtures, "raw/open-telemetry", repo, "v0.166.0/CHANGELOG.md"))
 		require.NoError(t, err)
-		g.raw["/open-telemetry/"+repo+"/v0.162.0/CHANGELOG.md"] = string(c)
+		g.raw["/open-telemetry/"+repo+"/v0.166.0/CHANGELOG.md"] = string(c)
 	}
 	return g
 }
@@ -126,7 +126,7 @@ func TestHTTPPollSendsTokenAndETagAndHonours304(t *testing.T) {
 	assert.Equal(t, "Bearer ghp_secret", r.Header.Get("Authorization"))
 	assert.Equal(t, "application/vnd.github+json", r.Header.Get("Accept"))
 	assert.Empty(t, r.Header.Get("If-None-Match"))
-	assert.Len(t, e.releases(t, domain.DistributionContrib), 5)
+	assert.Len(t, e.releases(t, domain.DistributionContrib), 7)
 
 	// ETag is stored in the KV store under release/etag/<repo>
 	v, err := e.st.KV().Get(context.Background(), "release/etag/open-telemetry/opentelemetry-collector-releases")
@@ -169,8 +169,8 @@ func TestHTTPChangelogsAtTagWithFallbackToNewestTag(t *testing.T) {
 	}
 	// newest tag first: its file serves all older versions, no further downloads needed
 	assert.ElementsMatch(t, []string{
-		"/raw/open-telemetry/opentelemetry-collector/v0.162.0/CHANGELOG.md",
-		"/raw/open-telemetry/opentelemetry-collector-contrib/v0.162.0/CHANGELOG.md",
+		"/raw/open-telemetry/opentelemetry-collector/v0.166.0/CHANGELOG.md",
+		"/raw/open-telemetry/opentelemetry-collector-contrib/v0.166.0/CHANGELOG.md",
 	}, raws, "one download per repository; the changelog file at the newest tag contains the older sections")
 	r, err := e.st.Releases().Get(context.Background(), domain.DistributionContrib, "0.160.0")
 	require.NoError(t, err)
@@ -202,7 +202,7 @@ func TestHTTPChangelogsAtTagWithFallbackToNewestTag(t *testing.T) {
 	}
 	assert.Equal(t, []string{
 		"/raw/open-telemetry/opentelemetry-collector-contrib/v0.159.0/CHANGELOG.md",
-		"/raw/open-telemetry/opentelemetry-collector-contrib/v0.162.0/CHANGELOG.md",
+		"/raw/open-telemetry/opentelemetry-collector-contrib/v0.166.0/CHANGELOG.md",
 	}, tried, "404 at the release tag, then the newest tag")
 }
 
@@ -270,7 +270,7 @@ func TestHTTPRetryAfterAndRemainingZeroOn200(t *testing.T) {
 	e2 := httpEnv(t, g2)
 	e2.tr.now = func() time.Time { return clock }
 	require.NoError(t, e2.tr.Poll(context.Background()))
-	assert.Len(t, e2.releases(t, domain.DistributionContrib), 5)
+	assert.Len(t, e2.releases(t, domain.DistributionContrib), 7)
 	require.Error(t, e2.tr.Poll(context.Background()))
 	st, _ = e2.tr.GetStatus(context.Background())
 	assert.True(t, st.RateLimited)
