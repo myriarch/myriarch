@@ -297,6 +297,45 @@ func TestChildAPITokenInheritsCreatorLimits(t *testing.T) {
 		}
 	})
 
+	t.Run("demoting the user to fleet_operator caps the chain between operator and auditor", func(t *testing.T) {
+		e := newEnv(t, envOpts{})
+		ctx := context.Background()
+		admin := e.newClient()
+		admin.mustDevLogin("admin")
+		adminID := e.userID(t, admin, "admin")
+		ch := e.buildChain(t, admin)
+
+		if err := e.db.Identity().SetUserRole(ctx, adminID, domain.RoleFleetOperator, "manual"); err != nil {
+			t.Fatal(err)
+		}
+		e.clock.Advance(6 * time.Second)
+		for _, tok := range ch.adminTokens() {
+			as := e.asToken(tok.Secret)
+			if role := e.roleOf(t, tok.Secret); role != domain.RoleFleetOperator {
+				t.Errorf("%s: effective role %s, want fleet_operator (the role of the user)", tok.Token.Name, role)
+			}
+			for _, path := range []string{"/api/v1/users", "/api/v1/tokens", "/api/v1/enrollment-tokens"} {
+				if c := codeOf(as("GET", path, nil)); c != 403 {
+					t.Errorf("%s: GET %s as fleet_operator: %d, want 403", tok.Token.Name, path, c)
+				}
+			}
+		}
+		if role := e.roleOf(t, ch.short.Secret); role != domain.RoleViewer {
+			t.Errorf("short: a token below the cap keeps its own role, got %s", role)
+		}
+
+		// demoted to auditor: the cap follows
+		if err := e.db.Identity().SetUserRole(ctx, adminID, domain.RoleAuditor, "manual"); err != nil {
+			t.Fatal(err)
+		}
+		e.clock.Advance(6 * time.Second)
+		for _, tok := range ch.adminTokens() {
+			if role := e.roleOf(t, tok.Secret); role != domain.RoleAuditor {
+				t.Errorf("%s: effective role %s, want auditor", tok.Token.Name, role)
+			}
+		}
+	})
+
 	t.Run("a disabled user ends the whole chain", func(t *testing.T) {
 		e := newEnv(t, envOpts{})
 		admin := e.newClient()
