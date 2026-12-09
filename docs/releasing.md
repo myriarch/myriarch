@@ -428,6 +428,14 @@ read as part of the release as well.
    a user-facing task, page or action has its place in `plugins/myriarch/skills/myriarch/` (`SKILL.md` or a guide in
    `references/`); a new UI page, tab or read call has its place too. `go test ./internal/skilldoc/` passes. A function that the
    previous minor release lacks is marked "Available from vX.Y.Z"; remove the marks that name an earlier release.
+   Then do a dry run: an agent that has only the skill of the candidate does the tasks of the new "Added" and "Changed" bullets on a
+   test installation of the candidate (for example `make dev` on the merge commit). Each step that it gets wrong is fixed in the skill
+   or in the page before the tag.
+8. **Interfaces.** Compare the interfaces between the previous tag and the candidate, for example
+   `git diff v<previous>..HEAD -- api/openapi.yaml docs/reference/configuration.md docs/reference/gitops-schema.md deploy/helm/myriarch/values.schema.json docs/reference/cli/`.
+   Every removal or rename needs a "Deprecated" entry one minor release earlier (from beta on; in 0.x at least an entry under
+   "Upgrade notes"), and every change a line in its section of the changelog
+   ([rules](operations/tested-platforms.md#compatibility-and-deprecation)).
 
 ## After every publication
 
