@@ -215,12 +215,16 @@
     },
     "role": {
       "viewer": "Betrachter",
+      "auditor": "Auditor",
+      "fleet_operator": "Flottenbetreiber",
       "operator": "Operator",
       "admin": "Administrator"
     },
     "roleHint": {
       "viewer": "Nur lesen",
-      "operator": "Lesen und operative Aktionen",
+      "auditor": "Betrachter plus Audit-Log",
+      "fleet_operator": "Auditor plus Versionen, Rollouts und Neustarts von Agents",
+      "operator": "Flottenbetreiber plus GitOps-Sync, Artefakte, Testbenachrichtigungen und Vergessen von Agents",
       "admin": "Operator plus Benutzer und Tokens"
     },
     "executor": {
@@ -765,7 +769,7 @@
     "wavesHint": "Jede Welle startet erst, wenn die vorherige abgeschlossen (und ggf. freigegeben) ist.",
     "policySnapshot": "Policy-Snapshot",
     "policySnapshotHint": "Die Policy, die beim Start des Rollouts galt – spätere Änderungen in Git wirken sich nicht auf laufende Rollouts aus.",
-    "readOnlyRole": "Mit Ihrer Rolle können Sie Rollouts nur ansehen. Für Aktionen ist die Rolle Operator erforderlich.",
+    "readOnlyRole": "Mit Ihrer Rolle können Sie Rollouts nur ansehen. Für Aktionen ist die Rolle Flottenbetreiber erforderlich.",
     "waitingTitle": "Freigabe erforderlich",
     "waitingText": "Eine Welle wartet auf Ihre Freigabe, bevor weitere Agents aktualisiert werden.",
     "statusReason": "Statusgrund",
@@ -1430,7 +1434,7 @@
       "pickOther": "Andere Version wählen",
       "clearGitApplies": "Auswahl zurücknehmen (Git-Ziel gilt)",
       "noTarget": "keine Zielversion",
-      "needsOperator": "Zum Aktualisieren ist die Rolle Operator erforderlich.",
+      "needsOperator": "Zum Aktualisieren ist die Rolle Flottenbetreiber erforderlich.",
       "activeRollout": "Laufender Versions-Rollout",
       "viewFlow": "Ablauf ansehen",
       "uiSelectable": "Zielversion innerhalb des Git-Rahmens in der UI wählbar"

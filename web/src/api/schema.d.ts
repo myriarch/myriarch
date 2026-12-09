@@ -1459,7 +1459,7 @@ export interface components {
         /** @enum {string} */
         PackageInstallStatus: "installed" | "install_pending" | "installing" | "install_failed" | "downloading";
         /** @enum {string} */
-        Role: "viewer" | "operator" | "admin";
+        Role: "viewer" | "auditor" | "fleet_operator" | "operator" | "admin";
         /** @enum {string} */
         ActorType: "user" | "token" | "system" | "gitops" | "agent";
         /** @enum {string} */

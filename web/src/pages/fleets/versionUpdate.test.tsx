@@ -134,7 +134,7 @@ describe('fleet detail: target version section', () => {
     renderApp({ route: '/fleets/k8s-gateway', role: 'viewer' });
     expect(await screen.findByTestId('frame-enabled')).toBeTruthy();
     expect(screen.queryByTestId('update-to-version')).toBeNull();
-    expect(screen.getByText('Updating requires the operator role.')).toBeTruthy();
+    expect(screen.getByText('Updating requires the fleet operator role.')).toBeTruthy();
   });
 
   it('clearing the selection asks for confirmation, requires a reason when the frame says so and warns about downgrades', async () => {
