@@ -84,6 +84,10 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in Windows PowerShell 5.1 | Experimental |
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in PowerShell 7 | Experimental |
 
+What the CI hosts cannot show: every run starts on a fresh runner VM, so no host lives through several versions or a reboot; the
+vendor settings are those of the Ubuntu 24.04 and Windows Server 2025 runners, not SELinux enforcing as on the RHEL family; other distributions are not run; and the network has no proxy and no private CA beyond the throwaway CA of the test. The
+[protocol for real hosts](#real-hosts) covers these gaps for Linux.
+
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
 explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1, v0.3.0, v0.4.0 and v0.4.1 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).
 
@@ -126,7 +130,7 @@ The protocol takes about two hours on one host. A maintainer runs it by hand. St
 2. Roll out a configuration through a commit to the GitOps repository and check that the host reports it as applied.
 3. Roll out a collector version in two waves with an approval, using the updater, and check that the host reports the new version.
 4. Reboot the host. Both services start without a manual step and the host connects again.
-5. Upgrade the server to the version under test with the host still attached, check that the host stays connected, and run the installer of the version under test on the host again. The services keep running and a further rollout works.
+5. Upgrade the server to the version under test with the host still attached and check that the host stays connected. Then check the skew: roll out a collector version through the updater of the previous release (server N with updater N-1) and check that the host reports it (see [Compatibility and deprecation](#compatibility-and-deprecation)). Run the installer of the version under test on the host again. The services keep running and a further rollout works.
 6. Back up the database as described in [Backup and restore](backup-restore.md), restore it, and check that the host connects again and the page Agents shows it.
 7. Uninstall the host with `--uninstall --purge` and check that no service, file, data directory or service user of the installation is left.
 8. Search the logs of the host and of the server for the token prefixes in `internal/brand` (`myra_`, `myre_`). The search finds no token.
