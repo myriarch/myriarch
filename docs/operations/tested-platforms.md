@@ -46,7 +46,7 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in PowerShell 7 | Experimental |
 
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
-explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1 and v0.3.0 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).
+explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1, v0.3.0 and v0.4.0 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).
 
 ### Docker Compose
 
@@ -71,7 +71,7 @@ The jobs `quickstart` (the quickstart of the documentation) and `upgrade` (the p
 ## What the results confirm
 
 These lists describe the tests as they are configured. The workflows `e2e-kind.yml` and `host-e2e.yml` passed on the tagged
-commit of v0.3.0 before the release; the release notes of a version state the levels that apply to it. A test result is a statement about the
+commit of v0.4.0 before the release; the release notes of a version state the levels that apply to it. A test result is a statement about the
 tested platform, not a promise for others: for example, a Kubernetes version between the two, or another Linux distribution,
 is expected to work but is not covered.
 
@@ -99,6 +99,10 @@ Record the distribution and its version, the architecture, the SELinux mode, the
 | Date | Version | Host | Result | Notes |
 |---|---|---|---|---|
 | | | | | |
+
+The run of v0.4.0 follows its final tag; the maintainers made this exception for v0.4.0 only. It runs on a RHEL-family 9 host with
+SELinux enforcing, a failure is fixed in the next release from `main`
+([ADR-0054](../adr/0054-fixes-ship-in-the-next-release-from-main.md)), and the row of the run replaces this paragraph.
 
 ## Related
 

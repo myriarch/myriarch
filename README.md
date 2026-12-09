@@ -23,8 +23,9 @@ collectors, with headroom up to 5,000 (design targets, not measured limits), spr
 Kubernetes. [What is Myriarch?](https://myriarch.dev/project/what-is-myriarch/) has the facts, and the
 [comparison](https://myriarch.dev/project/comparison/) shows when it fits.
 
-Myriarch is **alpha**: interfaces, configuration and the GitOps format can still change. The support level of every component
-and the tested platforms are in [Support levels and tested platforms](docs/operations/tested-platforms.md).
+Myriarch is **alpha**; the current release line is 0.4.x. Interfaces, configuration and the GitOps format can still change.
+The support level of every component and the tested platforms are in
+[Support levels and tested platforms](docs/operations/tested-platforms.md).
 
 ## The problem it solves
 
