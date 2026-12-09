@@ -165,7 +165,7 @@ sequenceDiagram
   X->>R: SetOffers + DesiredStateChanged (bus)
   R-->>U: ServerToAgent.packages_available (+ all_packages_hash)
   U->>R: PackageStatuses: INSTALLING / DOWNLOADING
-  U->>C: GET artifact (Range, download token)
+  U->>C: GET artifact (download token)
   U->>U: Verify SHA-256, verify bundle offline (trusted_root.json), unpack, check otelcol-contrib --version, optionally validate effective.yaml
   U->>S: Stop supervisor service, swap binary atomically (versioned directories), start service
   U->>U: Health check (service running, supervisor /health, collector health_check), otherwise roll back to the old version
@@ -252,7 +252,7 @@ The semantics of policies, waves, windows and thresholds are in [Rollouts](conce
 - **Leader.** `pg_try_advisory_lock` with the key `ha.leaderLockKey` (default 7012024) on a dedicated session. Leader jobs: GitOps syncer, planner and rollout engine, release tracker, artifact prefetch, the sweeper for offline agents and dead replicas, and housekeeping. If the leader loses its database session, leadership ends at once and another replica takes over: within seconds after a clean end of the session, and within `ha.leaderSessionTimeout` (default 30 seconds) after a hard failure of the leader's node ([High availability](operations/high-availability.md)). Jobs are supervised and restarted individually with a backoff.
 - **Operator actions** (pause, approve, ...) go to any replica: conditional updates (`CompareAndSetStatus`) plus a bus event to the leader.
 - **Replica registry.** A heartbeat every 10 seconds (`ha.heartbeatInterval`, at most 10 seconds) into `replicas`; the leader removes replicas that are silent for more than 30 seconds.
-- **PostgreSQL** is external (for example a replicated or managed service), with a direct connection or a pooler in **session** mode. Transaction pooling breaks `LISTEN` and advisory locks ([ADR-0002](adr/0002-postgresql-for-state-event-bus-and-leader-election.md)).
+- **PostgreSQL** 15 or newer is external (for example a replicated or managed service), with a direct connection or a pooler in **session** mode that passes the startup parameters of the server ([Prepare the database](operations/install-helm.md#prepare-the-database)). Transaction pooling breaks `LISTEN` and advisory locks ([ADR-0002](adr/0002-postgresql-for-state-event-bus-and-leader-election.md)).
 - **Rolling updates of myriarchd.** The Helm chart sleeps 10 seconds in `preStop` (`preStopSleepSeconds`), then OpAMP connections close gradually (at most 100 per second); agents reconnect with a backoff. Migrations run at start under an advisory lock. Each migration states in its header whether the previous version keeps working with it, and since migration `00006` the database records a compatibility level: a binary below that level refuses to start, and a schema that is newer than the binary but compatible with it only logs a warning ([Server behaviour](design/opamp-server.md)). Before that mechanism, migration `00003_security_bindings` was the **one** migration that replicas of the previous version cannot work with: it replaces the uniqueness of the OIDC subject by `(provider, issuer, subject)`. Replicas of the older version can then no longer store OIDC users (`ON CONFLICT (subject)`). For this upgrade, reduce to one replica and scale up afterwards, or accept failing OIDC sign-ins until the rolling update is complete. Existing sessions, agents, the API and tokens are not affected. The note is also in `NOTES.txt` of the Helm chart.
 
 ## Security
@@ -276,8 +276,8 @@ The numbers are design targets, not measured limits.
 | Messages | Heartbeat every 30 seconds gives about 330 per second at 10,000 connections | `last_seen` held in memory, batch flush every 15 seconds |
 | Reconnect storm | All agents after a failover | 200 new authenticated connections per second per replica (`opamp.connectRateLimit`), otherwise `429` with `Retry-After` |
 | Config push | One wave with 500 agents | Bus events in chunks of 100 IDs; the body is rendered once |
-| Binary updates | About 112 MB per Linux host (contrib) | `maxConcurrent`, maintenance windows, range and resume, cache per replica |
-| Database | Under 1 GB without events | A small HA instance; `max_connections` of the database at least replicas times `database.maxConns` (default 20) plus headroom |
+| Binary updates | About 112 MB per Linux host (contrib) | `maxConcurrent`, maintenance windows, cache per replica; the updater downloads the whole file, also after an interruption |
+| Database | Under 1 GB without events | A small HA instance; up to `database.maxConns` + 4 connections per replica (24 with the default 20), for twice the replicas during a rolling update of the chart ([connections](operations/install-helm.md#database-connections)) |
 | UI | Agent list of 5,000 or more rows | Server-side filter, sort and pagination, facets, SSE with coalescing |
 
 Load test: `myriarch-sim` with 1,000 (or 5,000) supervisors plus updaters in one process ([Simulate a fleet](tasks/simulate-a-fleet.md)).

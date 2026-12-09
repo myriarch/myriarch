@@ -19,13 +19,78 @@ every change of the chart and installs it on kind.
 
 - **Kubernetes 1.30 or newer** (`kubeVersion` of the chart), with a CNI that enforces NetworkPolicies, `kubectl` and
   Helm. CI renders the chart with Helm 4 (the version is pinned in `ci/versions.env`).
-- **PostgreSQL 14 or newer** that you operate or buy as a managed service: a database, a user and a direct connection or
-  session pooling. **Not behind PgBouncer in transaction pooling mode**: the server uses `LISTEN`/`NOTIFY` and session
-  advisory locks for the leader election. Keep at least 60 free connections for two replicas.
+- **PostgreSQL 15 or newer** that you operate or buy as a managed service: a database that the role of the server owns, a
+  direct connection and 96 free connections for two replicas ([Prepare the database](#prepare-the-database)). **Not behind
+  PgBouncer in transaction pooling mode**: the server uses `LISTEN`/`NOTIFY` and session advisory locks for the leader
+  election.
 - **Access for agents outside the cluster:** a Gateway API `Gateway` (recommended) or an ingress controller, with
   WebSocket support, long timeouts and TLS. OpAMP connections stay open permanently.
 - **Outbound HTTPS** from the pods to GitHub (the release tracker and the collector downloads) or to an artifact mirror, and
   to your Git server ([every destination](network-and-firewall.md#outbound-from-the-server)).
+
+## Prepare the database
+
+### Version and role
+
+The server needs PostgreSQL 15 or newer; the tests run against PostgreSQL 17. Give it a role that owns its database and
+nothing more: no superuser, no `CREATEDB` and no `CREATEROLE`. The migrations create their tables in the schema `public`, and
+from PostgreSQL 15 on only the owner of the database may create objects there. As an administrator of the database server,
+in `psql`:
+
+```sql
+CREATE ROLE myriarch LOGIN;
+CREATE DATABASE myriarch OWNER myriarch;
+```
+
+Set the password of the role with `\password myriarch`: `psql` asks for it without echo and sends it hashed, so that the
+password appears neither in your shell history nor in the log of the database. An administrator who is not a superuser can
+create a database only for a role that it is a member of: run `GRANT myriarch TO CURRENT_USER;` first.
+
+### Database connections
+
+Each replica opens at most `config.database.maxConns` + 4 connections:
+
+- its pool (`config.database.maxConns`, 20 by default);
+- two pools of at most two connections each, for the listener of the event bus and for the leader lock, which normally hold one each.
+
+The migrations at start use a pool of two connections that is closed before the listener and the lock start. During a
+rolling update, the old Pods keep their connections until they have stopped while the new Pods start, so up to twice
+`replicaCount` Pods are connected at the same time.
+
+Plan for 2 × `replicaCount` × (`config.database.maxConns` + 4) connections of the server: 96 with two replicas and the
+defaults. That is on top of your other clients and the connections that PostgreSQL reserves within `max_connections`. A
+`CONNECTION LIMIT` on the role or the database must allow as many. With a tight `max_connections`, lower
+`config.database.maxConns`; the server accepts 5 or more.
+
+### Connection poolers
+
+Connect the server directly to PostgreSQL. A pooler in transaction mode breaks `LISTEN`/`NOTIFY` and the session advisory
+lock of the leader election. A pooler in session mode works only if it passes the startup parameters of the server on to
+PostgreSQL:
+
+- on every connection: `application_name`, `statement_timeout` (`config.database.statementTimeout`, 15 seconds by default) and `idle_in_transaction_session_timeout` (60 seconds);
+- on the sessions of the event bus and the leader lock, also: `tcp_keepalives_idle`, `tcp_keepalives_interval`, `tcp_keepalives_count` and `tcp_user_timeout`.
+
+A pooler that refuses one of them stops the start of the server. By default PgBouncer refuses all of them except
+`application_name`. With `ignore_startup_parameters` it accepts them but drops them, and the server then runs without its
+timeouts. A pooler that keeps its own connections to PostgreSQL can also hide the failure of a replica, so behind it the
+failover bound of `ha.leaderSessionTimeout` does not hold ([High availability](high-availability.md#how-long-a-failover-takes)).
+
+### TLS with a private CA
+
+Use `sslmode=verify-full`. Without `sslrootcert`, the server checks the certificate of the database against the public root
+CAs that are built into it. For a certificate from a private CA, your own or your provider's, put the CA certificate into
+the Secret next to the connection string and name its file in the connection string. The chart mounts the Secret at
+`/etc/myriarchd/secrets`:
+
+```text
+postgres://myriarch:<password>@pg.example.com:5432/myriarch?sslmode=verify-full&sslrootcert=/etc/myriarchd/secrets/database-ca.crt
+```
+
+When you create the Secret in [Install with the minimal values](#install-with-the-minimal-values), add
+`--from-file=database-ca.crt=database-ca.crt` to the `kubectl create secret` command. The server reads the file at start.
+After a change of the Secret, `helm upgrade` rolls the Pods (`secretChecksum`); without an upgrade, run
+`kubectl -n myriarch rollout restart deployment/myriarch`.
 
 ## Get the chart and the image
 

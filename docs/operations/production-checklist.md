@@ -105,8 +105,8 @@ the same host.
 Check: `psql "$DATABASE_URL" -Atc 'select ssl from pg_stat_ssl where pid = pg_backend_pid()'` prints `t`, and `myriarchd config
 validate` has no warning about a remote database without certificate verification.
 Compose: the database is reachable only from the Compose network of the host (`sslmode=disable`); the warning about a remote database
-without certificate verification is expected there. Helm: you provide the database; put `sslmode` in the
-DSN of the Secret.
+without certificate verification is expected there. Helm: you provide the database; put `sslmode=verify-full` in the DSN of the
+Secret and, for a private CA, the CA certificate next to it ([TLS with a private CA](install-helm.md#tls-with-a-private-ca)).
 
 ### 12. Back up the database and test the restore
 
@@ -180,7 +180,7 @@ In production mode the server does not start when one of these holds. Each messa
 | `install.bundleSourceBaseUrl` | *Available from v0.2.0.* Where every replica of a server that runs a release fetches the installer bundle of its release (the updater archive with the installer scripts), shortly after the start: the GitHub releases of the project by default, an internal mirror with the layout `<base>/v<version>/<asset>` (with `checksums.txt`, `checksums.txt.sigstore.json` and the `myriarch-updater_<version>_<os>_<arch>` archives of the release) in an air gap. It is read without credentials, through the outbound policy, `artifacts.proxyUrl` and `artifacts.allowedRedirectHosts`, and what it delivers is used only after the signature of `checksums.txt` was verified against the release workflow of the project (the trust of `artifacts.verify`). The bundles take about 25 MB of `artifacts.dir` for each release and replica. A server that cannot reach the source logs a warning, shows the bundles as `failed` and cannot give the commands until it can. A build from a Git checkout has no bundle. |
 | `notifications.channels[].secretFile` | HMAC key (at least 32 bytes) for webhook channels. Receivers check the timestamp and drop repeated `X-Myriarch-Delivery` values. |
 | `gitops.auth`, `gitops.webhookSecretFile` | Read-only credentials for the repository (token, or SSH key plus known hosts) and the shared secret for `POST /api/v1/gitops/webhook`. |
-| `database.dsnFile` | The connection string with `sslmode=verify-full` (or `verify-ca`): `require` encrypts but does not verify the server, and production warns about a remote database without verification. No connection pooler in transaction mode. |
+| `database.dsnFile` | The connection string with `sslmode=verify-full` (or `verify-ca`): `require` encrypts but does not verify the server, and production warns about a remote database without verification. A direct connection, or a pooler in session mode that passes the startup parameters of the server, never one in transaction mode ([Connection poolers](install-helm.md#connection-poolers)). |
 | `artifacts.dir`, `gitops.cloneDir` | Directories that only the server account can write. Empty values use fixed names in the temporary directory, which production reports as a warning. |
 | Certificates | The TLS certificate, key and client CA of `myriarchd` are read at start: rotate them with a (rolling) restart. |
 

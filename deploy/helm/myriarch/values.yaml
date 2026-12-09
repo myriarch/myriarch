@@ -11,14 +11,17 @@
 # admin (see bootstrapAdmin below). Without Ingress, HTTPRoute or Route use "kubectl port-forward" to reach it.
 #
 # Prerequisites
-#   * External PostgreSQL (>= 14) with a direct connection or session pooling.
+#   * External PostgreSQL 15 or newer, with a database that the role of the DSN owns (no superuser needed), and a
+#     direct connection or a pooler in session mode that passes the startup parameters of myriarchd.
 #     NOT behind PgBouncer in transaction pooling mode: myriarchd uses LISTEN/NOTIFY and session advisory
 #     locks (leader election), and both break under transaction pooling.
+#     Free connections: 2 x replicaCount x (config.database.maxConns + 4), 96 with the defaults, because a rolling
+#     update keeps the old pods connected until they stop. See docs/operations/install-helm.md, "Prepare the database".
 #   * An existing Secret (existingSecret) with the keys listed under "existingSecret" below.
 #   * For access from outside the cluster: a Gateway API implementation (httpRoute, recommended), an ingress
 #     controller (ingress) or OpenShift (openshift.route). OpAMP connections stay open permanently (heartbeat 30 s),
 #     so WebSocket support and long timeouts are required.
-#   * Kubernetes >= 1.30 for the native preStop "sleep" action (the distroless image has no sleep).
+#   * Kubernetes >= 1.30 for the native preStop "sleep" action (the image has no shell and no sleep).
 
 # Number of myriarchd replicas. All replicas serve agents and the API; the singleton jobs run on the leader.
 replicaCount: 2
@@ -115,7 +118,8 @@ config:
   database:
     # File with the PostgreSQL DSN (key database-dsn of the Secret).
     dsnFile: /etc/myriarchd/secrets/database-dsn
-    # Maximum number of database connections per replica.
+    # Size of the connection pool of each replica. The event bus and the leader lock open up to 4 more connections per
+    # replica (see the prerequisites at the top).
     maxConns: 20
     # Run the database migrations at startup (protected by an advisory lock).
     migrateOnStart: true
@@ -295,6 +299,7 @@ enrollmentTokens: []
 # Name of an existing Secret. It is mounted completely at /etc/myriarchd/secrets (every key becomes a
 # file, mode 0440). Mandatory key: database-dsn. Optional keys (depending on the configuration):
 #   database-dsn              postgres://myriarch:...@db:5432/myriarch?sslmode=verify-full   (mandatory)
+#   database-ca.crt           CA certificate of the database, named in the DSN: sslrootcert=/etc/myriarchd/secrets/database-ca.crt
 #   oidc-client-secret        when config.auth.oidc.enabled (alternatively oidc-client-cert and oidc-client-key)
 #   download-token-secret     >= 32 random bytes, only if config.auth.downloadTokenSecretFile is set
 #   git-token                 HTTPS token for the GitOps repository
@@ -484,13 +489,16 @@ httpRoute:
   tlsTerminatedAtGateway: false
   # Only if config.server.trustedProxies is deliberately left empty: set allowWithoutTrustedProxies=true.
   allowWithoutTrustedProxies: false
-  # Optional: timeouts of the rule (Gateway API >= 1.1), for example {request: 0s} - check support per implementation.
+  # Optional: timeouts of the rule, for example {request: 0s}. The HTTPRoute of the standard channel has them from
+  # Gateway API v1.2.0; check the support of your implementation.
   timeouts: {}
 
 # --- Operation -----------------------------------------------------------------------------
 # Resource requests and limits of the myriarchd container. Many clusters (OpenShift LimitRanges, ResourceQuotas)
 # require ephemeral-storage. Keep the relations: artifacts.maxCacheBytes below emptyDir.sizeLimit, and
 # limits.ephemeral-storage above emptyDir.sizeLimit plus the 256Mi tmp volume plus the container logs.
+# There is no CPU limit by default. A ResourceQuota on limits.cpu refuses pods without one unless a LimitRange sets a
+# default: then add limits.cpu here and under tests.resources (Helm merges these maps with the defaults).
 resources:
   requests:
     cpu: 250m
@@ -536,7 +544,8 @@ tests:
   # (sidecar.istio.io/inject: "false"): a sidecar that keeps running stops the Pod from completing, and helm test waits for it.
   # The chart sets the annotations of the hook itself: a key that starts with helm.sh/hook is refused (the schema and the template).
   podAnnotations: {}
-  # Resources of the test Pod (many clusters require requests and limits, also for ephemeral-storage).
+  # Resources of the test Pod (many clusters require requests and limits, also for ephemeral-storage). No CPU limit by
+  # default; see resources above.
   resources:
     requests:
       cpu: 10m
