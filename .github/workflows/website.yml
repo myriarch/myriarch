@@ -266,7 +266,7 @@ jobs:
               exit 1
             fi
           fi
-          output="$(website/node_modules/.bin/vercel deploy --prebuilt --target="${TARGET}")"
+          output="$(website/node_modules/.bin/vercel deploy --prebuilt --archive=tgz --target="${TARGET}")"
           url="$(printf '%s\n' "${output}" | tail -n 1)"
           if ! printf '%s' "${url}" | grep -Eq '^https://[a-z0-9-]+\.vercel\.app$'; then
             echo "::error::the Vercel CLI did not print a deployment URL on its last line"

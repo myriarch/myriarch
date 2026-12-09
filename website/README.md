@@ -452,7 +452,8 @@ renders, the two mounted README files, the build scripts and the workflow itself
 | `deploy` | installs the pinned Vercel CLI from `pnpm-lock.yaml` without lifecycle scripts, assembles `.vercel/output` from the uploaded site and runs `vercel deploy --prebuilt` | the environments `website-preview` and `website-production` |
 
 - **Production** on every push to `main` (and on a manual run from `main`): `vercel deploy --prebuilt --target=production`.
-  Previews run `vercel deploy --prebuilt --target=preview`.
+  Previews run `vercel deploy --prebuilt --target=preview`. Both pass `--archive=tgz`: the Vercel CLI uploads the thousands of
+  files of the built site as one archive, so the upload stays below the limit on the number of files.
 - **The first deployment is production.** Vercel makes the first deployment of a project a production deployment, whatever the
   CLI asks for, and assigns the production domains to it
   ([Vercel documentation](https://vercel.com/docs/deployments/environments)). The deploy job therefore refuses a preview while the
