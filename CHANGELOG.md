@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-09
+
 Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/operations/upgrade.md); there is no migration and no new setting.
 
 ### Upgrade notes
@@ -32,6 +34,8 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
   lists you without a pull request ([ADOPTERS.md](ADOPTERS.md)).
 - The dialog **Connect repository** (GitOps page and Get started card) generates the Helm values, the `myriarchd.yaml` block and the token command for a Git repository, in the browser. The GitOps page shows the webhook address and whether a webhook secret is set; see [Connect a repository](docs/concepts/gitops.md#connect-a-repository).
 - Production setup for one host with Docker Compose: PostgreSQL, `myriarchd serve` with its own TLS, a Git source over HTTPS and secrets as files; see [Install with Docker Compose](docs/operations/install-compose.md).
+- A new administrator page, [Network flows and firewall rules](docs/operations/network-and-firewall.md), lists every connection of
+  the server and the managed hosts with the firewall, proxy, CA and address settings they need.
 
 ### Changed
 
@@ -48,6 +52,7 @@ Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/
 
 ### Security
 
+- **Windows files of v0.4.0 are unsigned.** `v0.4.0` ships `myriarch-updater.exe`, `myrctl.exe` and the two PowerShell scripts without Authenticode signatures, under a reviewed exception for exactly that tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)). Verify them with cosign before you run them ([the security model](docs/security/model.md)).
 - **The `gitops-pr` executor keeps the link of a request only with the scheme of the API URL.** The host check accepts the API host and the web host, and treats an explicit default port like no port ([security model](docs/security/model.md)).
 - **The GitOps webhook acts only on a push of the configured repository and branch.** After the secret check, other events, repositories and branches are acknowledged with 202 without a sync, a body that is neither JSON nor GitHub's form encoding is refused with 415, and every outcome, a ping included, is audited ([security model](docs/security/model.md)). The upgrade notes say what the GitOps template needs.
 - **The ACL check of the Windows installer counts an entry that disappears during the check as checked.** `install-windows.ps1` lists the data tree (`C:\ProgramData\Myriarch`) and then checks the owner and the access rules of each entry; a file that the running supervisor removed in between stopped the installation with `unexpected_error`. An entry that still exists, and every other error, still stops the installation ([security model](docs/security/model.md)).

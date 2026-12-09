@@ -163,7 +163,7 @@ the release the way a user does.
 | `build-tools` | Builds goreleaser, syft, yq, go-winres and osslsigncode once from `ci/tools`; no cache. Only jobs with `contents: read` execute them. | |
 | `ui` | Builds the web UI (the only job with Node.js) and runs the release dependency and license gates. | |
 | `build-windows` | `goreleaser build` of the Windows targets in stage `collect`. | |
-| `sign-windows` | Runs the Windows signing hook (mode `off` in v0.1.0, v0.2.0, v0.2.1 and v0.3.0). | **Gate 1** |
+| `sign-windows` | Runs the Windows signing hook (mode `off` in v0.1.0, v0.2.0, v0.2.1, v0.3.0 and v0.4.0). | **Gate 1** |
 | `package` | `goreleaser release --skip=publish` in stage `apply`, then stages the 40 release files. | |
 | `images` | Builds the OCI layouts of both images from the release archives and their SBOMs. | |
 | `sign-blobs` | Signs `checksums.txt` keyless and attests the build provenance of its 39 files. | |
@@ -330,7 +330,7 @@ release.
    fixed forward in the next candidate. The run proves the bundle of the release, which the run of step 2 (a bundle built from the commit) cannot.
 10. **Publish the metadata of each chart on Artifact Hub** when the board wants the repository listed or verified: follow
     [Artifact Hub](#artifact-hub), once per chart (`myriarch`, `myriarch-collector`). It needs the published chart and runs on the tag.
-11. **First candidate of every minor version only: run it on real hosts.** Follow the eight steps of the protocol in
+11. **Once per minor version, with one of its candidates and before the final tag: run it on real hosts.** Follow the eight steps of the protocol in
     [Real hosts](operations/tested-platforms.md#real-hosts) on real Linux hosts. Steps 1 to 4 start from a server and an installer of
     the release pinned in `hack/kind/versions.env`; from step 5 on, the server and the installer are those of the candidate. The
     section says which distributions the beta condition needs. A run on a real Windows machine is recorded but is not a condition. A
@@ -356,7 +356,7 @@ A final release is a normal release and is marked as the latest release when it 
 2. **Windows signing decides before the tag.** A final tag with `WINDOWS_SIGNING=off` and no exception is refused by the guard. Before
    the pull request of step 1 is merged, the maintainers either set `signpath` or `kms` (the signing then has to be set up and
    tested) or review the exception for that one tag, which puts an "unsigned" banner on the release notes. This page does not choose.
-   The state at the time of writing: `WINDOWS_SIGNING=off` without an exception. `v0.1.0`, `v0.2.0`, `v0.2.1` and `v0.3.0` were
+   The state at the time of writing: `WINDOWS_SIGNING=off` with the exception for `v0.4.0`. `v0.1.0`, `v0.2.0`, `v0.2.1`, `v0.3.0` and `v0.4.0` were
    each released under an exception for exactly that tag, [ADR-0034](adr/0034-authenticode-signing-of-windows-release-artifacts.md)
    records them and [ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) decided the one for `v0.3.0`.
    Without an exception, `off` is enough for release candidates only.

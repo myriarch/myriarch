@@ -9,8 +9,6 @@ This guide runs `myriarchd serve` and PostgreSQL 17 on one host with the files i
 and runs in a hardened container. It is the production setup for a single host; for Kubernetes use
 [Install with Helm](install-helm.md). To try Myriarch first, use the [Docker Compose tutorial](../getting-started/docker-compose.md).
 
-Until v0.4.0 is released, these files are not part of a release. To use them now, take the files from the `main` branch and use `MYRIARCH_VERSION=0.3.0`. Use the 0.3.0 image for `hash-password` and `config validate` too: replace `${TAG#v}` in their commands by `0.3.0` (the files need no new key).
-
 ## What you get
 
 - `postgres`: PostgreSQL 17, pinned by digest. The database port is not published; the data is in the volume `pgdata`.
