@@ -18,6 +18,13 @@ spec:
     version: 0.166.0
   update:
     executor: updater
+    # Optional frame for the version choice in the UI: Git defines which versions the UI offers. To turn it on, uncomment the
+    # block in the merge request that widens the frame, keep collector.version inside it and change nothing else. Use
+    # exactly one of versionRange and versions. A frame never includes 0.163.0 (it has no otelcol-contrib archives).
+    # selection:
+    #   enabled: true
+    #   versionRange: ">=0.166.0, <=0.167.0"
+    #   requireReason: true
   rollout:
     configPolicy: canary-then-all
     versionPolicy: version-canary-then-all

@@ -156,9 +156,14 @@ matching sample agent, and every sample agent must match a fleet (otherwise `sam
 
 ## Switch the collector version
 
-The component list belongs to one collector version. When you change the target version:
+The component list belongs to one collector version, and a collector that runs the new version is the source of its list.
+Follow the order of the frame workflow of the agent skill (`version-frame.md`, "The component list"):
 
-1. Export the list of the new version from an agent (`GET /api/v1/agents/<id>/components`) or take it from the code
-   project (`examples/sim/components-otelcol-contrib-<version>.json`).
-2. Update `ci/components-...json` and the variable `COMPONENTS` in `.gitlab-ci.yml`.
-3. Only then set the fleets to the new version.
+1. Widen the frame: uncomment the `selection` block of the fleet (the `updater` fleets carry it commented out), name the new
+   version in it and keep `collector.version` inside it. Change nothing else in this merge request.
+2. Choose the new version in the UI (*Update to version*).
+3. Let the canary wave run.
+4. Save the list of the new version from a canary collector (`GET /api/v1/agents/<id>/components`), or take it from the code
+   project (`examples/sim/components-otelcol-contrib-<version>.json`), as `ci/components-otelcol-contrib-<version>.json`.
+5. Point `COMPONENTS` in `.gitlab-ci.yml` at it and validate.
+6. Then approve the next wave, or set `collector.version` in Git to the new version.
