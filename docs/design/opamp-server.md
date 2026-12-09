@@ -974,7 +974,18 @@ For an executor with `RequestTracker` the engine keeps the state of the request 
   an error.
 - Download endpoint (`downloadArtifact`): verifies the token (signature, artifact ID, and that the agent currently has an
   offer referencing this artifact; age only when a TTL is set). A replica that lacks the file fetches it from the source
-  and checks it against the stored SHA-256. It serves ranges with `Content-Type: application/gzip`.
+  and checks it against the stored SHA-256; concurrent requests and the warm job share one fetch. The request waits for
+  the fetch at most `artifacts.coldServeWait` (default 50 seconds, below the 60 second header timeout of updaters of
+  v0.4.x; 0 means no wait). When the fetch ends within the wait, the file is served. When the wait ends first, the answer
+  is 503 with `Retry-After: 10` and the fetch goes on without the request: the next request gets the file or joins the
+  running fetch. A failed fetch (error, or a body that does not match the pinned SHA-256) answers 503 without
+  `Retry-After`, leaves no file in place and marks nothing: the record stays `ready` and the next request fetches again.
+  A client that leaves during the wait gets no answer and the fetch goes on. The counter
+  `myriarch_artifact_cold_serves_total{outcome}` counts the downloads that had to wait for a fetch: `served` (the file
+  arrived within the wait), `deferred` (503 after the wait) and `failed` (the fetch failed); a client that left is not
+  counted, and a deferred request counts as `error` in `myriarch_artifact_downloads_total`. A file that is already there
+  is served at once, and the checksum and bundle files of an install grant are built from the record and never wait. It
+  serves ranges with `Content-Type: application/gzip`.
 - Install grants (from v0.2.0). The endpoint also accepts the second kind of `myrd_` token, the install grant of a host
   that is not enrolled yet. The signed payload holds the artifact ID, the ID of the enrollment token that the host
   presented to get its plan, the time and the kind `i` (the token of an offer has no kind, and the kind is part of what is
@@ -999,9 +1010,17 @@ For an executor with `RequestTracker` the engine keeps the state of the request 
   (the API enum `Distribution` knows `otelcol-contrib` and `opampsupervisor` only), are kept by `internal/install` in the
   subdirectory `install` of the cache directory, and the eviction below neither counts nor removes them ([Installer
   bundles](#installer-bundles)). No migration is needed.
-- Prefetch on the leader every 10 minutes: for each fleet with executor `updater` and a target, fetch the platforms of
-  the members plus `prefetchPlatforms`, then evict least recently used artifacts until the size cap is met. Target
-  versions of fleets are never evicted.
+- Prefetch on the leader every 10 minutes: for each fleet with executor `updater` and a target, create the records and
+  fetch the platforms of the members plus `prefetchPlatforms` (the prefetch set), then evict least recently used
+  artifacts until the size cap is met. Target versions of fleets are never evicted. The leader creates the records, and
+  every replica fetches the files (next bullet).
+- Warm job on every replica: 15 seconds after the start, every 10 minutes, and when an artifact becomes ready (the event
+  reaches every replica), the replica computes the same prefetch set and makes sure that it has the file of every entry
+  whose record is `ready` and servable. It shares the fetch with the download requests: a request for the file joins the
+  warm fetch and the other way round. It creates no records and skips a record that does not exist or is not ready (the
+  next pass takes it). It fetches one file after the other, within the limit of three downloads per replica. A failed
+  entry is logged at warn level and tried again by the next pass. Each pass ends with the eviction of the leader's
+  prefetch, so a file that a non-leader fetched on demand is evicted there as well; target versions stay.
 
 ## Release tracker
 
