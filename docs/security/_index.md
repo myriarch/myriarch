@@ -6,6 +6,7 @@ description: "How myriarch protects the control plane, its agents and the softwa
 
 This section describes the security controls of myriarch. It is written for operators who decide how to deploy the system and for reviewers who assess it.
 
+- [Security overview](overview.md) is the short version: sign-in and roles, the audit log, Git as the frame, signed artifacts, outbound connections, secrets and the FIPS 140 position.
 - [Security model](model.md) lists the trust boundaries and, for each area, the control, the setting that governs it, its default and the risk that remains.
 - [Verify releases](verify-releases.md) shows how to check a release before you run it: `checksums.txt`, its keyless Sigstore bundle and the exact signing identity, then the build provenance, the immutable release, the container images, the Helm charts and the macOS binaries.
 - [Export control](export-control.md) is the maintainers' assessment of the cryptography in the published software.
