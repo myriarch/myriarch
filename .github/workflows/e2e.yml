@@ -3,7 +3,8 @@
 
 # End-to-end tests (ADR-0032). Pull requests and pushes run the smoke test through ci.yml (job "e2e", part of "ci-ok"), so
 # this workflow has no pull_request trigger of its own. Nightly it runs the heavier variants: the load run with 1,000
-# simulated collectors and the UI-triggered version update. A manual run picks the mode.
+# simulated collectors, the UI-triggered version update and the run with the newest upstream collector (job upstream-latest:
+# it shows a break of the next release early; it fails visibly and opens nothing). A manual run picks the mode.
 #
 # E2E_REAL=1 and E2E_UI=1 turn a missing prerequisite into a failure instead of a skip: the real supervisor is downloaded
 # and verified against its published SHA-256 on every run (scripts/lib/real-binaries.sh), and the UI smoke test needs the
@@ -34,7 +35,7 @@ on:
       mode:
         description: Which tests to run
         type: choice
-        options: [smoke, load, ui-updates, all]
+        options: [smoke, load, ui-updates, upstream-latest, all]
         default: smoke
 
 permissions:
@@ -120,6 +121,79 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-smoke
+          path: |
+            .e2e/*.log
+            .e2e/supervisor/*.log
+            .e2e/results.txt
+            !.e2e/**/*.token
+            !.e2e/**/*.secret
+            !.e2e/cookies*
+            !.e2e/data/**
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The real supervisor and collector of the newest upstream release that has otelcol-contrib archives, not the version of
+  # ci/versions.env. The nightly run shows early that the next release breaks something. It fails with a red job and opens
+  # no issue, pull request or comment. The API call is read-only and uses the token of the run without any extra scope.
+  upstream-latest:
+    name: upstream-latest
+    if: (github.event_name == 'schedule' && inputs.mode == '') || inputs.mode == 'upstream-latest' || inputs.mode == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      E2E_REAL: '1'
+      E2E_REAL_DIR: ${{ github.workspace }}/.cache/e2e-real-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up the toolchain
+        uses: ./.github/actions/setup
+      - name: Find the newest upstream release with collector archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Newest first. A release counts when it is neither a draft nor a prerelease, its tag is v<major>.<minor>.<patch> and it
+          # has the Linux archive of otelcol-contrib (v0.163.0 has none).
+          version="$(curl -fsS --retry 3 -H "Authorization: Bearer ${GH_TOKEN}" -H 'Accept: application/vnd.github+json' \
+            'https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases?per_page=50' \
+            | jq -r '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))
+                        | (.tag_name | ltrimstr("v")) as $v
+                        | select(any(.assets[]; .name == "otelcol-contrib_\($v)_linux_amd64.tar.gz")) | $v][0] // empty')"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::no upstream release with otelcol-contrib archives found in the newest 50 releases"
+            exit 1
+          fi
+          echo "Newest upstream release with collector archives: ${version}"
+          echo "E2E_REAL_VERSION=${version}" >> "${GITHUB_ENV}"
+      # The embedded PostgreSQL binaries come from Maven Central; a cache hit keeps the job independent of it. This job only
+      # restores the entry that db-matrix writes on main (same path and key). The cache of the downloaded collector binaries is
+      # keyed on ci/versions.env and so not used: the version differs.
+      - name: Restore the embedded PostgreSQL binaries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/myriarch/embedded-postgres
+          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+      - name: Run the end-to-end test with the newest upstream release
+        run: scripts/e2e.sh
+      # The components of the collector that ran: the source of the list for the next pin move.
+      - name: Upload the components of the real collector
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-upstream-latest-components
+          path: .e2e/components-otelcol-contrib-*.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-upstream-latest
           path: |
             .e2e/*.log
             .e2e/supervisor/*.log
