@@ -12,7 +12,10 @@ rotation; a test notification.
 
 ## Steps
 
-1. **Upgrade.** Back up first and read the "Upgrade notes" of every release in between. From v0.1.0 or v0.2.x go to v0.3.0
+1. **Upgrade.** Back up first and read the "Upgrade notes" and the "Deprecated" entries of every release in between. Upgrade
+   from the previous minor release only, the server first, then the updaters: a server supports the updaters of its own and of
+   the previous minor release (Available from v0.5.0,
+   https://myriarch.dev/docs/operations/tested-platforms/#compatibility-and-deprecation). From v0.1.0 or v0.2.x go to v0.3.0
    first (https://myriarch.dev/docs/operations/upgrade/#from-v010). Helm:
    `helm upgrade myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> -n myriarch -f myriarch-values.yaml`,
    never `--reuse-values`. Compose: `export MYRIARCH_VERSION=<new version>`, then `docker compose pull && docker compose up -d`.
