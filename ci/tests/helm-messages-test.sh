@@ -283,4 +283,73 @@ expect_guard "(122) the template refuses a null for an annotation of the hook" t
 MESH=(--set-string 'tests.podAnnotations.sidecar\.istio\.io/inject=false')
 expect_renders "(123) another annotation is kept next to the hook" '^    sidecar\.istio\.io/inject: "false"$' "${MESH[@]}"
 if [ "$(render "${MESH[@]}" 2>/dev/null | grep -c '^    helm\.sh/hook: ')" = 1 ]; then ok "(124) the test Pod has exactly one hook annotation"; else fail "(124) the test Pod has exactly one hook annotation"; fi
+# --- the exposure checks: trusted proxies without the policy of the chart, external Service types, the host of the public URL ------------
+# The checks sit in templates/service.yaml, which always renders, so they hold whether or not the NetworkPolicy is rendered, and with the
+# schema validation off.
+NONP=(--set networkPolicy.enabled=false)
+TPONLY=(--set-json 'config.server.trustedProxies=["10.0.0.0/8"]')
+CCH=(--set config.opamp.clientCertHeader=X-Client-Cert)
+expect_guard "(125) trusted proxies with the NetworkPolicy off" networkPolicy.enabled "${NONP[@]}" "${TPONLY[@]}"
+expect_path "(125b) the same with the schema validation on" networkPolicy.enabled "${NONP[@]}" "${TPONLY[@]}"
+expect_fail "(125c) the message names the value that confirms an equivalent policy" 'networkPolicy\.allowTrustedProxiesWithoutPolicy' render_guard "${NONP[@]}" "${TPONLY[@]}"
+expect_guard "(126) a client certificate header with the NetworkPolicy off" networkPolicy.enabled "${NONP[@]}" "${CCH[@]}"
+expect_ok "(127) trusted proxies with the NetworkPolicy off and the confirmation" render_guard "${NONP[@]}" "${TPONLY[@]}" --set networkPolicy.allowTrustedProxiesWithoutPolicy=true
+expect_ok "(128) a client certificate header with the NetworkPolicy off and the confirmation" render_guard "${NONP[@]}" "${CCH[@]}" --set networkPolicy.allowTrustedProxiesWithoutPolicy=true
+expect_ok "(129) the NetworkPolicy off without trusted proxies renders" render_guard "${NONP[@]}"
+expect_ok "(130) trusted proxies with the NetworkPolicy on need no confirmation" render_guard "${TP[@]}"
+expect_guard "(131) a Service of the type LoadBalancer without the confirmation" service.type --set service.type=LoadBalancer
+expect_guard "(132) a Service of the type NodePort without the confirmation" service.type --set service.type=NodePort
+expect_fail "(132b) the message names the value that confirms it and the source ranges" 'service\.allowExternalType.*service\.loadBalancerSourceRanges' render_guard --set service.type=LoadBalancer
+expect_ok "(133) the types render with the confirmation" render_guard --set service.type=LoadBalancer --set service.allowExternalType=true
+expect_renders "(134) the source ranges of a LoadBalancer" '^  loadBalancerSourceRanges:$' --set service.type=LoadBalancer --set service.allowExternalType=true --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]'
+expect_renders "(135) the traffic policy of a NodePort" '^  externalTrafficPolicy: Local$' --set service.type=NodePort --set service.allowExternalType=true --set service.externalTrafficPolicy=Local
+expect_schema "(136) the traffic policy is Cluster or Local" /service/externalTrafficPolicy --set service.externalTrafficPolicy=Other
+expect_schema "(137) a source range is a CIDR" /service/loadBalancerSourceRanges/0 --set-json 'service.loadBalancerSourceRanges=["everyone"]'
+svc_text() { local f="$1"; shift; render "$@" 2>/dev/null | awk '/^# Source: myriarch\/templates\/'"${f//./\\.}"'$/ {p=1; next} /^---$/ {p=0} p'; }
+if ! svc_text service.yaml | grep -q 'loadBalancerSourceRanges\|externalTrafficPolicy'; then ok "(138) the options are not rendered for the type ClusterIP"; else fail "(138) the options are not rendered for the type ClusterIP"; fi
+if [ "$(svc_text service.yaml --set service.type=NodePort --set service.allowExternalType=true --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]' | grep -c loadBalancerSourceRanges)" = 0 ]; then ok "(139) the source ranges are rendered for the type LoadBalancer only"; else fail "(139) the source ranges are rendered for the type LoadBalancer only"; fi
+
+# The metrics are on a Service of their own, which is always ClusterIP; the ServiceMonitor selects that Service and keeps the job label
+if ! svc_text service.yaml | grep -q 'name: metrics' && svc_text service.yaml | grep -q 'name: http'; then ok "(140) the main Service has the port http and no port metrics"; else fail "(140) the main Service has the port http and no port metrics"; fi
+if svc_text metrics-service.yaml | grep -q '^  name: t-myriarch-metrics$' && svc_text metrics-service.yaml | grep -q '^  type: ClusterIP$' && svc_text metrics-service.yaml | grep -q 'name: metrics'; then ok "(141) the metrics Service is ClusterIP with the port metrics"; else fail "(141) the metrics Service is ClusterIP with the port metrics"; fi
+if svc_text metrics-service.yaml --set service.type=LoadBalancer --set service.allowExternalType=true | grep -q '^  type: ClusterIP$'; then ok "(142) the metrics Service stays ClusterIP with an external type of the main Service"; else fail "(142) the metrics Service stays ClusterIP with an external type of the main Service"; fi
+SM=(--set serviceMonitor.enabled=true)
+expect_renders "(143) the ServiceMonitor selects the metrics Service by its label" '^      app\.kubernetes\.io/component: metrics$' "${SM[@]}"
+expect_renders "(144) the ServiceMonitor keeps the job label of the series" '^          replacement: "t-myriarch"$' "${SM[@]}"
+
+# NOTES.txt is not part of "helm template"; "helm install --dry-run=client" prints it and needs no cluster
+notes() { helm install --dry-run=client --generate-name "${chart}" "$@" 2>&1 | sed -n '/^NOTES:/,$p'; }
+expect_notes() { # expect_notes <name> <warn|nowarn> <helm args...>
+  local name="$1" want="$2" got; shift 2
+  got="$(notes "$@")"
+  if ! printf '%s\n' "${got}" | grep -q '^NOTES:'; then fail "${name} (no NOTES)"; return; fi
+  if printf '%s\n' "${got}" | grep -q 'WARNING: the host of config.server.publicUrl'; then
+    [ "${want}" = warn ] && ok "${name}" || fail "${name} (unexpected warning)"
+  else
+    [ "${want}" = nowarn ] && ok "${name}" || fail "${name} (no warning)"
+  fi
+}
+EDGEFROM=(--set-json 'networkPolicy.ingress.from=[{"podSelector":{}}]')
+ING2=(--set-json 'ingress.hosts=[{"host":"internal.example.com","paths":[{"path":"/","pathType":"Prefix"}]},{"host":"fleet.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]' --set-json 'ingress.tls=[{"secretName":"t","hosts":["fleet.example.com"]}]' --set ingress.enabled=true "${TP[@]}" "${EDGEFROM[@]}")
+RT2=(--set httpRoute.enabled=true --set httpRoute.tlsTerminatedAtGateway=true --set-json 'httpRoute.parentRefs=[{"name":"gw"}]' --set-json 'httpRoute.hostnames=["internal.example.com","fleet.example.com"]' "${TP[@]}" "${EDGEFROM[@]}")
+expect_notes "(145) no warning without an edge object" nowarn --set config.server.publicUrl=https://elsewhere.example.com
+expect_notes "(146) the public host is one of two hosts of the Ingress" nowarn "${ING2[@]}"
+expect_notes "(147) the public host is one of two host names of the HTTPRoute" nowarn "${RT2[@]}"
+expect_notes "(148) the public host is not a host of the Ingress" warn "${ING2[@]}" --set config.server.publicUrl=https://other.example.com
+expect_notes "(149) the public host is not a host name of the HTTPRoute" warn "${RT2[@]}" --set config.server.publicUrl=https://other.example.com
+expect_notes "(150) the host comparison ignores the case and the port" nowarn "${ING2[@]}" --set config.server.publicUrl=https://Fleet.Example.com:8443
+expect_notes "(151) the Route host follows the public URL" nowarn "${TP[@]}" --set openshift.enabled=true
+expect_notes "(152) a Route host that differs from the public host" warn "${TP[@]}" --set openshift.enabled=true --set openshift.route.host=route.example.com
+expect_ok "(153) the mismatch is a warning and the render succeeds" render "${ING2[@]}" --set config.server.publicUrl=https://other.example.com
+
+# the production values of v0.4.1 and the values of the kind probe render with this chart
+expect_ok "(154) the production values of v0.4.1 render" render -f "${ROOT}/ci/tests/testdata/helm-production-v0.4.1.yaml"
+expect_ok "(155) the production values with the overlay of the kind probe render" render -f "${chart}/examples/production.yaml" -f "${ROOT}/hack/kind/values/production-ci.yaml"
+# every example renders without the host warning; the ingress and OpenShift examples are overlays of the production profile
+for f in "${chart}"/examples/*.yaml; do
+  case "$(basename "${f}")" in
+    production.yaml|quickstart-dex.yaml) expect_notes "(156) $(basename "${f}") renders without the host warning" nowarn -f "${f}" ;;
+    *) expect_notes "(156) $(basename "${f}") on the production profile renders without the host warning" nowarn -f "${chart}/examples/production.yaml" -f "${f}" ;;
+  esac
+done
 finish_tests "helm-messages-test"

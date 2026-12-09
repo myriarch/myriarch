@@ -344,6 +344,45 @@ nothing and the value is constant.
 {{- end -}}
 
 {{/*
+Checks of the exposure settings, included from templates/service.yaml, which always renders, so that they hold whether or not the
+NetworkPolicy is rendered:
+ - config.server.trustedProxies and config.opamp.clientCertHeader are safe only while a policy limits who reaches port 8080, either the
+   NetworkPolicy of this chart or an equivalent one that networkPolicy.allowTrustedProxiesWithoutPolicy confirms;
+ - a Service of the type LoadBalancer or NodePort is a deliberate choice (service.allowExternalType).
+*/}}
+{{- define "myriarch.checkExposure" -}}
+{{- $clientCertHeader := (.Values.config.opamp | default dict).clientCertHeader -}}
+{{- if and (or .Values.config.server.trustedProxies $clientCertHeader) (not .Values.networkPolicy.enabled) (not .Values.networkPolicy.allowTrustedProxiesWithoutPolicy) -}}
+{{- fail "networkPolicy.enabled: must be true while config.server.trustedProxies or config.opamp.clientCertHeader is set, so that only the permitted sources reach port 8080 and nobody can forge the forwarded headers; enable it, or set networkPolicy.allowTrustedProxiesWithoutPolicy: true when an equivalent policy outside the chart does that" -}}
+{{- end -}}
+{{- if and (has .Values.service.type (list "LoadBalancer" "NodePort")) (not .Values.service.allowExternalType) -}}
+{{- fail (printf "service.type: %s makes port %v reachable from outside the cluster; set service.allowExternalType: true to confirm that, and limit the sources with service.loadBalancerSourceRanges and the policy of the cluster" .Values.service.type .Values.service.port) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+The host names of the edge objects that the chart renders (Ingress, HTTPRoute, OpenShift Route), as a JSON list in lower case. The list is
+empty without an edge object. NOTES.txt compares the host of config.server.publicUrl with it.
+*/}}
+{{- define "myriarch.edgeHosts" -}}
+{{- $hosts := list -}}
+{{- if .Values.ingress.enabled -}}
+{{- range .Values.ingress.hosts -}}
+{{- $hosts = append $hosts (lower (toString .host)) -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.httpRoute.enabled -}}
+{{- range .Values.httpRoute.hostnames -}}
+{{- $hosts = append $hosts (lower (toString .)) -}}
+{{- end -}}
+{{- end -}}
+{{- if and (include "myriarch.openshift" .) .Values.openshift.route.enabled -}}
+{{- $hosts = append $hosts (lower (include "myriarch.routeHost" .)) -}}
+{{- end -}}
+{{- toJson $hosts -}}
+{{- end -}}
+
+{{/*
 Labels that select the Pod of "helm test". The name differs from the selector labels of the server on purpose: the Service and
 the Deployment select by app.kubernetes.io/name and app.kubernetes.io/instance, and the test Pod must be neither an endpoint of the
 Service nor a pod the Deployment counts. The NetworkPolicy selects the test Pod by these labels.

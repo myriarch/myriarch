@@ -1,0 +1,25 @@
+{{- /*
+Copyright The Myriarch Authors
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- /*
+  The metrics (unauthenticated) are served by a Service of their own, always of the type ClusterIP, so that the type of the main Service
+  (LoadBalancer, NodePort) never publishes port 9090. The label component=metrics tells it apart from the main Service; the
+  ServiceMonitor selects it by that label.
+*/ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "myriarch.fullname" . }}-metrics
+  labels:
+    {{- include "myriarch.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: {{ .Values.service.metricsPort }}
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    {{- include "myriarch.selectorLabels" . | nindent 4 }}

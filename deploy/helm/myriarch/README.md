@@ -1,8 +1,8 @@
 # Helm chart `myriarch`
 
 Runs myriarchd (the myriarch server) with high availability: `replicas: 2` (all replicas serve agents and the API; the
-singleton jobs run on the leader elected through a PostgreSQL advisory lock), a Service (8080 HTTP/UI/REST/OpAMP, 9090
-metrics), a PodDisruptionBudget, a NetworkPolicy, a ConfigMap with `myriarchd.yaml`, and secrets mounted as files.
+singleton jobs run on the leader elected through a PostgreSQL advisory lock), a Service (8080 HTTP/UI/REST/OpAMP), a
+ClusterIP Service of its own for the metrics (9090), a PodDisruptionBudget, a NetworkPolicy, a ConfigMap with `myriarchd.yaml`, and secrets mounted as files.
 Access from outside the cluster is optional: Gateway API `HTTPRoute` (recommended), `Ingress`, or an OpenShift `Route`.
 Failover and shutdown timing are in [High availability](../../../docs/operations/high-availability.md).
 
@@ -219,7 +219,8 @@ sets a default: then set `resources.limits.cpu` and `tests.resources.limits.cpu`
   `config.server.trustedProxies` nor `config.opamp.clientCertHeader` is set, because every pod that carries these labels could
   use it ([Network access of the test](#network-access-of-the-test)). To keep the policy of v0.1.0, in which no pod of the namespace
   reaches port 8080 unless `networkPolicy.ingress.from` names it, set `tests.enabled: false`.
-* **Port 9090** (`/metrics`, unauthenticated) only from `networkPolicy.metrics.from`; empty means nobody.
+* **Port 9090** (`/metrics`, unauthenticated) only from `networkPolicy.metrics.from`; empty means nobody. The Service
+  `<fullname>-metrics` (always `ClusterIP`) serves it; the main Service has no metrics port.
 * **Egress** (`networkPolicy.egress.enabled`): DNS (`egress.dns`; the OpenShift profile uses `openshift.dns`, UDP and TCP
   per port), and one rule for TCP `egress.ports` (default 5432 PostgreSQL, 443 HTTPS) plus `egress.extraPorts` plus the Git
   SSH port (22, or the port of an `ssh://host:port` URL; for `ssh://` and scp-like `user@host:path` URLs while
@@ -281,7 +282,8 @@ sets a default: then set `resources.limits.cpu` and `tests.resources.limits.cpu`
   TLS terminates outside the ingress); an HTTPRoute needs `httpRoute.tlsTerminatedAtGateway=true`. The Route terminates TLS at
   the router and redirects plain HTTP requests (`openshift.route.tls.insecureEdgeTerminationPolicy: Redirect`); `Allow` serves
   plain HTTP at the router, and so `ws://`, and `None` serves none.
-* Metrics: port `metrics` (9090); `serviceMonitor.enabled=true` creates a ServiceMonitor, and `prometheusRule.enabled=true` a
+* Metrics: port `metrics` (9090) of the ClusterIP Service `<fullname>-metrics`; `serviceMonitor.enabled=true` creates a ServiceMonitor
+  that selects it, and `prometheusRule.enabled=true` a
   PrometheusRule with the alerts of the server ([Alerting rules](#alerting-rules)).
 * Test: `helm test <release>` checks `/readyz` and the OpAMP endpoint of the Service ([Helm test](#helm-test)).
 * Image: `image.registry` (default `ghcr.io`) and `image.repository` (default `myriarch/myriarch`) give the repository, and
@@ -418,9 +420,13 @@ Every value of the chart with its type, its default and its description. The tab
 | `openshift.dns.ports` | array | `[5353,53]` | Ports of the DNS service, used for UDP and TCP. |
 | `service.type` | enum | `"ClusterIP"` | Service type. |
 | `service.port` | integer | `8080` | Port of the HTTP service (UI, REST and OpAMP). |
-| `service.metricsPort` | integer | `9090` | Port of the metrics endpoint. |
+| `service.metricsPort` | integer | `9090` | Port of the metrics endpoint, served by the ClusterIP Service \<fullname>-metrics. |
+| `service.allowExternalType` | boolean | `false` | Confirm a Service of the type LoadBalancer or NodePort, which publishes port 8080 outside the cluster. Rendering fails without it for these types. |
+| `service.loadBalancerSourceRanges` | array | `[]` | Source ranges (CIDRs) that may reach a Service of the type LoadBalancer. Rendered for that type only. |
+| `service.externalTrafficPolicy` | enum | unset | Traffic policy of a Service of the type LoadBalancer or NodePort. Unset keeps the default of the cluster. |
 | `service.annotations` | object | `{}` | Annotations of the Service. |
 | `networkPolicy.enabled` | boolean | `true` | Render the NetworkPolicy. |
+| `networkPolicy.allowTrustedProxiesWithoutPolicy` | boolean | `false` | Only with enabled false: confirm that a policy outside this chart limits the sources of port 8080 while config.server.trustedProxies or config.opamp.clientCertHeader is set. Rendering fails without it. |
 | `networkPolicy.ingress.from` | array | `[]` | Sources in NetworkPolicy peer format, for example the namespace of the ingress controller or Gateway. Required while ingress or httpRoute is enabled. |
 | `networkPolicy.ingress.allowSameNamespace` | boolean | `true` | Allow every pod of the release namespace to reach port 8080. It must be false while config.server.trustedProxies or config.opamp.clientCertHeader is set. |
 | `networkPolicy.metrics.from` | array | `[]` | Sources in NetworkPolicy peer format. Empty means nobody. |
@@ -672,8 +678,8 @@ the `ruleSelector` of the Prometheus resource uses (`release: kube-prometheus-st
 | jobs | `MyriarchNotificationsFailing` | info | a notification channel fails for 10 minutes |
 | jobs | `MyriarchHousekeepingFailing` | info | housekeeping runs fail for 10 minutes |
 
-The rules select the series of the server by `job` and `namespace`. The `job` label is the name of the Service, because the
-ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets no `jobLabel`; with another scrape configuration adapt the selectors. A cluster that applies rules with `kubectl` renders them with
+The rules select the series of the server by `job` and `namespace`. The `job` label is the full name of the chart: the
+ServiceMonitor of this chart (`serviceMonitor.enabled=true`) sets it by a relabeling, because the Service that it scrapes is called `<fullname>-metrics`. With another scrape configuration adapt the selectors. A cluster that applies rules with `kubectl` renders them with
 `helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml` ([Monitoring](../../../docs/operations/monitoring.md)). Details of the
 metrics: [Metrics](../../../docs/reference/metrics.md).
 

@@ -540,7 +540,9 @@ func TestChartSchemaAcceptsTheShippedValues(t *testing.T) {
 		"openshift example":          {overlay(examples + "openshift.yaml")},
 		"production and openshift":   {overlay(prod), overlay(examples + "openshift.yaml")},
 		"kind probe":                 {overlay("hack/kind/values/probe.yaml")},
-		"kind probe with Dex":        {overlay(examples + "quickstart-dex.yaml"), overlay("hack/kind/values/dex-overlay.yaml")},
+		// the production values of the v0.4.1 tag: an upgrade keeps them, so the schema must accept them
+		"production values of v0.4.1": {overlay("ci/tests/testdata/helm-production-v0.4.1.yaml")},
+		"kind probe with Dex":         {overlay(examples + "quickstart-dex.yaml"), overlay("hack/kind/values/dex-overlay.yaml")},
 	}
 	for _, f := range ingressExamples {
 		name := filepath.Base(f)

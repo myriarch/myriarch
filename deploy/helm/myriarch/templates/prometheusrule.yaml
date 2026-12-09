@@ -7,8 +7,8 @@ SPDX-License-Identifier: Apache-2.0
   The alerts of the server. This template is the only source of the rules; a cluster without the chart renders them with
   helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml (docs/operations/monitoring.md).
 
-  The metrics are selected by job and namespace. The job label of a series is the name of the Service, because the ServiceMonitor of
-  this chart sets no jobLabel (Prometheus Operator then uses the name of the Service). The namespace stops a second release with
+  The metrics are selected by job and namespace. The job label of a series is the name of the release (the full name of the chart), because the
+  ServiceMonitor of this chart sets it by a relabeling; the name of the metrics Service, which Prometheus Operator would use, is <fullname>-metrics. The namespace stops a second release with
   the same name in another namespace from being counted in. The replica alert uses the metrics of kube-state-metrics.
 
   The annotations are Prometheus templates: {{`{{ $labels.x }}`}} is written in backticks so that Helm leaves it as it is.

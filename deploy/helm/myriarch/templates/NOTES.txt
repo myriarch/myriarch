@@ -69,6 +69,14 @@ OpenShift: config.server.trustedProxies is empty, so all clients appear with the
 limit, audit source address). Set it to the CIDR of the router pods (networkPolicy.ingress.allowSameNamespace=false is
 required with it).
 {{- end }}
+{{- $edgeHosts := include "myriarch.edgeHosts" . | fromJsonArray }}
+{{- $publicHost := lower ((urlParse (.Values.config.server.publicUrl | default "")).hostname | default "") }}
+{{- if and $edgeHosts $publicHost (not (has $publicHost $edgeHosts)) }}
+
+WARNING: the host of config.server.publicUrl ({{ $publicHost }}) is not one of the host names of the Ingress, HTTPRoute or Route
+({{ join ", " $edgeHosts }}). Browsers and agents that use the public URL do not reach the server through them. Align
+config.server.publicUrl with ingress.hosts, httpRoute.hostnames or openshift.route.host. From v0.6.0 this mismatch fails the render.
+{{- end }}
 {{- if and (eq (toString .Values.openshift.enabled) "auto") (not $openshift) }}
 
 openshift.enabled=auto rendered the STANDARD profile. "helm template" does not know the cluster APIs; pass
