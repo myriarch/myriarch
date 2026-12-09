@@ -95,6 +95,9 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # The types follow the Node.js major of .node-version. A raise of .node-version raises them in the same pull request.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     open-pull-requests-limit: 3
 
   # The website tooling (pnpm). A shipped package also needs its new version in website/data/third_party.yaml

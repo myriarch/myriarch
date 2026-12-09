@@ -29,16 +29,12 @@ helm lint "${chart}" -f "${chart}/examples/quickstart-dex.yaml"
 section_end lintdex
 
 values="${chart}/examples/production.yaml"
-if [ -f "${values}" ]; then
-  section_start lintenv "helm lint (${values}, with each ingress overlay and the OpenShift overlay)"
-  helm lint "${chart}" -f "${values}"
-  for f in "${chart}"/examples/ingress-*.yaml "${chart}/examples/openshift.yaml"; do
-    helm lint "${chart}" -f "${values}" -f "${f}"
-  done
-  section_end lintenv
-else
-  warn "${values} is missing: second run skipped"
-fi
+section_start lintenv "helm lint (${values}, with each ingress overlay and the OpenShift overlay)"
+helm lint "${chart}" -f "${values}"
+for f in "${chart}"/examples/ingress-*.yaml "${chart}/examples/openshift.yaml"; do
+  helm lint "${chart}" -f "${values}" -f "${f}"
+done
+section_end lintenv
 
 collector=deploy/helm/myriarch-collector
 cmp -s LICENSE "${collector}/LICENSE" || die "${collector}/LICENSE is missing or differs from the LICENSE of the repository root: cp LICENSE ${collector}/LICENSE"

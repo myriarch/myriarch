@@ -111,7 +111,7 @@ jobs:
 
       - name: Enable pnpm through corepack
         run: |
-          corepack enable
+          ci/enable-pnpm.sh website
           cd website
           want="$(python3 -I -c 'import json; print(json.load(open("package.json"))["packageManager"].split("@", 1)[1].split("+", 1)[0])')"
           have="$(pnpm --version)"
@@ -178,7 +178,7 @@ jobs:
 
       - name: Install the pinned Vercel CLI
         run: |
-          corepack enable
+          ci/enable-pnpm.sh website
           cd website
           pnpm install --frozen-lockfile --ignore-scripts
 
