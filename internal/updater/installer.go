@@ -147,7 +147,7 @@ func (in *Installer) Install(ctx context.Context, req InstallRequest) (err error
 	keepStaging := false
 	defer func() {
 		if !keepStaging {
-			_ = os.RemoveAll(staging)
+			_ = defaultFSRetry.removeAll(log, staging)
 		}
 	}()
 	res, err := extractBinary(archive, staging, in.Cfg.Collector.BinaryName, in.Cfg.Update.MaxBinaryBytes)
@@ -183,11 +183,11 @@ func (in *Installer) Install(ctx context.Context, req InstallRequest) (err error
 	}
 	final := in.Layout.VersionDir(version)
 	if _, err := os.Lstat(final); err == nil {
-		if err := os.RemoveAll(final); err != nil {
+		if err := defaultFSRetry.removeAll(log, final); err != nil {
 			return fmt.Errorf("remove stale version dir: %w", err)
 		}
 	}
-	if err := os.Rename(staging, final); err != nil {
+	if err := defaultFSRetry.rename(log, staging, final); err != nil {
 		return fmt.Errorf("activate staging dir: %w", err)
 	}
 	keepStaging = true
@@ -199,7 +199,7 @@ func (in *Installer) Install(ctx context.Context, req InstallRequest) (err error
 	if rolledBack, err := in.swapAndVerify(crit, log, run, current, version); err != nil {
 		if rolledBack {
 			// The host runs the previous version again: the failed version has no value on disk.
-			_ = os.RemoveAll(final)
+			_ = defaultFSRetry.removeAll(log, final)
 		}
 		return err
 	}

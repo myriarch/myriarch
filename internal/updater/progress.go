@@ -167,7 +167,9 @@ func (t *attemptTracker) persistLocked() {
 	if err != nil {
 		return
 	}
-	_ = writeFileAtomic(t.path, data, 0o600) // best effort: the report works without it
+	// Best effort without retries: the report works without the file, and the
+	// tracker's lock is held here.
+	_ = writeFileAtomicWith(noFSRetry, t.path, data, 0o600)
 }
 
 func (t *attemptTracker) changed() {

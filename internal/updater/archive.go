@@ -241,7 +241,7 @@ func writeBinary(r io.Reader, size int64, destDir, binaryName string) (ExtractRe
 		_ = os.Remove(tmp)
 		return ExtractResult{}, err
 	}
-	if err := os.Rename(tmp, final); err != nil {
+	if err := defaultFSRetry.rename(nil, tmp, final); err != nil {
 		_ = os.Remove(tmp)
 		return ExtractResult{}, err
 	}

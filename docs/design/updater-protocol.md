@@ -177,7 +177,10 @@ failure after the stop is rolled back.
 7. If the offered version is already active, the update succeeds only when the binary on disk equals the one just
    verified. It never overwrites a running version.
 8. Write the install marker, move the staging directory to `versions/<version>`, write the journal, stop the supervisor
-   service, activate the version, start the supervisor, wait for health.
+   service, activate the version, start the supervisor, wait for health. On Windows the move of the staging
+   directory, the renames of the copy activation and the removals of version directories are each retried for up to
+   about 60 seconds while another process, for example an antivirus scan, holds a file in them. During the activation
+   this lengthens the time the supervisor is stopped.
 9. On any error after the stop, roll back ([below](#rollback-and-recovery)). On success, prune old versions beyond
    `keepVersions` (default 2) and clear the journal.
 

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
@@ -23,8 +24,14 @@ func randSuffix() string {
 }
 
 // writeFileAtomic writes data to path via a temporary file in the same
-// directory (fsync + rename) so readers never see a partial file.
+// directory (fsync + rename) so readers never see a partial file. On Windows
+// the rename is retried while another process holds the file.
 func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	return writeFileAtomicWith(defaultFSRetry, path, data, perm)
+}
+
+// writeFileAtomicWith is writeFileAtomic with the given retrier for the rename.
+func writeFileAtomicWith(r *fsRetry, path string, data []byte, perm os.FileMode) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -49,7 +56,7 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 		cleanup()
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := r.rename(nil, tmp, path); err != nil {
 		cleanup()
 		return err
 	}
@@ -58,7 +65,7 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 }
 
 // copyFileAtomic copies src to dst via a temporary file (fsync + rename).
-func copyFileAtomic(dst, src string, perm os.FileMode) error {
+func copyFileAtomic(log *slog.Logger, dst, src string, perm os.FileMode) error {
 	in, err := os.Open(src)
 	if err != nil {
 		return err
@@ -87,7 +94,7 @@ func copyFileAtomic(dst, src string, perm os.FileMode) error {
 		_ = os.Remove(tmp)
 		return err
 	}
-	if err := os.Rename(tmp, dst); err != nil {
+	if err := defaultFSRetry.rename(log, tmp, dst); err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}
