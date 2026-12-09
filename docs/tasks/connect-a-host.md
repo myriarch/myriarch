@@ -277,7 +277,7 @@ result](#6-check-the-result).
 | OpAMP endpoint | `--opamp-endpoint` | `-OpampEndpoint` | `wss://<server>/v1/opamp`, the address under which the host reaches `myriarchd`. *Settings*, tab *System*, shows it as "OpAMP endpoint". A plain `ws://` or `http://` endpoint needs `--insecure` and is for labs only |
 | Enrollment token | `--token-file` | `-TokenFile` | [Step 1](#1-create-an-enrollment-token). `--token` and `-Token` exist too, but an argument shows up in the process list |
 | Site type and ID | `--site-type`, `--site-id` | `-SiteType`, `-SiteId` | You choose them; the selectors of your fleets match on them (below) |
-| **Collector version** | `--collector-version` | `-CollectorVersion` | Without `v`: the version of `otelcol-contrib` to install, for example `0.162.0` (below). **Required** on Windows; `install-linux.sh` installs the version its release was tested with when you leave it out, and `latest` asks GitHub for the newest |
+| **Collector version** | `--collector-version` | `-CollectorVersion` | Without `v`: the version of `otelcol-contrib` to install, for example `0.166.0` (below). **Required** on Windows; `install-linux.sh` installs the version its release was tested with when you leave it out, and `latest` asks GitHub for the newest |
 | Installer release | none | none | The myriarch release whose archive you unpack, for example `0.4.1` ([step 2](#2-download-and-verify-the-installer)) |
 | Sigstore verifier | `--verifier` (or `--with-updater` with `--updater-sha256`) | `-Verifier` (or `-WithUpdater` with `-UpdaterSha256`) | [Step 3](#3-choose-how-the-host-verifies-downloads) |
 | Updater (optional) | `--with-updater`, `--updater-url` and a hash source | `-WithUpdater`, `-UpdaterUrl` and a hash source | [Step 3](#3-choose-how-the-host-verifies-downloads) and the commands of step 4 or 5 |
@@ -500,7 +500,7 @@ VERIFIER="$COSIGN"                         # a host without cosign: VERIFIER="$S
   --opamp-endpoint wss://fleet.example.com/v1/opamp \
   --token-file ./enrollment-token \
   --site-type edge --site-id edge-042 --site-name "Edge site 42" --site-country NL --site-timezone Europe/Amsterdam \
-  --collector-version 0.162.0 \
+  --collector-version 0.166.0 \
   --verifier "$VERIFIER" \
   --with-updater \
   --updater-url "${BASE}/myriarch-updater_${VERSION}_linux_${ARCH}" \
@@ -562,7 +562,7 @@ Unblock-File "$Setup\package\deploy\scripts\install-windows.ps1"        # only a
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$Setup\package\deploy\scripts\install-windows.ps1" `
   -OpampEndpoint wss://fleet.example.com/v1/opamp -TokenFile "$Setup\enrollment-token.txt" `
   -SiteType edge -SiteId edge-042 -SiteName "Edge site 42" -SiteCountry NL -SiteTimezone Europe/Amsterdam `
-  -CollectorVersion 0.162.0 -WithUpdater `
+  -CollectorVersion 0.166.0 -WithUpdater `
   -UpdaterUrl "$Base/myriarch-updater_${Version}_windows_${Arch}.exe" `
   -UpdaterChecksumsUrl "$Base/checksums.txt" `
   -Verifier $Verifier

@@ -1,6 +1,6 @@
 # Check the release and the frame for a collector version
 
-Use when: before a version update: "is 0.163.1 out", "what breaks in it", "allow a version in Git", "the version is not
+Use when: before a version update: "is 0.167.0 out", "what breaks in it", "allow a version in Git", "the version is not
 selectable", "prefetch the archive", "the component list". Role: `viewer` for the checks; `fleet_operator` for refresh and acknowledge (Available from v0.5.0; before that `operator`); `operator` for prefetch;
 write access to the GitOps repository. The choice, the waves and what to ask: [version-update.md](version-update.md).
 Ask before: acknowledging, refreshing, prefetching (it downloads the archive of every platform it names), pushing the frame
@@ -21,19 +21,19 @@ Ask before: acknowledging, refreshing, prefetching (it downloads the archive of 
 
 *Releases*, then the version (the page `/releases/otelcol-contrib/<version>`): *Breaking changes*, *Deprecations*,
 *Fleets behind*; *Compare* for a range. API: `GET /api/v1/releases/latest?distribution=otelcol-contrib`,
-`GET /api/v1/releases/compare?from=0.162.0&to=0.163.1` (the whole range, not only the components that the
+`GET /api/v1/releases/compare?from=0.166.0&to=0.167.0` (the whole range, not only the components that the
 blueprints use: hold it against the rendered configuration, `myrctl render`). Not listed yet: *Check now* or
 `POST /api/v1/releases/actions/refresh` (one poll, answer 202; the log line `pausing release polling` is GitHub's rate limit,
 see the troubleshooting page below). Without a working tracker only listed versions are selectable
 (https://myriarch.dev/docs/operations/air-gapped/#release-tracker). Skip 0.163.0 (no archives).
-*Acknowledge* or `POST /api/v1/releases/otelcol-contrib/0.163.1/actions/acknowledge` hides the notice, changes no fleet.
+*Acknowledge* or `POST /api/v1/releases/otelcol-contrib/0.167.0/actions/acknowledge` hides the notice, changes no fleet.
 The release page offers *Update to version {{version}}* for the fleets whose frame allows it (see
 [version-update.md](version-update.md)).
 
 ## The frame in Git
 
 A merge request. The frame has exactly one of `versionRange` and `versions`, else `selection_invalid`. Widen the range or add to the list. A version that the tracker does not know (`unknown_version`)
-needs the list: replace the range with `versions: [0.162.0, 0.163.1]`.
+needs the list: replace the range with `versions: [0.166.0, 0.167.0]`.
 
 ```yaml
 apiVersion: myriarch.dev/v1alpha1
@@ -56,22 +56,22 @@ spec:
     gatewayEndpoint: gateway.example.com:4317
   collector:
     distribution: otelcol-contrib
-    version: 0.161.0
+    version: 0.166.0
   update:
     executor: updater
     selection:
       enabled: true
-      versionRange: ">=0.161.0, <=0.163.1, !=0.163.0"
+      versionRange: ">=0.166.0, <=0.167.0"
       requireReason: true
   rollout:
     configPolicy: canary-then-all
     versionPolicy: version-canary-then-all
 ```
 
-`spec.collector.version` (here the Git version 0.161.0 of the template fleet; keep your own) must stay inside the frame, and
+`spec.collector.version` (here the Git version 0.166.0 of the template fleet; keep your own) must stay inside the frame, and
 `selection.enabled: true` needs an executor other than `none`. The template fleets have no `selection` block; add it to your
 fleet file in this merge request, and change nothing else: never a configuration change next to a version change. `myrctl validate --strict --components <list> config` exits 0. After the merge, `GET /api/v1/gitops/status`
-shows `state: ok` and version-options lists 0.163.1 as `selectable`. Without the UI: set `spec.collector.version: 0.163.1` in
+shows `state: ok` and version-options lists 0.167.0 as `selectable`. Without the UI: set `spec.collector.version: 0.167.0` in
 Git instead (inside the frame); the merge starts the version rollout and deletes an active UI choice.
 
 ## The executor is ready
@@ -94,15 +94,15 @@ with `GET /api/v1/rollout-policies/<name>`; change it with [rollout-policies.md]
 ## Prefetch
 
 `updater` only. *Artifacts* > *Prefetch* > *Download and verify*, or `POST /api/v1/artifacts/actions/prefetch` with
-`{"distribution":"otelcol-contrib","version":"0.163.1","platforms":["linux/amd64"]}`. Build the `"<os>/<arch>"` strings from
+`{"distribution":"otelcol-contrib","version":"0.167.0","platforms":["linux/amd64"]}`. Build the `"<os>/<arch>"` strings from
 the `platforms` of version-options. Without them the server uses `artifacts.prefetchPlatforms`, else the platforms of the
-connected collectors, else it answers 422. Wait until `GET /api/v1/artifacts?version=0.163.1` shows every platform `ready`
+connected collectors, else it answers 422. Wait until `GET /api/v1/artifacts?version=0.167.0` shows every platform `ready`
 with `signatureVerified: true`. The leader prefetches the target of `updater` fleets every 10 minutes anyway; this step shows
 errors before any host waits. A failed download fails the targets; one that still runs keeps them `pending`. Without
 internet: https://myriarch.dev/docs/operations/air-gapped/#artifact-mirror.
 
 ## The component list
 
-The template validates against `ci/components-otelcol-contrib-<version>.json` and `COMPONENTS`; only the 0.162.0 list ships.
+The template validates against `ci/components-otelcol-contrib-<version>.json` and `COMPONENTS`; only the 0.166.0 list ships.
 Keep the old list until a collector runs the new version. After the canary wave, save `GET /api/v1/agents/<id>/components` of a
-canary collector as `ci/components-otelcol-contrib-0.163.1.json`, point `COMPONENTS` at it and validate before the next wave.
+canary collector as `ci/components-otelcol-contrib-0.167.0.json`, point `COMPONENTS` at it and validate before the next wave.
