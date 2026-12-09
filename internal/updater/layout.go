@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -64,7 +65,8 @@ const (
 type Layout struct {
 	InstallDir string
 	BinaryName string
-	Activation string // "symlink" | "copy"
+	Activation string       // "symlink" | "copy"
+	Log        *slog.Logger // retry warnings; nil means slog.Default()
 }
 
 // VersionsDir is <installDir>/versions.
@@ -160,7 +162,7 @@ func (l *Layout) activateCopy(v string) error {
 		return err
 	}
 	newBin := active + ".new"
-	if err := copyFileAtomic(newBin, l.BinaryPath(v), 0o755); err != nil {
+	if err := copyFileAtomic(l.Log, newBin, l.BinaryPath(v), 0o755); err != nil {
 		return fmt.Errorf("copy %s: %w", l.BinaryPath(v), err)
 	}
 	prev := active + ".previous"
@@ -168,14 +170,14 @@ func (l *Layout) activateCopy(v string) error {
 	if _, err := os.Stat(active); err == nil {
 		hadActive = true
 		_ = os.Remove(prev)
-		if err := os.Rename(active, prev); err != nil {
+		if err := defaultFSRetry.rename(l.Log, active, prev); err != nil {
 			_ = os.Remove(newBin)
 			return fmt.Errorf("back up %s: %w (is the service still running?)", active, err)
 		}
 	}
-	if err := os.Rename(newBin, active); err != nil {
+	if err := defaultFSRetry.rename(l.Log, newBin, active); err != nil {
 		if hadActive {
-			_ = os.Rename(prev, active) // restore
+			_ = defaultFSRetry.rename(l.Log, prev, active) // restore
 		}
 		_ = os.Remove(newBin)
 		return fmt.Errorf("install %s: %w", active, err)
@@ -326,7 +328,7 @@ func (l *Layout) Prune(keep int, protect ...string) error {
 			kept++
 			continue
 		}
-		if err := os.RemoveAll(l.VersionDir(v.Version)); err != nil {
+		if err := defaultFSRetry.removeAll(l.Log, l.VersionDir(v.Version)); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -335,7 +337,7 @@ func (l *Layout) Prune(keep int, protect ...string) error {
 		for _, e := range entries {
 			if e.IsDir() && strings.Contains(e.Name(), ".tmp-") {
 				if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > time.Hour {
-					_ = os.RemoveAll(filepath.Join(l.VersionsDir(), e.Name()))
+					_ = defaultFSRetry.removeAll(l.Log, filepath.Join(l.VersionsDir(), e.Name()))
 				}
 			}
 		}

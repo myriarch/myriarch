@@ -125,7 +125,7 @@ func New(cfg Config, log *slog.Logger, deps Deps) (*Updater, error) {
 	if err != nil {
 		return nil, err
 	}
-	layout := &Layout{InstallDir: cfg.Collector.InstallDir, BinaryName: cfg.Collector.BinaryName, Activation: cfg.Collector.Activation}
+	layout := &Layout{InstallDir: cfg.Collector.InstallDir, BinaryName: cfg.Collector.BinaryName, Activation: cfg.Collector.Activation, Log: log}
 	u := &Updater{
 		cfg: cfg, log: log, deps: deps, st: st, layout: layout, selfUID: uid,
 		offers: &offerBook{}, kick: make(chan struct{}, 1),
