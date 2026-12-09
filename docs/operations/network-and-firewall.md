@@ -71,7 +71,7 @@ prefetch and the rollout engine. Each replica keeps its own artifact cache and i
 
 | From | To | Port and protocol | Purpose | Required |
 |---|---|---|---|---|
-| Every replica | PostgreSQL | TCP 5432 (the port of `database.dsn`) | State, the event bus (LISTEN/NOTIFY) and the leader lock; the pool of `database.maxConns` (20) plus normally two long-lived sessions (listener and leader lock, up to 4), and up to two more briefly for the migrations at start | Yes |
+| Every replica | PostgreSQL | TCP 5432 (the port of `database.dsn`) | State, the event bus (LISTEN/NOTIFY) and the leader lock; the pool of `database.maxConns` (20) plus normally two long-lived sessions (listener and leader lock, up to 4); the two migration connections at start are closed before these sessions open, so a replica holds at most `database.maxConns` + 4 | Yes |
 | Every replica | DNS resolver | UDP and TCP 53 | Name resolution; the outbound policy checks the resolved address | Yes |
 | Every replica | Git server (`gitops.repoUrl`) | TCP 443 or the port of the https URL, or TCP 22 or the port of an `ssh://` URL | A fetch every `gitops.pollInterval` (60 s) and after a webhook; one fetch may take up to 3 minutes | With GitOps |
 | Every replica | `api.github.com` and `raw.githubusercontent.com` (`releases.githubApiUrl`, `releases.rawBaseUrl`) | TCP 443 | The release tracker polls the releases hourly and reads the changelogs | Yes for installation from the server, because the plan needs the tracker; otherwise optional (`releases.enabled`) |
@@ -88,7 +88,7 @@ prefetch and the rollout engine. Each replica keeps its own artifact cache and i
 - The database connection is not part of this policy. The Compose database sits on the project network without an
   `outbound.allowedCidrs` entry.
 - The listener and lock sessions are long-lived, with TCP keepalive and a user timeout derived from `ha.leaderSessionTimeout`. Use
-  a direct connection or session pooling, no transaction pooler (it breaks LISTEN/NOTIFY and the advisory lock), and no middlebox
+  a direct connection, or a session pooler that passes the startup parameters of the server ([Connection poolers](install-helm.md#connection-poolers)), no transaction pooler (it breaks LISTEN/NOTIFY and the advisory lock), and no middlebox
   that keeps its own connection to PostgreSQL (it hides a dead leader). Keep idle timeouts of firewalls above the keepalive
   interval.
 - The container runtime pulls the images: Compose uses `ghcr.io/myriarch/myriarch` and `postgres:17` from Docker Hub. For a registry
@@ -306,7 +306,7 @@ to `gateway.example.com:4317`. The collector inherits the environment of the sup
 | WebSocket connections per replica | 10,000 | Above it the answer is 503 with `Retry-After: 30`. Add replicas | `opamp.maxConnectionsPerReplica` |
 | New authenticated connections per replica | 200/s, burst 400 | The rate of a reconnect storm after a restart of the balancer | `opamp.connectRateLimit` |
 | GitHub API | 60/h without a token, per source address | Shared behind a NAT or a proxy; when it is used up, the tracker learns no new releases and the plan names only tracked releases | `releases.tokenFile` raises it to 5,000/h |
-| Database connections | 20 in the pool per replica, plus the long-lived sessions | Keep at least 60 free connections for two replicas | `database.maxConns` |
+| Database connections | 20 in the pool per replica, plus up to 4 for the listener and leader-lock sessions | With the Helm chart keep 2 x replicas x (`maxConns` + 4) free, 96 for two replicas with the defaults ([Database connections](install-helm.md#database-connections)) | `database.maxConns` |
 | Metrics | plain HTTP, no authentication | Allow the port from Prometheus only | `server.metricsListenAddr`, `telemetry.metrics` |
 | Egress volume | about 112 MB per replica at the first host of a platform; about 25 MB of installer bundles per release and replica; cache up to 20 GiB | Size the egress of the server | `artifacts.maxCacheBytes` |
 | Transfer to hosts | about 112 MB per Linux host for each installation and each collector update | Size the links to remote sites | `spec.maxConcurrent` of the rollout policy, maintenance windows |
