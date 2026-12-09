@@ -11,8 +11,8 @@
 #                                  published SHA-256 on every run; a missing prerequisite or a failed check is a FAIL, not a
 #                                  SKIP (E2E_REAL=auto, the default, runs the step only when the binaries are present;
 #                                  E2E_REAL_BASE_URL replaces the GitHub release download URL, file:// works for tests)
-#   E2E_REAL_VERSION=X.Y.Z         opt-in: the real step takes this collector and supervisor version instead of the OTELCOL_VERSION
-#                                  of ci/versions.env (for example to try a newer upstream release; the pins stay as they are)
+#   E2E_REAL_VERSION=X.Y.Z         opt-in, with E2E_REAL=1 (auto skips the step without binaries): the real step takes this collector
+#                                  and supervisor version instead of the OTELCOL_VERSION of ci/versions.env (the pins stay as they are)
 #   E2E_UI=1 scripts/e2e.sh        the UI smoke test is a FAIL instead of a SKIP when playwright-core or a browser is missing
 #   E2E_UI=0 / E2E_HA=0 / E2E_REAL=0   switch single steps off
 #   E2E_KEEP=1                     leave myriarchd/sim running at the end (clean up with scripts/e2e.sh --stop)

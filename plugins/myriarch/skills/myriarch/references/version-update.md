@@ -26,16 +26,14 @@ be a downgrade), deleting an artifact.
 ## Steps
 
 1. **The release.** *Releases*, the version: *Breaking changes*, *Deprecations*, *Fleets behind*; *Compare* for a range.
-   API: `GET /api/v1/releases/latest?distribution=otelcol-contrib` and
-   `GET /api/v1/releases/compare?from=0.162.0&to=0.163.1`. The comparison lists the whole range, not only the components
-   that the blueprints use: hold it against the rendered configuration (`myrctl render`). Not listed yet: *Check now* or
-   `POST /api/v1/releases/actions/refresh` (one poll, answer 202; the log line `pausing release polling` is GitHub's rate
-   limit: the user sets `releases.tokenFile`, Helm key `github-token`, or waits). Without a working tracker only listed
-   versions are selectable (https://myriarch.dev/docs/operations/air-gapped/#release-tracker). Skip 0.163.0, it has no
-   `otelcol-contrib` archives. *Acknowledge* or
-   `POST /api/v1/releases/otelcol-contrib/0.163.1/actions/acknowledge` hides the notice and changes no fleet.
+   API: `GET /api/v1/releases/latest?distribution=otelcol-contrib`, `GET /api/v1/releases/compare?from=0.162.0&to=0.163.1`
+   (the whole range, not only the components that the blueprints use: hold it against the rendered configuration, `myrctl
+   render`). Not listed yet: *Check now* or `POST /api/v1/releases/actions/refresh` (one poll, answer 202; the log line
+   `pausing release polling` is GitHub's rate limit, see the troubleshooting page below). Without a working tracker only listed
+   versions are selectable (https://myriarch.dev/docs/operations/air-gapped/#release-tracker). Skip 0.163.0 (no archives).
+   *Acknowledge* or `POST /api/v1/releases/otelcol-contrib/0.163.1/actions/acknowledge` hides the notice, changes no fleet.
 2. **The frame in Git** (a merge request). The frame has exactly one of `versionRange` and `versions`, else
-   `selection_invalid`. Widen the range (for example `">=0.162.0, <=0.163.1"`) or add to the list. A version that the
+   `selection_invalid`. Widen the range (for example `">=0.162.0, <=0.163.1, !=0.163.0"`) or add to the list. A version that the
    tracker does not know (`unknown_version`) needs the list: replace the range with `versions: [0.162.0, 0.163.1]`.
    `spec.collector.version` must stay inside the frame, and `selection.enabled: true` needs an executor other than `none`.
    The template fleets have no `selection` block; add it in this merge request. Nothing else goes into it: never a
@@ -116,5 +114,7 @@ becomes invalid and puts the fleet on hold. Check `status.versionTarget.source` 
 - https://myriarch.dev/docs/tasks/upgrade-collectors-on-many-hosts/
 - https://myriarch.dev/docs/tasks/track-releases-and-notify/#what-the-tracker-does
 - https://myriarch.dev/docs/concepts/fleets/#target-version-from-the-ui-within-the-git-frame
+- https://myriarch.dev/docs/concepts/fleets/#conflict-rules
+- https://myriarch.dev/docs/concepts/executors/#updater
 - https://myriarch.dev/docs/operations/troubleshooting/#rollouts
 - https://myriarch.dev/docs/reference/gitops-schema/#fleet

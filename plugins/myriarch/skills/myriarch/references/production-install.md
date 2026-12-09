@@ -34,7 +34,7 @@ wrong mapping locks users out). The agent never runs a read of a secret value: t
    `yq` step). With the production profile prefer `tests.enabled: false` (or `helm template --skip-tests` for tools that render the chart) and check `/readyz` behind the
    Gateway. A NetworkPolicy rule for the test pod is a trade-off that the user accepts: it admits every pod with the test
    labels to the server port ([chart README](https://github.com/myriarch/myriarch/blob/main/deploy/helm/myriarch/README.md#network-access-of-the-test)).
-   Optional: the key `github-token` of the Secret, for the release tracker behind a shared address (limit 60 requests an hour).
+   Optional: the Secret key `github-token` and `config.releases.tokenFile: /etc/myriarchd/secrets/github-token`, for the release tracker behind a shared address (limit 60 requests an hour).
 3. **Keep access.** With the minimal values the first sign-in uses the one-time token in the Secret `myriarch-bootstrap`; it
    works for one sign-in. With the production profile the admin signs in with the password whose hash is in
    `myriarch-bootstrap-admin`. The user reads the token in their own terminal; the agent never runs the read of

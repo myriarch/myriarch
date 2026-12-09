@@ -111,7 +111,7 @@ api -X POST -d '{"reason":"back to Git"}' localhost:8080/api/v1/fleets/linux-hos
 `409 conflict`. A refused choice answers `422 validation_failed` with the issue code `version_not_allowed` (outside the
 frame), `downgrade_not_allowed`, `unknown_version`, `prerelease_not_allowed` or `reason_required`; `412
 precondition_failed` means that selection is not enabled, the fleet has no update executor, or a failed version rollout
-blocks the fleet (abort it first). `unknown_version` for a release that exists upstream can mean that the release tracker is paused by GitHub's rate limit (the log shows `pausing release polling`): give the server a token (`releases.tokenFile`, in Helm the key `github-token`) or wait, see [Troubleshooting](../operations/troubleshooting.md#server-and-gitops). Clearing the selection makes the Git target apply again; the UI warns when that means a
+blocks the fleet (abort it first). `unknown_version` for a release that exists upstream can mean that the release tracker is paused by GitHub's rate limit (the log shows `pausing release polling`) and has not seen the release yet: list the version in `selection.versions`, give the server a token (`releases.tokenFile`; in Helm the Secret key `github-token` and `config.releases.tokenFile: /etc/myriarchd/secrets/github-token`) or wait, see [Troubleshooting](../operations/troubleshooting.md#server-and-gitops). Clearing the selection makes the Git target apply again; the UI warns when that means a
 downgrade.
 
 When Git changes after a choice was made, fixed rules decide which one wins. They are described in

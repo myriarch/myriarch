@@ -104,7 +104,7 @@ The myriarchd sync and `myrctl validate` apply the same checks. The issue code i
 
 A frame can name a version that cannot be installed. The release v0.163.0 of the collector distributions has no
 `otelcol-contrib` archives (v0.163.1 followed on the same day), so the tracker lists 0.163.0 but its download fails; leave it
-out of `versions` and out of the range (`>=0.163.1`). See [Upstream notes](upstream-notes.md#upstream-status-as-of-2026-12-09).
+out of `versions`, and exclude it from a range with `!=0.163.0`, for example `">=0.162.0, !=0.163.0"`. See [Upstream notes](upstream-notes.md#upstream-status-as-of-2026-12-09).
 
 ### Backward compatibility
 

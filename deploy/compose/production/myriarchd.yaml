@@ -26,8 +26,8 @@ auth:
     passwordHashFile: /etc/myriarchd/secrets/admin-password-hash
 artifacts:
   dir: /var/lib/myriarchd/artifacts
-# Optional: a GitHub token for the release tracker. Without one, GitHub allows 60 requests an hour for each address, and servers
-# behind a shared address (NAT, proxy) can use that up; the tracker then pauses and the web UI and the installer do not know new
+# Optional: a GitHub token for the release tracker. Without one, GitHub allows 60 requests an hour for each address, and all
+# clients behind one address (NAT, proxy) share them; the tracker then pauses and the web UI and the installer do not know new
 # versions. With a token the limit is 5,000 an hour. The token needs read access to public repositories and nothing else
 # (a fine-grained token without any permission, or a classic token without scopes); the file holds the token only.
 # releases:
