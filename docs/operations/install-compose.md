@@ -28,7 +28,7 @@ Put `compose.yaml` and `myriarchd.yaml` in one directory, for example `~/myriarc
 `/opt/myriarch`: a host installation on the same machine keeps its files there, and `install-linux.sh --uninstall` deletes that directory:
 
 ```bash
-TAG=v0.4.0     # the release to install
+TAG=v0.4.1     # the release to install
 BASE="https://raw.githubusercontent.com/myriarch/myriarch/${TAG}/deploy/compose/production"
 mkdir -p ~/myriarch/secrets && cd ~/myriarch
 curl -fsSLO "${BASE}/compose.yaml" && curl -fsSLO "${BASE}/myriarchd.yaml"

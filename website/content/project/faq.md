@@ -94,7 +94,7 @@ such as an approval or a version chosen in the UI, is audited with the user and 
 
 ## What are the support levels?
 
-Myriarch is alpha. In v0.4.0, container mode, Linux hosts, the server Helm chart and the production setup with Docker Compose are
+Myriarch is alpha. In v0.4.1, container mode, Linux hosts, the server Helm chart and the production setup with Docker Compose are
 beta; Windows hosts, the collector Helm chart and the `gitops-pr` executor are experimental. The levels and what they mean are in
 [Support levels and tested platforms](/docs/operations/tested-platforms/); what has to hold before the project calls itself beta is
 in the [roadmap](/project/roadmap/#from-alpha-to-beta).
