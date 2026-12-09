@@ -228,5 +228,43 @@ if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
   Check 'a registry key that does not exist is an error, not an empty list' 'True' $threw
 }
 
+# ---- the evidence of a failed run: notes, the error text of the package status, the early diagnostics, the events of the services ---------
+Initialize-Scenario -Name 'evidence'
+Add-Note 'a note' 'text'
+Check 'a note is no check: it is recorded and counted nowhere' '0/0/0' "$($script:Passed)/$($script:Failed)/$($script:Skipped)"
+Check 'a note is a line of results.txt' 'NOTE|a note|text' ([IO.File]::ReadAllLines($script:ResultsFile)[0])
+$longNote = 'x' * 700
+Add-Note 'long' $longNote
+Check 'a note keeps up to 600 characters, a check 300' '600' ([IO.File]::ReadAllLines($script:ResultsFile)[1].Split('|')[2].Length)
+$agent = ConvertFrom-ApiJson -Text '{"agent":{"packageStatus":{"packages":{"":{"status":"install_failed","errorMessage":"verification failed: boom"}}}}}'
+Check 'the package status and its error text are one line' 'status install_failed, error: verification failed: boom' (Format-PackageStatusText -Agent $agent)
+$agent = ConvertFrom-ApiJson -Text '{"agent":{"packageStatus":{"packages":{"":{"status":"installed"}}}}}'
+Check 'a package status without an error text is the status' 'status installed' (Format-PackageStatusText -Agent $agent)
+Check 'an agent without a package status is none' 'status none' (Format-PackageStatusText -Agent (ConvertFrom-ApiJson -Text '{"agent":{}}'))
+$t0 = [datetime]'2026-12-08T13:00:00'
+$evs = @(
+  [pscustomobject]@{ TimeCreated = $t0.AddMinutes(3); Id = 7031; LevelDisplayName = 'Error'; Message = 'The Myriarch Updater service terminated unexpectedly.' },
+  [pscustomobject]@{ TimeCreated = $t0; Id = 7036; LevelDisplayName = 'Information'; Message = 'The Myriarch Updater service entered the running state.' },
+  [pscustomobject]@{ TimeCreated = $t0.AddMinutes(1); Id = 7036; LevelDisplayName = 'Information'; Message = 'The Windows Update service entered the stopped state.' }
+)
+$kept = @(Select-ScmEvents -Events $evs -Names @('myriarch-updater', 'Myriarch Updater'))
+Check 'the events of the Service Control Manager are filtered by the name of the service' '2' $kept.Count
+Check '... oldest first' '7036 7031' (($kept | ForEach-Object { $_.Id }) -join ' ')
+Check '... and written one line each' '2' @((Format-EventsText $kept).Split("`n")).Count
+$script:Failed = 0; $script:DiagCalls = @()
+function Save-Diagnostics { $script:DiagCalls += 'diagnostics' }
+function Export-Artifacts { $script:DiagCalls += 'artifacts' }
+Save-DiagnosticsBeforeUninstall
+Check 'without a failed check nothing is collected before the uninstall' '' ($script:DiagCalls -join ' ')
+$script:Failed = 1
+Save-DiagnosticsBeforeUninstall
+Check 'with a failed check the diagnostics come first, then the artifacts' 'diagnostics artifacts' ($script:DiagCalls -join ' ')
+Check '... and the flag is set, so that the end of the scenario does not collect them again' 'True' $script:DiagDone
+Check 'Complete-Scenario collects the diagnostics only when the flag is not set' 'True' ((Get-Command Complete-Scenario).ScriptBlock.ToString() -match 'if \(-not \$script:DiagDone\) \{\s+try \{ Save-Diagnostics')
+$oc = (Get-Command Invoke-OneCommand).ScriptBlock.ToString()
+Check 'the uninstall step collects the diagnostics before it resets the host' 'True' ($oc.IndexOf('Save-DiagnosticsBeforeUninstall') -ge 0 -and $oc.IndexOf('Save-DiagnosticsBeforeUninstall') -lt $oc.LastIndexOf('Reset-Host'))
+Remove-Item function:\Save-Diagnostics, function:\Export-Artifacts
+Check 'a file that is not there is a value that fails the comparison' 'no copy' (Get-Sha256HexOrMissing -Path (Join-Path $Work 'does-not-exist') -Missing 'no copy')
+
 $env:HOST_E2E_DIR = $Work
 Write-Output 'END helpers'

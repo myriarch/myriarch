@@ -130,6 +130,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   # value it saw, and the checks go on either way.
   he_settle "the engine derived the phase of the target" 30 rolled_back he_target_phase "${r1}"
   he_settle "package status of the updater reports the failed install" 30 install_failed he_package_status "${upd}"
+  he_package_note "${upd}" "package status of the updater after the first attempt"
   he_check_eq "rollout paused after the failed target (policy onFailure: pause)" paused "$(he_api GET "/rollouts/${r1}" | jq -r .status)"
   he_check_eq "collector reports ${v_old} again" "${v_old}" "$(he_api GET "/agents/${col}" | jq -r .agent.version)"
   he_check_eq "current -> versions/${v_old} again" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
@@ -147,6 +148,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   he_api POST "/rollouts/${r1}/actions/retry-failed" '{"reason":"host-e2e retry"}' > /dev/null
   he_wait_for 420 he_rollout_final "${r1}"
   he_check_eq "rollout completed" completed "$(he_api GET "/rollouts/${r1}" | jq -r .status)"
+  if [ "$(he_api GET "/rollouts/${r1}" | jq -r .status)" != completed ]; then he_package_note "${upd}" "package status of the updater when the retry did not complete"; fi
   for s in downloading verifying installing restarting health_check; do
     he_check_contains "step ${s} is done" "${s}:done" "$(he_steps_of "${r1}")"
   done
@@ -158,6 +160,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
   he_wait_for 60 he_agent_is "${col}" .agent.health.healthy true
   he_check_eq "collector healthy" true "$(he_api GET "/agents/${col}" | jq -r .agent.health.healthy)"
   he_check_eq "package status installed" installed "$(he_package_status "${upd}")"
+  if [ "$(he_package_status "${upd}")" != installed ]; then he_package_note "${upd}" "package status of the updater after retry-failed"; fi
   he_check_eq "the old version is kept for the step back (keepVersions 2)" yes "$([ -d "$(he_collector_version_dir "${v_old}")" ] && echo yes || echo no)"
   he_check_eq "selection recorded: who and why" "admin/host-e2e failure case" \
     "$(he_api GET "/fleets/${fleet}" | jq -r '"\(.status.versionTarget.selection.selectedBy)/\(.status.versionTarget.selection.reason)"')"
@@ -289,6 +292,7 @@ scenario_manual() {
 
   # ---- 9. uninstall
   he_section "9. uninstall --purge, and nothing is left"
+  he_diag_before_uninstall
   he_reset_host
 }
 
@@ -447,6 +451,7 @@ scenario_one_command() {
 
   # ---- 10. uninstall
   he_section "10. uninstall --purge, and nothing is left"
+  he_diag_before_uninstall
   he_reset_host
   left="$(he_sudo bash -c 'ls -d /root/myriarch-setup.* 2>/dev/null' || true)"
   he_check_eq "no working directory of the command is left below /root" "" "${left}"
@@ -625,12 +630,13 @@ scenario_upgrade() {
   he_check_eq "the running collector is the binary of versions/${v_old}" "$(he_collector_version_dir "${v_old}")/otelcol-contrib" "$(he_collector_binary)"
   he_wait_for 60 he_agent_is "${col}" .agent.health.healthy true
   he_check_eq "collector healthy" true "$(he_api GET "/agents/${col}" | jq -r .agent.health.healthy)"
-  he_settle "package status of the updater reports the installed version" 30 installed he_package_status "${upd}"
+  he_settle "package status of the updater reports the installed version" 30 installed he_package_status "${upd}" || he_package_note "${upd}" "package status of the updater after the step back"
   he_check_ge "audit: fleet.version.clear (success)" 1 \
     "$(he_api GET "/audit?action=fleet.version.clear&targetType=fleet&targetId=${fleet}" | jq '[.items[]? | select(.result == "success")] | length')"
 
   # ---- 10. uninstall
   he_section "10. uninstall --purge, and nothing is left"
+  he_diag_before_uninstall
   he_reset_host
 }
 

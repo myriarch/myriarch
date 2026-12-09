@@ -76,6 +76,7 @@ HE_SERVER_PID=""
 HE_PASSED=0
 HE_FAILED=0
 HE_SKIPPED=0
+HE_DIAG_DONE=0   # 1 once he_diag_before_uninstall has collected the diagnostics; he_finish_scenario then does not collect them again
 
 # ------------------------------------------------------------------------------------------------------ output ---
 he_log()  { printf '%s [host-e2e] %s\n' "$(date +%T)" "$*" >&2; }
@@ -101,6 +102,14 @@ he_result() { # PASS|FAIL|SKIP name [evidence]
 he_pass() { he_result PASS "$1" "${2:-}"; }
 he_fail() { he_result FAIL "$1" "${2:-}"; }
 he_skip() { he_result SKIP "$1" "${2:-}"; }
+# A line of the results that is no check and counts nowhere: the text that explains a failure (the error text of the updater). Longer
+# than the evidence of a check. The upload scrubs it like every other file.
+he_note() { # name [text]
+  local ev
+  ev="$(printf '%s' "${2:-}" | tr '\n' ' ' | cut -c1-600)"
+  if [ -n "${HE_RESULTS}" ]; then printf 'NOTE|%s|%s\n' "$1" "${ev}" >> "${HE_RESULTS}"; fi
+  printf '  %-4s %s%s\n' NOTE "$1" "${ev:+  [${ev}]}" >&2
+}
 he_check_eq() { if [ "$2" = "$3" ]; then he_pass "$1" "$3"; else he_fail "$1" "expected '$2', got '$3'"; fi; }
 he_check_ne() { if [ "$2" != "$3" ]; then he_pass "$1" "$3"; else he_fail "$1" "unexpected '$3'"; fi; }
 he_check_ge() { if [ "${3:-}" -ge "$2" ] 2>/dev/null; then he_pass "$1" "$3 >= $2"; else he_fail "$1" "expected >= $2, got '${3:-}'"; fi; }
@@ -361,6 +370,7 @@ he_init() { # scenario
   HE_PASSED=0
   HE_FAILED=0
   HE_SKIPPED=0
+  HE_DIAG_DONE=0
 }
 
 # --------------------------------------------------------------------------------------------------------- TLS ---
@@ -579,6 +589,13 @@ he_target_phase() { # rollout-id: the stored phase of the first target; nothing 
 }
 he_package_status() { # updater-agent-id: the OpAMP package status of the collector package; "none" before the first report
   he_api GET "/agents/$1" | jq -r '.agent.packageStatus.packages[""].status // "none"'
+}
+# The status and the error text (errorMessage) of that package status as a note of the results: without the text a red run says only
+# that the status was not the wanted one. he_diag stores the whole agent as api/agent-<id>.json as well.
+he_package_note() { # updater-agent-id label
+  local text
+  text="$(he_api GET "/agents/$1" | jq -r '(.agent.packageStatus.packages[""] // {}) | (.errorMessage // "") as $e | "status \(.status // "none")" + (if $e != "" then ", error: " + $e else "" end)')"
+  he_note "$2" "${text}"
 }
 he_effective_config_has() { # agent-id text: a predicate, the effective configuration the collector reports contains the text
   # The answer is read to the end and compared inside the shell: "jq | grep -q" ends grep at the first match, the next write of jq
@@ -1121,6 +1138,17 @@ he_tmp_noexec_off() {
   HE_TMP_NOEXEC=0
 }
 
+# Before the uninstall step of a scenario: when a check has failed, the diagnostics and the artifacts are collected now, while the
+# services, the files and the journals are still there. The uninstall removes them, so what he_finish_scenario would collect after it
+# is the state of a host without an installation. The flag keeps he_finish_scenario from collecting the diagnostics again; it still
+# assembles the artifacts again at the end. The order in a scenario is: diagnostics, artifacts, uninstall.
+he_diag_before_uninstall() {
+  [ "${HE_FAILED}" -gt 0 ] || return 0
+  he_diag
+  he_collect_artifacts || true
+  HE_DIAG_DONE=1
+}
+
 # Ends a scenario: the fault injector, diagnostics after a failure, the servers, a reset of the host, the artifacts.
 # After a failure the artifacts are collected twice. The first copy comes right after the diagnostics, before the part that can
 # take long (stopping the servers waits up to 40 s, the reset runs the uninstaller): a runner that cancels the step, for example
@@ -1132,7 +1160,7 @@ he_finish_scenario() {
   he_tmp_noexec_off || true
   he_fault_stop
   if [ "${HE_FAILED}" -gt 0 ] || [ "${HE_ABORTED:-0}" = 1 ]; then
-    he_diag
+    if [ "${HE_DIAG_DONE:-0}" != 1 ]; then he_diag; fi
     he_collect_artifacts || true
   fi
   he_stop_tracked

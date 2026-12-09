@@ -42,8 +42,10 @@
 # that calls it by name, with a timeout of its own (together the steps stay below the timeout of the job, see the step below); its
 # logs go to .cache/host-e2e/upload/<scenario>/, which the upload step below already covers.
 #
-# The token is read-only and the workflow has no secret. The job runs the code of the commit with sudo on a throwaway VM, like every
-# job of the CI runs it. Never move it to a self-hosted runner that is not recreated for each job.
+# The token of the job is read-only, and the workflow has no other secret. The one step of the job first-host passes the token to the
+# server under test as a file (releases.tokenFile, as the installation guide describes it) and the upload never holds it. The job runs
+# the code of the commit with sudo on a throwaway VM, like every job of the CI runs it. Never move it to a self-hosted runner that is
+# not recreated for each job.
 #
 # GitHub disables scheduled workflows of a public repository after 60 days without repository activity.
 name: host-e2e
@@ -213,6 +215,10 @@ jobs:
         env:
           HOST_E2E: '1'
           HOST_E2E_RELEASE_TAG: ${{ inputs.release_tag }}
+          # The read-only token of the job, for the release tracker of the server under test (releases.tokenFile): a shared runner
+          # address exhausts the anonymous limit of the GitHub API. The script writes it to a file outside the upload, masks it and
+          # unsets the variable. Only this step gets it.
+          HOST_E2E_GITHUB_TOKEN: ${{ github.token }}
         run: scripts/host-e2e/first-host.sh
       # The upload directory is assembled by the script from an allow-list of files and scrubbed; the exclusions are a second line.
       - name: Upload the logs of a failed run

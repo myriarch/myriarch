@@ -884,7 +884,7 @@ expect_ok "every he_ and fh_ function that first-host.sh and linux.sh call is de
 CACHE_STUB='
   he_api() {
     case "$1 $2" in
-      "GET /artifacts?"*) cat "${FAKE_ARTIFACTS}" ;;
+      "GET /artifacts?"*|"GET /agents/"*) cat "${FAKE_ARTIFACTS}" ;;
       "POST /artifacts/actions/prefetch") printf "%s" "$3" > "${HE_DIR}/prefetch-body.json"; echo "{\"items\":[]}" ;;
     esac
   }
@@ -1039,5 +1039,105 @@ t_retry_all() {
     && grep -q 'curl -fsSL --retry 3 --retry-all-errors' "${ROOT}/scripts/build-mirror-image-crane.sh"
 }
 expect_ok "the downloads of release assets (he_bundle_fetch_release, fetch_asset) use --retry-all-errors" t_retry_all
+
+# ---- the evidence of a failed run: notes, the error text of the package status, the diagnostics before the uninstall -----------------
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_note "a note" "some text"; echo "counts=${HE_PASSED}/${HE_FAILED}/${HE_SKIPPED}"; cat "${HE_RESULTS}"')"
+case "${OUT}" in *"counts=0/0/0"*"NOTE|a note|some text"*) ok "he_note writes a line of the results and counts nowhere" ;; *) fail "he_note: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_note long "$(printf "y%.0s" $(seq 1 700))"; awk -F"|" "{print length(\$3)}" "${HE_RESULTS}"')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = 600 ] && ok "a note keeps up to 600 characters" || fail "he_note length: ${OUT}"
+printf '%s\n' '{"agent":{"packageStatus":{"packages":{"":{"name":"","status":"install_failed","errorMessage":"verification failed: boom"}}}}}' > "${W}/agent-failed.json"
+printf '%s\n' '{"agent":{"packageStatus":{"packages":{"":{"name":"","status":"installed"}}}}}' > "${W}/agent-ok.json"
+printf '%s\n' '{"agent":{}}' > "${W}/agent-none.json"
+for c in "failed:status install_failed, error: verification failed: boom" "ok:status installed" "none:status none"; do
+  OUT="$(cache_run "${W}/agent-${c%%:*}.json" 'he_package_note upd "package status"; grep "^NOTE|" "${HE_RESULTS}"')"
+  [ "$(printf '%s' "${OUT}" | head -n 1)" = "NOTE|package status|${c#*:}" ] && ok "he_package_note: ${c%%:*}: '${c#*:}'" || fail "he_package_note (${c%%:*}): $(printf '%s' "${OUT}" | tr '\n' '|')"
+done
+diag_run() { # failed: he_diag_before_uninstall with stand-ins, and then he_finish_scenario
+  prepare_scenario_dir
+  bash -c '
+    . "$1"
+    HE_SCENARIO=manual; HE_DIR="$2/manual"; HE_UP="$2/upload/manual"; HE_ACTIVE=1; HE_FAILED=$3; HE_ABORTED=0
+    he_sudo() { :; }
+    he_fault_stop() { :; }
+    he_diag() { echo "diag"; }
+    he_collect_artifacts() { echo "artifacts"; }
+    he_stop_tracked() { :; }
+    he_host_leftovers() { :; }
+    he_reset_host() { echo "reset"; }
+    he_summary() { :; }
+    he_diag_before_uninstall
+    echo "flag=${HE_DIAG_DONE}"
+    he_reset_host
+    he_finish_scenario' _ "${LIB}" "${HOST_E2E_DIR}" "$1" 2>/dev/null
+}
+OUT="$(diag_run 1)"
+[ "${OUT}" = $'diag\nartifacts\nflag=1\nreset\nartifacts\nartifacts' ] && ok "a failed check: diagnostics, artifacts, uninstall; the end of the scenario collects the artifacts again but not the diagnostics" || fail "diagnostics before the uninstall: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(diag_run 0)"
+[ "${OUT}" = $'flag=0\nreset\nartifacts' ] && ok "without a failed check nothing is collected before the uninstall" || fail "no failure: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_diag_order() { # every scenario collects before its own uninstall
+  local f b d r
+  for f in "${HE}/linux.sh:scenario_manual" "${HE}/linux.sh:scenario_one_command" "${HE}/linux.sh:scenario_upgrade" "${HE}/first-host.sh:scenario_first_host"; do
+    b="$(body_of "${f%%:*}" "${f##*:}")"
+    d="$(printf '%s\n' "${b}" | grep -n 'he_diag_before_uninstall' | head -n 1 | cut -d: -f1)"
+    r="$(printf '%s\n' "${b}" | grep -n 'he_reset_host' | tail -n 1 | cut -d: -f1)"
+    [ -n "${d}" ] && [ -n "${r}" ] && [ "${d}" -lt "${r}" ] || { echo "${f##*:}: the diagnostics do not come before he_reset_host"; return 1; }
+  done
+}
+expect_ok "every scenario collects the diagnostics before its own uninstall" t_diag_order
+t_package_notes() { # the update helper notes the package status after the first attempt
+  body_of "${HE}/linux.sh" he_update_with_rollback | grep -q 'he_package_note "${upd}" "package status of the updater after the first attempt"'
+}
+expect_ok "he_update_with_rollback notes the error text of the first attempt" t_package_notes
+
+# ---- the token of the job first-host ----------------------------------------------------------------------------------------------
+# fh_release_token with stand-ins: he_sudo only reports, he_mask_file records, the configuration is the one of the production setup.
+fh_token_run() { # cfg-variant token
+  local variant="$1" token="$2" dir="${W}/fh"
+  rm -rf "${dir}"; mkdir -p "${dir}/secrets"
+  case "${variant}" in
+    commented) printf 'server:\n  publicUrl: https://x\n# releases:\n#   tokenFile: /etc/myriarchd/secrets/github-token\ngitops:\n  enabled: false\n' > "${dir}/myriarchd.yaml" ;;
+    older) printf 'server:\n  publicUrl: https://x\ngitops:\n  enabled: false\n' > "${dir}/myriarchd.yaml" ;;
+  esac
+  env HOST_E2E_GITHUB_TOKEN="${token}" GITHUB_ACTIONS=true bash -c '
+    . "$1"; HE_DIR="$2"; HE_RESULTS="$2/results.txt"; : > "${HE_RESULTS}"
+    sed -n "/^FH_TOKEN_PATH=/,/^}/p" "$3" > "$2/fh-token.sh"; . "$2/fh-token.sh"
+    FH_DIR="$2"; FH_TAG=v9.9.9
+    he_sudo() { echo "gate: $*" >&2; case "$1" in chown) chmod 0600 "${@: -1}" ;; esac; if [ "$1" = stat ]; then echo "400 65532:65532"; fi; }
+    fh_release_token; echo "rc=$? unset=${HOST_E2E_GITHUB_TOKEN:-gone}"
+    echo "files=${HE_SECRET_FILES:-}"' _ "${LIB}" "${dir}" "${FHSCRIPT}" 2>&1
+}
+SECRET_VALUE="ghs_NotARealTokenValue0123456789"
+OUT="$(fh_token_run commented "${SECRET_VALUE}")"
+case "${OUT}" in *"rc=0 unset=gone"*) ok "fh_release_token: the variable is unset after the use" ;; *) fail "fh_release_token rc: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+[ "$(cat "${W}/fh/secrets/github-token")" = "${SECRET_VALUE}" ] && ok "... the file holds the token only, without a newline" || fail "the token file: $(od -c "${W}/fh/secrets/github-token" | head -n 2)"
+case "${OUT}" in *"gate: chown 65532:65532 ${W}/fh/secrets/github-token"*"gate: chmod 0400 ${W}/fh/secrets/github-token"*) ok "... owner 65532 and mode 0400, as the installation guide says" ;; *) fail "owner and mode: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+case "${OUT}" in *"::add-mask::${SECRET_VALUE}"*) ok "... masked in the log of the runner" ;; *) fail "the token is not masked" ;; esac
+case "${OUT}" in *"files=${W}/fh/secrets/github-token"*) ok "... registered as a secret file, so that the upload is checked for its content" ;; *) fail "HE_SECRET_FILES: $(printf '%s' "${OUT}" | grep '^files=')" ;; esac
+printf '%s\n' "${OUT}" | grep -v '^::add-mask::' | grep -qF "${SECRET_VALUE}" && fail "the token is printed in the output" || ok "... and printed nowhere else"
+grep -qx 'releases:' "${W}/fh/myriarchd.yaml" && grep -qx '  tokenFile: /etc/myriarchd/secrets/github-token' "${W}/fh/myriarchd.yaml" && ! grep -q '^# releases:' "${W}/fh/myriarchd.yaml" \
+  && ok "... and releases.tokenFile is enabled in myriarchd.yaml" || fail "myriarchd.yaml: $(cat "${W}/fh/myriarchd.yaml")"
+[ ! -e "${W}/fh/myriarchd.yaml.bak" ] && ok "... without a backup file" || fail "a backup of myriarchd.yaml is left"
+OUT="$(fh_token_run commented "")"
+[ ! -e "${W}/fh/secrets/github-token" ] && grep -q '^# releases:' "${W}/fh/myriarchd.yaml" && ok "without the variable the script runs as before: no file, no change" || fail "no token: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(fh_token_run older "${SECRET_VALUE}")"
+[ ! -e "${W}/fh/secrets/github-token" ] && case "${OUT}" in *"rc=0 unset=gone"*"SKIP"*|*"SKIP"*"rc=0 unset=gone"*) true ;; *) false ;; esac \
+  && ok "a myriarchd.yaml without the commented lines gets no token (SKIP), and the variable is unset" || fail "older release: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_token_step() { # the workflow gives the token to the step of first-host only, as github.token, and never as a secrets expression
+  local wf="${ROOT}/.github/workflows/host-e2e.yml"
+  [ "$(grep -c 'HOST_E2E_GITHUB_TOKEN' "${wf}")" = 1 ] || { echo "the variable is not set exactly once"; return 1; }
+  grep -q 'HOST_E2E_GITHUB_TOKEN: \${{ github.token }}' "${wf}" || { echo "not github.token"; return 1; }
+  ! grep -q 'secrets\.' "${wf}" || { echo "a secrets expression"; return 1; }
+  awk '/^  first-host:/ { on = 1 } on && /HOST_E2E_GITHUB_TOKEN/ { found = 1 } /^  windows:/ { on = 0 } END { exit !found }' "${wf}"
+}
+expect_ok "the token reaches the step of the job first-host only, as github.token" t_token_step
+t_token_order() { # the token comes between the blocks secrets and start
+  local b s t st
+  b="$(body_of "${FHSCRIPT}" scenario_first_host)"
+  s="$(printf '%s\n' "${b}" | grep -n 'for b in files hostname certificate secrets' | head -n 1 | cut -d: -f1)"
+  t="$(printf '%s\n' "${b}" | grep -n 'fh_release_token' | head -n 1 | cut -d: -f1)"
+  st="$(printf '%s\n' "${b}" | grep -n 'fh_block start' | head -n 1 | cut -d: -f1)"
+  [ -n "${s}" ] && [ -n "${t}" ] && [ -n "${st}" ] && [ "${s}" -lt "${t}" ] && [ "${t}" -lt "${st}" ]
+}
+expect_ok "first-host.sh writes the token between the blocks secrets and start" t_token_order
 
 finish_tests "host-e2e-test"

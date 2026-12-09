@@ -1149,7 +1149,12 @@ runs them unchanged, with the variables that the page documents (`MYRIARCH_VERSI
 `GITOPS_URL`, `GITOPS_BRANCH` and `GITOPS_PATH`). The steps that need a person are replaced by the calls of the web UI: the sign-in of the
 bootstrap admin, an enrollment token and `POST /api/v1/install/commands`, whose command the script runs as it stands. The Git source is the
 public repository of the project (`gitops-template/config`, read anonymously). The job tests the newest published release, or the release
-in `release_tag`, and skips while the newest release has no `deploy/compose/production`; it downloads the Compose files of that release, so it does not test the files of a pull request, and a change of `deploy/compose/` does not start the workflow. Its summary shows the time to the healthy host. When
+in `release_tag`, and skips while the newest release has no `deploy/compose/production`; it downloads the Compose files of that release, so it does not test the files of a pull request, and a change of `deploy/compose/` does not start the workflow. Its summary shows the time to the healthy host. A shared runner address exhausts the anonymous limit of the GitHub API, and the release tracker
+of the server then answers `unknown_version` at *Add host*, so the one step of the job passes the read-only token of the job to the script
+(`HOST_E2E_GITHUB_TOKEN`). Between the blocks `secrets` and `start` the script writes it to `secrets/github-token` (owner 65532, mode 0400)
+and enables `releases.tokenFile` as the [installation guide](operations/install-compose.md#optional-a-github-token-for-the-release-tracker)
+describes it; the token is masked, the file is outside the upload and checked for its content, and without the variable the script runs
+as before. When
 you change a marked block, change the page and nothing else: `ci/tests/host-e2e-test.sh` keeps the markers, the script and the variables in step.
 
 The job `windows` of the same workflow does the same for Windows with `scripts/host-e2e/windows.ps1`; it has its own subsection
@@ -1305,8 +1310,10 @@ and a host without a trace of an installation (no `Myriarch` directory, no servi
 registry key, process or listener). Windows has no `sudo`, so the single gate of the Linux script does not exist here; every call that
 runs the installer goes through `Invoke-HostScript`, which checks the guard again. A failed run uploads `host-e2e-windows-<shell>`:
 `results.txt`, the logs of `myriarchd` and the installer runs, `diag\status-*.txt` (`sc.exe query`, `qc`, `qfailure`),
-`diag\events-*.txt` (the Application event log of both services), `diag\files.txt`, `diag\acl.txt` (never the registry value of the
-service environment), `diag\updater-log.txt` and the snapshots of the API; the scrubber and the allow-list are those of the Linux
+`diag\events-*.txt` (the Application log under the name of each service, and the entries of the Service Control Manager in the System
+log that name it: start, stop, crash and timeout; the services write no events of their own), `diag\files.txt`, `diag\acl.txt` (never the
+registry value of the service environment), `diag\updater-log.txt` (the log file of the updater) and the snapshots of the API, among them
+`api\agents.json` with the package status of the updater agents; the scrubber and the allow-list are those of the Linux
 scenario, written in PowerShell (`Invoke-Scrub`, `Export-Artifacts`).
 
 `ci/tests/host-e2e-test.sh` runs what needs no Windows host, under `pwsh` (`ci/install-tools.sh pwsh`): the parse of both files, the
@@ -1353,7 +1360,11 @@ the journal and the state of both services, `supervisor.yaml` and `updater.yaml`
 bearer credentials, DSNs, session cookies and private keys, and removes the directory if the token or a key of the run, or anything
 shaped like one, is still in it. `myriarch.env` and the token file of the host are never copied. After a failure the harness collects
 them twice, right after the diagnostics and again at the end, because a runner that cancels a step kills the script a few seconds
-later. The step that runs the scenario has a timeout of its own, below that of the job: a job that runs out of time is cancelled, and
+later. A scenario with a failed check collects the diagnostics before its own uninstall step (`he_diag_before_uninstall`, on Windows
+`Save-DiagnosticsBeforeUninstall`): diagnostics, artifacts, uninstall, in this order, because the uninstall removes the services, the files
+and the log of the updater, and a run that stopped early has them anyway. The end of the scenario then collects only the artifacts again.
+When the updater reports `install_failed`, or the package status is not the wanted one, `results.txt` has a line `NOTE` with the status
+and the error text of the updater (`errorMessage`); a note is no check and counts nowhere. The step that runs the scenario has a timeout of its own, below that of the job: a job that runs out of time is cancelled, and
 the upload, which runs only for a failed job, is skipped for a cancelled one, whereas a step that runs out of time counts as failed.
 `ci/tests/workflow-artifacts-test.sh` holds the patterns of the upload step to this, and the timeouts of the steps that run a scenario
 to at least five minutes below that of the job, with copies of the workflow that are broken on purpose.
