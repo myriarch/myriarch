@@ -36,6 +36,7 @@ wrong mapping locks users out). The agent never runs a read of a secret value: t
    Gateway. A NetworkPolicy rule for the test pod is a trade-off that the user accepts: it admits every pod with the test
    labels to the server port ([chart README](https://github.com/myriarch/myriarch/blob/main/deploy/helm/myriarch/README.md#network-access-of-the-test)).
    Optional: the Secret key `github-token` and `config.releases.tokenFile: /etc/myriarchd/secrets/github-token`, for the release tracker behind a shared address (limit 60 requests an hour).
+   The chart serves metrics on the ClusterIP Service `<release>-metrics`; a LoadBalancer or NodePort Service needs `service.allowExternalType`, and trusted proxies with the NetworkPolicy off need `networkPolicy.allowTrustedProxiesWithoutPolicy` (Available from v0.5.0).
 3. **Keep access.** With the minimal values the first sign-in uses the one-time token in the Secret `myriarch-bootstrap`; it
    works for one sign-in. With the production profile the admin signs in with the password whose hash is in
    `myriarch-bootstrap-admin`. The user reads the token in their own terminal; the agent never runs the read of

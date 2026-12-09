@@ -336,7 +336,24 @@ three settings, because the server must trust the forwarded headers of the proxy
 Rendering fails with a message that names the value if one of them is missing. Two exceptions exist: `httpRoute` and
 `ingress` accept an empty `trustedProxies` only with `allowWithoutTrustedProxies: true` (the client address is then not
 evaluated), and the OpenShift Route adds the namespace of the router to the NetworkPolicy by itself. The agents then connect to
-`wss://fleet.example.com/v1/opamp`. The production profile of this guide, with the sections from above, the route, the
+`wss://fleet.example.com/v1/opamp`.
+
+Three more checks run whenever the chart renders, whether or not a route is enabled:
+
+- **Trusted proxies need a policy that limits port 8080.** While `config.server.trustedProxies` or `config.opamp.clientCertHeader`
+  is set and `networkPolicy.enabled` is false, rendering fails. Enable the NetworkPolicy of the chart, or set
+  `networkPolicy.allowTrustedProxiesWithoutPolicy: true` to confirm that an equivalent policy outside the chart lets only the
+  permitted sources reach port 8080.
+- **An external Service type is a deliberate choice.** `service.type: LoadBalancer` or `NodePort` fails the render unless
+  `service.allowExternalType: true` is set. Limit the sources with `service.loadBalancerSourceRanges` (LoadBalancer only) and
+  set `service.externalTrafficPolicy` (`Cluster` or `Local`) if you need it.
+- **The public URL matches an edge host name.** The host of `config.server.publicUrl` should be one of `ingress.hosts[].host`,
+  `httpRoute.hostnames` or the host of the OpenShift Route (`openshift.route.host`, which defaults to the host of the public
+  URL), whichever the chart renders. More host names are fine. A miss prints a warning in the notes of `helm install` and
+  `helm upgrade` and the render succeeds; from v0.6.0 it fails the render. Align the two values.
+
+The metrics are served by their own Service `<release>-metrics` (type `ClusterIP`, port `service.metricsPort`), so that the type
+of the main Service never publishes them. The production profile of this guide, with the sections from above, the route, the
 push webhook ([below](#push-webhook)), a password for the bootstrap admin and a declared enrollment token (next section):
 
 ```yaml
@@ -532,7 +549,10 @@ helm template myriarch ./myriarch/deploy/helm/myriarch -n myriarch -f myriarch-v
 bin/myriarchd config validate --config myriarchd.yaml --skip-files
 ```
 
-`helm lint` and `helm template` check the values against the schema first. `config validate` applies the checks of
+`helm lint` and `helm template` check the values against the schema first, and the templates check the exposure settings (see
+[Make the server reachable for agents](#make-the-server-reachable-for-agents)). `helm template` does not print the notes of the
+chart; `helm install --dry-run=client --generate-name ./myriarch/deploy/helm/myriarch -f myriarch-values.yaml` prints them, with the
+warning about the public URL, and needs no cluster. `config validate` applies the checks of
 `myriarchd serve` (it refuses what the server refuses) and with `--skip-files` it does not need the secret files. Then read the
 [production checklist](production-checklist.md). For OIDC, see [Authentication](authentication.md); for an
 artifact mirror, see [Air-gapped installation](air-gapped.md).
@@ -587,6 +607,16 @@ word: going back to v0.1.0 means restoring the backup, and a rollback to it is n
 it at start: it refuses to start on a schema that it cannot work with, with an error that names the schema version and the levels
 (see [Troubleshooting](troubleshooting.md)), and it starts with a warning on a newer schema that is still compatible. A
 `helm rollback` between versions that have this check therefore works as long as the migrations since then were compatible.
+
+**Upgrade notes for v0.5.0.** Three checks of the chart can stop the render of values that worked before, and each names the value
+that clears it ([Make the server reachable for agents](#make-the-server-reachable-for-agents)):
+
+- trusted proxies with the NetworkPolicy off: enable `networkPolicy` or set `networkPolicy.allowTrustedProxiesWithoutPolicy`;
+- a `LoadBalancer` or `NodePort` Service: set `service.allowExternalType` and consider `service.loadBalancerSourceRanges`;
+- a public URL whose host is not an edge host name: a warning now, a failure from v0.6.0.
+
+The metrics moved to the Service `<release>-metrics`. A scrape configuration that targets the main Service must target the metrics
+Service; the ServiceMonitor of the chart does, and the series keep their `job` label.
 
 From v0.2.0 on the chart validates its values against a strict schema: run `helm lint` with your values file before the upgrade
 ([The values schema](#the-values-schema)). The steps for the move from the chart of v0.1.0 are in the
