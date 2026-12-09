@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## [0.4.1] - 2026-12-09
+
+Upgrading from v0.4.0: read the upgrade notes below and [Upgrade myriarch](docs/operations/upgrade.md); there is no migration and no new setting.
+
+### Upgrade notes
+
+- **From v0.4.0 only the version changes on the server.** There is no database migration (the schema and its compatibility level are those of v0.4.0, so a rolling update and `helm rollback` to v0.4.0 work), no new or changed setting and no new chart value. The pods of the collector chart restart once. Hosts keep the updater they have: run the installer of v0.4.1 on a Windows host again to give it the updater that retries locked files.
+- **Copied install commands name the version of the server.** A mirror needs `checksums.txt`, its Sigstore bundle and the updater archives under `<base>/v0.4.1/` before the update; a command copied before the update fails with HTTP 404.
+- `install-linux.sh` stops with `directory_unsafe` when `/opt/myriarch` or a directory above it belongs to another account than root or can be written by group or others.
+
+### Fixed
+
+- The Linux installer failed on hosts that mount `/tmp` with `noexec` (`sigstore_verification_failed` without detail): it now works below `/opt/myriarch`, never in `TMPDIR` or `/tmp`, and its messages name the exit status and the output of the verifier or the collector ([troubleshooting](docs/operations/troubleshooting.md#installing-a-host-from-the-server)).
+- Windows hosts could fail a version update at installing, and a retry of the failed target could fail again, when another process, such as an antivirus scan, briefly held the new collector binary; the updater now retries
+  ([details](docs/design/updater-protocol.md#host-side-install-behaviour)).
+- Corrected statements of the Helm guide and the chart: PostgreSQL 15 or newer (not 14), a role that owns the database, 96 free connections
+  for two replicas (not 60), poolers and TLS ([details](docs/operations/install-helm.md#prepare-the-database)); the chart sets no CPU limit.
+
+### Security
+
+- **The Linux installer runs nothing from `/tmp` and checks the path of its working directory first** (`directory_unsafe`) ([security model](docs/security/model.md)).
+- **Windows files of v0.4.1 are unsigned.** `v0.4.1` ships `myriarch-updater.exe`, `myrctl.exe` and the two PowerShell scripts without Authenticode signatures, under a reviewed exception for exactly that tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)). Verify them with cosign before you run them ([the security model](docs/security/model.md)).
+
+### Documentation
+
+- The optional GitHub token of the release tracker (`releases.tokenFile`; in Helm also the Secret key `github-token`) is documented for Compose, Helm and troubleshooting: a shared address can exhaust GitHub's 60 requests an hour and cause `unknown_version` ([details](docs/operations/troubleshooting.md#server-and-gitops)).
+- Upstream notes for 0.163.x to 0.166.0 (the end-to-end test passes with 0.166.0): 0.163.0 has no `otelcol-contrib` archives (use 0.163.1), and from supervisor 0.166.0 a restart during an apply reports `FAILED` ([details](docs/design/upstream-notes.md#restart-while-a-remote-config-is-applying)).
+
 ## [0.4.0] - 2026-12-09
 
 Upgrading from v0.3.x: read the upgrade notes below and [Upgrade myriarch](docs/operations/upgrade.md); there is no migration and no new setting.
