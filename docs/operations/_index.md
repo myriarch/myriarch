@@ -5,9 +5,9 @@ description: "The administrator manual: install Myriarch with Docker Compose or 
 ---
 
 This is the administrator manual. It is for the people who install and run a Myriarch server: installation with Docker Compose
-or Helm, authentication, hardening, upgrade, backup, monitoring, high availability, air-gapped use and troubleshooting. They
-are written for a reader who already knows the [concepts](../concepts/_index.md). Working with hosts, the GitOps repository and
-rollouts is in the [user manual](../tasks/_index.md); a first installation starts at
+or Helm, authentication, hardening, network and firewall rules, upgrade, backup, monitoring, high availability, air-gapped use and
+troubleshooting. They are written for a reader who already knows the [concepts](../concepts/_index.md). Working with hosts, the
+GitOps repository and rollouts is in the [user manual](../tasks/_index.md); a first installation starts at
 [First host in 15 minutes](../getting-started/first-host.md).
 
 | Page | What it covers |
@@ -23,6 +23,7 @@ rollouts is in the [user manual](../tasks/_index.md); a first installation start
 | [Support levels and tested platforms](tested-platforms.md) | The support level of every component and the host and Kubernetes platforms that the automated tests run on. |
 | [Install the collector with Helm](install-collector-helm.md) | Collectors on Kubernetes from the collector chart, with the unchanged upstream images. |
 | [Hardening guide and production checklist](production-checklist.md) | Thirteen actions that harden a production installation, what the Compose setup and the Helm production profile already do, the settings that the server refuses or that you decide, and how to check a configuration without starting the server. |
+| [Network flows and firewall rules](network-and-firewall.md) | Every connection of the server and the managed hosts with port and purpose, and the firewall rules, proxy and CA settings that follow from them. |
 | [Troubleshooting](troubleshooting.md) | Symptoms, causes and fixes, and the endpoints that help. |
 
 The [architecture](../architecture.md) describes the data model and its retention, the artifact cache and the metrics and

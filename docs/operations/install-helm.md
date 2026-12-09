@@ -25,7 +25,7 @@ every change of the chart and installs it on kind.
 - **Access for agents outside the cluster:** a Gateway API `Gateway` (recommended) or an ingress controller, with
   WebSocket support, long timeouts and TLS. OpAMP connections stay open permanently.
 - **Outbound HTTPS** from the pods to GitHub (the release tracker and the collector downloads) or to an artifact mirror, and
-  to your Git server.
+  to your Git server ([every destination](network-and-firewall.md#outbound-from-the-server)).
 
 ## Get the chart and the image
 

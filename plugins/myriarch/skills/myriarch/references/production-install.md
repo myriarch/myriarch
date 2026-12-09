@@ -1,7 +1,8 @@
 # Install for production and keep access
 
 Use when: "install myriarch for production", "Docker Compose on a server", "Helm in production", "the one-time token is used
-up", "I lost the admin login", "create an API token for CI", "set up SSO", "harden the installation", "who can do what".
+up", "I lost the admin login", "create an API token for CI", "set up SSO", "harden the installation", "which firewall rules",
+"who can do what".
 Role: the user runs the commands on the server or the cluster and creates every secret; `admin` for users and API tokens.
 Compose is Available from v0.4.0.
 
@@ -9,7 +10,9 @@ Compose is Available from v0.4.0.
 
 The release tag (SKILL.md: the newest release that is not a pre-release); the path (Compose: one Linux host with Docker;
 Helm: a cluster); a DNS name and a certificate that names it; for Helm a PostgreSQL DSN; a read-only Git token
-([connect-git.md](connect-git.md)).
+([connect-git.md](connect-git.md)); the network paths (hosts to the server on TCP 443, the port of `server.publicUrl`; the server
+to PostgreSQL, DNS, Git, GitHub or a mirror, and `tuf-repo-cdn.sigstore.dev`):
+https://myriarch.dev/docs/operations/network-and-firewall/.
 
 ## Ask before
 
@@ -46,7 +49,7 @@ wrong mapping locks users out). The agent never runs a read of a secret value: t
    422 `expiry_too_long`. The user keeps the token in an environment variable, and calls send it with `curl -K -` (SKILL.md).
    Check with `GET /api/v1/auth/me`; list with `GET /api/v1/tokens`; revoke with *Revoke* or `DELETE /api/v1/tokens/<id>`.
 6. **Harden.** Follow the thirteen actions of the production checklist, what the server refuses at startup, and the check
-   without a start (Pages).
+   without a start (Pages). Derive the firewall, proxy and CA settings from the network page (Pages).
 
 ## Verify
 
@@ -80,4 +83,5 @@ file that the agent prints.
 - https://myriarch.dev/docs/operations/production-checklist/#actions
 - https://myriarch.dev/docs/operations/production-checklist/#refused-at-startup
 - https://myriarch.dev/docs/operations/production-checklist/#check-a-configuration-without-starting-the-server
+- https://myriarch.dev/docs/operations/network-and-firewall/#example-one-server-on-a-virtual-machine
 - https://myriarch.dev/docs/getting-started/local-dev/#safety-rails

@@ -149,6 +149,8 @@ sections:
         note: "Run the server without internet access: images, installer bundles, the mirror toolkit and the release tracker."
       - page: /docs/operations/production-checklist/
         note: "The settings that matter for security and what the server refuses at startup."
+      - page: /docs/operations/network-and-firewall/
+        note: "Every connection of the server and the managed hosts with port and purpose, and the firewall, proxy and CA settings that follow."
       - page: /docs/operations/troubleshooting/
         note: "Symptoms, causes and fixes for the local system and for installations, and the endpoints that help to diagnose them."
       - page: /docs/operations/authentication/

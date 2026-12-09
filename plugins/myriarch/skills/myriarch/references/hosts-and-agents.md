@@ -13,6 +13,9 @@ hosts to another fleet", "a cloned VM", "the instance uid is bound to another cr
    ([gitops-files.md](gitops-files.md)) or a choice in the UI. Without one, the server refuses the install plan and the
    installer ends with `plan_rejected` (`no_target_version`).
 3. The support level of the platform: https://myriarch.dev/docs/operations/tested-platforms/.
+4. The network path: the host reaches the server on TCP 443 (the port of `server.publicUrl`) and, without a trusted root file,
+   `tuf-repo-cdn.sigstore.dev`; the manual path also needs GitHub or a mirror
+   (https://myriarch.dev/docs/operations/network-and-firewall/#from-managed-hosts).
 
 ## Ask before
 

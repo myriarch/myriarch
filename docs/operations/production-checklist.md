@@ -63,6 +63,7 @@ Check: from a host outside the trusted network, `curl -m 5 http://myriarch.examp
 database port fail.
 Compose: the database and the metrics port are not published. Helm: the NetworkPolicy of the production profile admits the namespace
 of the Gateway on the plain port only, and nobody on the metrics port until you set `networkPolicy.metrics.from` to your Prometheus.
+Every flow with its port: [Network flows and firewall rules](network-and-firewall.md).
 
 ### 7. Set `server.trustedProxies`
 
@@ -78,6 +79,7 @@ Why: the server refuses loopback, private, link-local and metadata addresses for
 your Git server, mirror and identity provider in `outbound.allowedCidrs` and nothing wider, and add your CA with `outbound.caFile`.
 Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -A4 '^outbound'`.
 Compose and Helm: neither opens a range; the default is closed. Add what your sites need.
+The destinations and their ports: [Outbound from the server](network-and-firewall.md#outbound-from-the-server).
 
 ### 9. Allow only the executor hosts that you use
 

@@ -110,11 +110,13 @@ production.
 
 - `outbound.caFile`: a PEM file with additional CAs for every outbound TLS connection (the mirror, TUF, Git, OIDC,
   webhooks). The server refuses to start if the file has no certificate.
-- `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` apply to every outbound connection except the artifact downloads, the installer
-  bundle download and the Sigstore TUF client while `artifacts.proxyUrl` is set; those three use `artifacts.proxyUrl`.
+- `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` apply to every outbound HTTP(S) connection (not to Git over SSH and not to the
+  database), except the artifact downloads, the installer bundle download and the Sigstore TUF client while `artifacts.proxyUrl`
+  is set; those three use `artifacts.proxyUrl`.
 - `outbound.allowedCidrs`: `myriarchd` refuses to connect to loopback, private (RFC 1918), shared (100.64.0.0/10), link-local,
   unique-local, multicast and reserved addresses, after name resolution and at every redirect. A mirror, a Git server or an
   AWX server on a private address needs its range here, for example `["192.0.2.0/24"]`. Through a proxy the address of the
   proxy is exempt, and the proxy applies its own policy.
 
-All outbound connections are listed in the [security model](../security/model.md#outbound-connections).
+All outbound connections are listed in the [security model](../security/model.md#outbound-connections); their ports and the matching
+firewall rules are in [Network flows and firewall rules](network-and-firewall.md).
