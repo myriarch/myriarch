@@ -580,13 +580,14 @@ expect_ok "the one-command scenario runs its command inside the noexec window" t
 # A stand-in for he_opt_state that answers with the states of FIRST and AFTER one after the other, he_sudo that only reports, and
 # he_have that knows setfacl only when HAVE_SETFACL=1.
 opt_default() { # first after have_setfacl
-  bash -c '. "$1"; n="$(mktemp)"; t_first="$2"; t_after="$3"; setfacl_there="$4"
+  bash -c '. "$1"; n="$5/opt-state.$$"; t_first="$2"; t_after="$3"; setfacl_there="$4"
     he_opt_state() { if [ ! -s "${n}" ]; then echo 1 > "${n}"; printf "%s" "${t_first}"; else printf "%s" "${t_after}"; fi; }
     he_sudo() { echo "gate: $*"; }
     he_have() { [ "$1" != setfacl ] || [ "${setfacl_there}" = 1 ]; }
+    he_phys_dir() { printf "%s" "$1"; }
     he_log() { :; }
     he_die() { echo "die: $*"; exit 1; }
-    he_host_opt_default /opt && echo ok; rm -f "${n}"' _ "${LIB}" "$1" "$2" "$3" 2>&1
+    he_host_opt_default /opt && echo ok; rm -f "${n}"' _ "${LIB}" "$1" "$2" "$3" "${W}" 2>&1
 }
 OUT="$(opt_default "drwxrwxrwx+ 0 0" "drwxr-xr-x 0 0" 1)"
 [ "${OUT}" = $'gate: setfacl -b /opt\ngate: chown root:root /opt\ngate: chmod 0755 /opt\nok' ] && ok "a writable /opt with an ACL loses the ACL, goes to root:root and 0755, and passes" || fail "he_host_opt_default on a runner: $(printf '%s' "${OUT}" | tr '\n' '|')"
@@ -599,16 +600,22 @@ case "${OUT}" in *"die: /opt is still drwxrwxrwx+ 0 0 after the change"*) ok "a 
 case "${OUT}" in *$'\nok') fail "a /opt that stays unsafe did not stop the scenario" ;; *) ok "... and nothing after it runs" ;; esac
 t_opt_state() { mkdir -p "${W}/optstate"; chmod 0755 "${W}/optstate"; [ "$(in_lib -- he_opt_state "${W}/optstate" | awk '{print substr($1, 1, 10), NF}')" = "drwxr-xr-x 3" ]; }
 expect_ok "he_opt_state reads the mode string of a directory" t_opt_state
-t_opt_order() { # the scenarios normalize /opt after the fresh-host proof and before anything installs
-  local a b
+t_opt_order() { # he_host_opt_default is the line right after he_require_fresh_host, so it runs before anything installs
+  local f body a n
   for f in "${LIB}:he_run_scenario" "${HE}/first-host.sh:main"; do
-    b="$(body_of "${f%%:*}" "${f##*:}")"
-    a="$(printf '%s\n' "${b}" | grep -n 'he_require_fresh_host' | head -n 1 | cut -d: -f1)"
-    b="$(printf '%s\n' "${b}" | grep -n 'he_host_opt_default' | head -n 1 | cut -d: -f1)"
-    [ -n "${a}" ] && [ -n "${b}" ] && [ "${a}" -lt "${b}" ] || { echo "${f%%:*}"; return 1; }
+    body="$(body_of "${f%%:*}" "${f##*:}")"
+    a="$(printf '%s\n' "${body}" | grep -n 'he_require_fresh_host' | head -n 1 | cut -d: -f1)"
+    n="$(printf '%s\n' "${body}" | grep -n 'he_host_opt_default' | head -n 1 | cut -d: -f1)"
+    [ -n "${a}" ] && [ -n "${n}" ] && [ "${n}" -eq $((a + 1)) ] || { echo "${f%%:*}"; return 1; }
   done
 }
 expect_ok "both entry points call he_host_opt_default right after he_require_fresh_host" t_opt_order
+OUT="$(opt_default "drwxr-xr-x. 0 0" "drwxr-xr-x. 0 0" 1)"
+[ "${OUT}" = "ok" ] && ok "a SELinux label (trailing dot) is no ACL: the directory is left alone" || fail "he_host_opt_default with a SELinux label: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(opt_default "drwxr-x--- 0 0" "drwxr-x--- 0 0" 1)"
+[ "${OUT}" = "ok" ] && ok "a 0750 root directory is accepted as the installer accepts it" || fail "he_host_opt_default with 0750: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_opt_phys() { mkdir -p "${W}/optreal"; ln -sfn optreal "${W}/optlink"; [ "$(in_lib -- he_phys_dir "${W}/optlink")" = "$(cd -P "${W}/optreal" && pwd -P)" ]; }
+expect_ok "he_phys_dir resolves a link to the directory that the installer reads" t_opt_phys
 
 # ---- the throwaway CA and the https file server -----------------------------------------------------------------------------------
 mode_of() { case "$(uname -s)" in Darwin) stat -f %Lp "$1" ;; *) stat -c %a "$1" ;; esac; }

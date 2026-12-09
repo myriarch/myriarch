@@ -1284,16 +1284,17 @@ only on a runner; the first green run decides that the Windows support level can
 it).
 
 **What the scripts refuse and protect.** The scripts install a service user, units and files below `/etc`, `/opt` and `/var`. They
-refuse to run unless `CI=true` and `HOST_E2E=1` are set (the workflow sets the second one on the step that runs a scenario only), on
-Linux, as a user other than root (the embedded PostgreSQL refuses root; the harness uses `sudo` for every change of the host, through
-one function that checks the guard again, and a test fails when a script calls it anywhere else), with passwordless `sudo`, and on a
-host without any trace of an installation; the check for that comes first, and the reset at the end of
-a scenario runs only after it, so an installation of a developer is never removed. After that check, and before the first install, `he_host_opt_default` gives `/opt` the default of a host
-(0755, `root:root`, no ACL; only `/opt` itself, the directories below it keep their modes), because the hosted runner images of GitHub ship
-`/opt` writable by everyone, with an ACL, for their tool cache, and the installer refuses to work below such a directory
-(`directory_unsafe`). A host with the default is left alone; a scenario fails when `/opt` is still unsafe afterwards. Do not run them on your machine and do not move
-the workflow to a self-hosted runner that is not recreated for each job. The throwaway CA is trusted only by the process of the
-installer (`CURL_CA_BUNDLE`); the trust store of the host is untouched.
+refuse to run unless `CI=true` and `HOST_E2E=1` are set (the workflow sets the second one on the step that runs a scenario only),
+on Linux, as a user other than root (the embedded PostgreSQL refuses root; the harness uses `sudo` for every change of the host,
+through one function that checks the guard again, and a test fails when a script calls it anywhere else), with passwordless
+`sudo`, and on a host without any trace of an installation; the check for that comes first, and the reset at the end of a scenario
+runs only after it, so an installation of a developer is never removed. After that check, and before the first install,
+`he_host_opt_default` gives `/opt` the default of a host (0755, `root:root`, no ACL; only `/opt` itself, the directories below it
+keep their modes), because the hosted runner images of GitHub ship `/opt` writable by everyone, with an ACL, for their tool cache,
+and the installer refuses to work below such a directory (`directory_unsafe`). A host in a state that the installer accepts is
+left alone (a link is followed to the directory that it names); a scenario fails when `/opt` is still unsafe afterwards. Do not
+run them on your machine and do not move the workflow to a self-hosted runner that is not recreated for each job. The throwaway CA
+is trusted only by the process of the installer (`CURL_CA_BUNDLE`); the trust store of the host is untouched.
 
 The test for the one function (`ci/tests/host-e2e-test.sh`) is a static check of every shell or Python file and every executable in
 `scripts/host-e2e/`: the word `sudo` may appear on a comment line and in two places of `lib.sh`, the probe for passwordless `sudo`

@@ -195,34 +195,50 @@ he_require_fresh_host() {
   fi
 }
 
+# he_phys_dir [dir]: the physical path of the directory (default /opt), links resolved, as the installer reads it; the argument
+# itself when it cannot be resolved.
+he_phys_dir() {
+  local dir="${1:-/opt}" phys
+  phys="$(cd -P -- "${dir}" 2>/dev/null && pwd -P)" && [ -n "${phys}" ] || phys="${dir}"
+  printf '%s' "${phys}"
+}
+
 # he_opt_state [dir]: "<mode string> <uid> <gid>" of the directory (default /opt), for example "drwxrwxrwx+ 0 0"; the plus sign
-# marks an ACL.
+# marks an ACL. A trailing dot (the SELinux label that GNU ls prints on RHEL-family hosts) is dropped: it is no ACL.
 he_opt_state() {
   local line
   line="$(LC_ALL=C ls -ldn -- "${1:-/opt}")" || return 1
-  printf '%s' "${line}" | awk '{ printf "%s %s %s", $1, $3, $4 }'
+  printf '%s' "${line}" | awk '{ m = $1; sub(/\.$/, "", m); printf "%s %s %s", m, $3, $4 }'
+}
+
+# he_opt_is_default STATE: succeeds when the state is the one of a host as the installer wants it: a directory of root that
+# neither its group nor others can write and without an ACL (the plus sign only triggers the removal of the ACL).
+he_opt_is_default() {
+  local mode uid gid
+  read -r mode uid gid <<< "$1"
+  [ "${uid}" = 0 ] && [ "${mode:0:1}" = d ] && [ "${mode:5:1}" != w ] && [ "${mode:8:1}" != w ] && [ "${mode:10:1}" != "+" ]
 }
 
 # he_host_opt_default [dir]: gives /opt the default of a host (0755 root:root, no ACL) when it is not that already.
 # Why: the hosted runner images of GitHub ship /opt as drwxrwxrwx with an ACL, for the tool cache in /opt/hostedtoolcache and
 # similar directories. The Linux installer works below /opt/myriarch and stops with directory_unsafe when /opt or a directory above it
 # can be written by its group or by others, or does not belong to root: the check is right, and a real host has /opt 0755
-# root:root. So the runner is made to look like a host before the first install. Only /opt itself changes: the directories below
-# it, the tool cache among them, keep their own modes and owners. A host that is in the default state is left alone. The scenario
-# fails when /opt is still unsafe afterwards, because then every install below it would stop.
+# root:root. So the runner is made to look like a host before the first install. Only /opt itself changes (the physical
+# directory when /opt is a link, as the installer reads it): the directories below it, the tool cache among them, keep their own
+# modes and owners. A host that is in an accepted state is left alone. The scenario fails when /opt is still unsafe afterwards,
+# because then every install below it would stop.
 he_host_opt_default() {
-  local dir="${1:-/opt}" before after
+  local dir before after
+  dir="$(he_phys_dir "${1:-/opt}")"
   before="$(he_opt_state "${dir}")" || he_die "cannot read the mode of ${dir}"
-  case "${before}" in
-    "drwxr-xr-x 0 0") he_log "${dir} is as on a host (${before}); left alone"; return 0 ;;
-  esac
+  if he_opt_is_default "${before}"; then he_log "${dir} is as on a host (${before}); left alone"; return 0; fi
   he_log "${dir} is not as on a host (${before}); setting it to 0755 root:root without an ACL"
   if he_have setfacl; then he_sudo setfacl -b "${dir}" || he_log "setfacl -b ${dir} failed"; fi
   he_sudo chown root:root "${dir}" || he_log "chown root:root ${dir} failed"
   he_sudo chmod 0755 "${dir}" || he_log "chmod 0755 ${dir} failed"
   after="$(he_opt_state "${dir}")" || he_die "cannot read the mode of ${dir}"
   he_log "${dir} is now ${after}"
-  [ "${after}" = "drwxr-xr-x 0 0" ] || he_die "${dir} is still ${after} after the change; the installer would stop with directory_unsafe"
+  he_opt_is_default "${after}" || he_die "${dir} is still ${after} after the change (wanted: a directory of root without write for group and others and without an ACL)"
 }
 
 # The one gate through which the host is changed: root through sudo, after the guard.
