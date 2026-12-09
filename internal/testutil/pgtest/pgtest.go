@@ -42,9 +42,11 @@
 // is PGTEST_DSN with the database name replaced (user, password and parameters
 // stay). At the end the template and all test databases of the binary are
 // dropped. A binary that is killed leaves its databases behind (names
-// myriarch_tmpl_* and t_*): drop them or throw the server away. Tests of
-// internal/devpg, which start an embedded server themselves, skip.
-// PGTEST_SKIP=1 still skips all database tests.
+// myriarch_tmpl_*, t_*, e_* and o_*, and the roles o_*_owner of
+// NewOwnedDatabase): drop them or throw the server away. NewOwnedDatabase
+// needs a superuser and skips its test otherwise. Tests of internal/devpg,
+// which start an embedded server themselves, skip. PGTEST_SKIP=1 still skips
+// all database tests.
 package pgtest
 
 import (
@@ -401,14 +403,17 @@ func (s *Server) dropDatabase(ctx context.Context, name string) {
 	}
 }
 
-func (s *Server) adminExec(ctx context.Context, sql string) error {
-	var conn *pgx.Conn
-	var err error
+// adminConnect opens a connection of the admin role: to the database of
+// PGTEST_DSN, or to the database "postgres" of the embedded server.
+func (s *Server) adminConnect(ctx context.Context) (*pgx.Conn, error) {
 	if s.external != "" {
-		conn, err = pgx.ConnectConfig(ctx, s.adminCfg.Copy())
-	} else {
-		conn, err = pgx.Connect(ctx, s.DSN(adminDB))
+		return pgx.ConnectConfig(ctx, s.adminCfg.Copy())
 	}
+	return pgx.Connect(ctx, s.DSN(adminDB))
+}
+
+func (s *Server) adminExec(ctx context.Context, sql string) error {
+	conn, err := s.adminConnect(ctx)
 	if err != nil {
 		return err
 	}
