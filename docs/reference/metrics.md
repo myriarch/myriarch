@@ -18,6 +18,7 @@ This page is generated from the metric definitions in the Go sources by `make do
 | Metric | Type | Labels | Package | Description |
 |---|---|---|---|---|
 | `myriarch_agents` | gauge | `status`, `kind` | `opamp` | Agents by status and kind (refreshed by the leader). |
+| `myriarch_artifact_cold_serves_total` | counter | `outcome` | `artifact` | Downloads of a file that this replica first had to fetch from the source, by outcome: served (the fetch ended within artifacts.coldServeWait), deferred (503 with Retry-After while the fetch goes on) and failed (the fetch failed). Clients that left are not counted. |
 | `myriarch_artifact_downloads_total` | counter | `result` | `artifact` | Artifact downloads served to agents by result. |
 | `myriarch_assignment_duration_seconds` | histogram | `result` | `assignment` | Duration of fleet matching and rendering for one agent. Buckets: 0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 1. Series: `_bucket`, `_sum`, `_count`. |
 | `myriarch_auth_agent_requests_total` | counter | `result` | `authn` | Agent (OpAMP) authentication results. |
