@@ -120,7 +120,8 @@ Some tests and scripts use fixed ports, a shared local cluster or the machine it
 - **Security-relevant changes** (authentication, authorization, outbound connections, parsing of untrusted input) need tests for
   the failure cases and a note in `docs/security/model.md` when a control changes.
 - **Changelog:** a user-visible change gets one short bullet (at most two lines, with a link for details) under "Unreleased" in
-  [CHANGELOG.md](CHANGELOG.md) or in a file in `changelog.d/`.
+  [CHANGELOG.md](CHANGELOG.md) or in a file in `changelog.d/`, in its section (Upgrade notes, Added, Changed, Deprecated,
+  Removed, Fixed, Security, in this order).
 - **Tests:** new behavior has tests. Prefer the embedded PostgreSQL test helper `internal/testutil/pgtest` over mocks for
   database code.
 

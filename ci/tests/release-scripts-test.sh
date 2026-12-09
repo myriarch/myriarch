@@ -1097,6 +1097,12 @@ changelog("both-changelog.md", upg + fill + sec)
 changelog("upgrade-only-changelog.md", upg + fill)
 changelog("security-only-changelog.md", fill + sec)
 changelog("big-subsections-changelog.md", upg + sec.rstrip("\n") + "\n" + "".join("- security entry %05d with some words to fill the line up\n" % i for i in range(1500)) + "\n" + fill)
+dep = "### Deprecated\n\n- deprecation note gamma\n\n"
+rem = "### Removed\n\n- removal note delta\n\n"
+changelog("four-changelog.md", upg + fill + dep + rem + sec + "### Fixed\n\n- fixed note epsilon\n\n")
+changelog("deprecated-only-changelog.md", fill + dep)
+changelog("removed-only-changelog.md", fill + rem)
+changelog("fenced-deprecated-changelog.md", "### Added\n\n```text\n### Deprecated\n- deprecated in a fence\n```\n\n<!--\n### Removed\n- removed in a comment\n-->\n\n" + fill)
 changelog("fenced-changelog.md", "### Added\n\n```text\n### Security\n- security in a fence\n```\n\n<!--\n### Upgrade notes\n- upgrade in a comment\n-->\n\n" + fill)
 with open(d + "/huge.tmpl", "w") as f:
     f.write("# header\n\n## T\n\n" + "".join("filler line %05d of the template padding it out and out\n" % i for i in range(800)) + "\n{{CHANGELOG_SECTION}}\n")
@@ -1141,6 +1147,38 @@ lacks "long, fenced: a heading in a code block is no heading" "security in a fen
 lacks "long, fenced: a heading in a comment is no heading" "upgrade in a comment" "${n}"
 contains "long, fenced: only the link" "The changes of this release are listed in [CHANGELOG.md](https://github.com/myriarch/myriarch/blob/v0.1.0-rc.1/CHANGELOG.md)." "${n}"
 lacks "long, fenced: not the sentence for the rest" "The other changes" "${n}"
+CL="${NT}/four-changelog.md"
+expect_ok "a long section with Upgrade notes, Deprecated, Removed and Security" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/four.md"
+n="$(cat "${NT}/four.md")"
+contains "long, four: the Upgrade notes stay" "upgrade note alpha" "${n}"
+contains "long, four: the Deprecated entries stay" "deprecation note gamma" "${n}"
+contains "long, four: the Removed entries stay" "removal note delta" "${n}"
+contains "long, four: the Security notes stay" "security note beta" "${n}"
+contains "long, four: the heading of Deprecated stays" "### Deprecated" "${n}"
+contains "long, four: the heading of Removed stays" "### Removed" "${n}"
+contains "long, four: the link for the rest" "The other changes of this release are listed in [CHANGELOG.md](https://github.com/myriarch/myriarch/blob/v0.1.0-rc.1/CHANGELOG.md)." "${n}"
+lacks "long, four: the other entries are not in the notes" "entry number 00001" "${n}"
+lacks "long, four: Fixed is not in the notes" "fixed note epsilon" "${n}"
+order="$(printf '%s\n' "${n}" | grep -n -E '^### (Upgrade notes|Deprecated|Removed|Security)$' | cut -d: -f2 | paste -sd, -)"
+eq "long, four: the subsections keep the order of the changelog" "### Upgrade notes,### Deprecated,### Removed,### Security" "${order}"
+CL="${NT}/deprecated-only-changelog.md"
+expect_ok "a long section with Deprecated only" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/depo.md"
+n="$(cat "${NT}/depo.md")"
+contains "long, Deprecated only: it stays" "deprecation note gamma" "${n}"
+contains "long, Deprecated only: the link for the rest" "The other changes of this release are listed in [CHANGELOG.md](https://github.com/myriarch/myriarch/blob/v0.1.0-rc.1/CHANGELOG.md)." "${n}"
+lacks "long, Deprecated only: no entries" "entry number 00001" "${n}"
+CL="${NT}/removed-only-changelog.md"
+expect_ok "a long section with Removed only" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/remo.md"
+n="$(cat "${NT}/remo.md")"
+contains "long, Removed only: it stays" "removal note delta" "${n}"
+contains "long, Removed only: the link for the rest" "The other changes of this release are listed in [CHANGELOG.md](https://github.com/myriarch/myriarch/blob/v0.1.0-rc.1/CHANGELOG.md)." "${n}"
+lacks "long, Removed only: no entries" "entry number 00001" "${n}"
+CL="${NT}/fenced-deprecated-changelog.md"
+expect_ok "a long section with Deprecated and Removed only in a fence and a comment" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/fencedd.md"
+n="$(cat "${NT}/fencedd.md")"
+lacks "long, fenced Deprecated: a heading in a code block is no heading" "deprecated in a fence" "${n}"
+lacks "long, fenced Removed: a heading in a comment is no heading" "removed in a comment" "${n}"
+contains "long, fenced Deprecated: only the link" "The changes of this release are listed in [CHANGELOG.md](https://github.com/myriarch/myriarch/blob/v0.1.0-rc.1/CHANGELOG.md)." "${n}"
 CL="${NT}/mid-changelog.md"
 expect_fail "notes_too_long" "notes_too_long" notes_run v0.1.0-rc.1 off "" "${NT}/signer-off.json" "${NT}/toolong.md" --template "${NT}/huge.tmpl"
 CL="${cl_save}"

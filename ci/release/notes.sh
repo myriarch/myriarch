@@ -24,10 +24,10 @@
 #   4. CHANGELOG_SECTION: for an rc tag the body of "## Unreleased" (or "## [Unreleased]"), for a final tag the body of
 #      "## [X.Y.Z] - YYYY-MM-DD", up to the next "## " heading, without the heading. Fenced code blocks keep their text but hide
 #      headings; HTML comments are removed. An empty section is [changelog_missing]. A section of more than 60,000 characters is
-#      replaced by its subsections "Upgrade notes" and "Security", unchanged, plus one sentence that links CHANGELOG.md at the tag
-#      for the rest. If neither subsection exists, or both with the sentence are longer than 60,000 characters as well, one line
-#      that links CHANGELOG.md at the tag is used instead. Then the relative links of the text (paths from the repository root, as
-#      in CHANGELOG.md) become links to the files of the tag, https://github.com/<repository>/blob/<tag>/<path> (tree for a
+#      replaced by its subsections "Upgrade notes", "Deprecated", "Removed" and "Security", unchanged and in the order of the
+#      changelog, plus one sentence that links CHANGELOG.md at the tag for the rest. If none of them exists, or they with the
+#      sentence are longer than 60,000 characters as well, one line that links CHANGELOG.md at the tag is used instead. Then the
+#      relative links of the text (paths from the repository root, as in CHANGELOG.md) become links to the files of the tag, https://github.com/<repository>/blob/<tag>/<path> (tree for a
 #      directory, raw for an image; the anchor is kept), because the release page does not resolve relative links. Links with a
 #      scheme, #anchors and text in fenced code blocks and code spans stay. A link to a path that the commit HEAD does not have, one
 #      that leaves the repository or starts with / is [changelog_link].
@@ -246,6 +246,9 @@ def sections(path):
     return out
 
 
+KEEP_SUBSECTIONS = ("Upgrade notes", "Deprecated", "Removed", "Security")
+
+
 def subsections(lines):
     """[(name, [lines])] of the '### ' subsections of a section (the lines of sections() above, comments already removed). A '### '
     line in a fenced code block is no heading. The lines keep their heading."""
@@ -380,14 +383,14 @@ if len(section) > SECTION_LIMIT:
     full = len(section)
     kept = []
     for name, sub in subsections(body):
-        if name in ("Upgrade notes", "Security"):
+        if name in KEEP_SUBSECTIONS:
             while sub and sub[-1].strip() == "":
                 sub.pop()
             kept.append("\n".join(sub))
     rest = "The other changes of this release are listed in [CHANGELOG.md](%s)." % values["CHANGELOG_URL"]
     if kept and len("\n\n".join(kept + [rest])) <= SECTION_LIMIT:
         section = "\n\n".join(kept + [rest])
-        print("[%s] the changelog section has %d characters; the notes keep its Upgrade notes and Security and link to CHANGELOG.md for the rest" % (SCRIPT, full), file=sys.stderr)
+        print("[%s] the changelog section has %d characters; the notes keep its Upgrade notes, Deprecated, Removed and Security and link to CHANGELOG.md for the rest" % (SCRIPT, full), file=sys.stderr)
     else:
         section = "The changes of this release are listed in [CHANGELOG.md](%s)." % values["CHANGELOG_URL"]
         print("[%s] the changelog section has %d characters; the notes link to CHANGELOG.md instead" % (SCRIPT, full), file=sys.stderr)
