@@ -365,6 +365,13 @@ GitHub and GitLab access tokens expire. A new token needs no restart: the server
 the key `git-token` of the Secret (the patch command above); the kubelet syncs the mounted file within about a minute, and the
 next fetch uses it.
 
+The optional key `github-token` is a GitHub token for the release tracker. Without it GitHub allows 60 requests an hour for
+each address, and all clients behind one address share them (NAT, proxy); the tracker then pauses and the server does not learn
+new collector versions, see [Troubleshooting](troubleshooting.md#server-and-gitops). With the token the limit is 5,000 an hour.
+The token needs read access to public repositories and nothing else. Add it to `myriarch-secrets` under the key `github-token`
+(the same way as the token above), set `config.releases.tokenFile: /etc/myriarchd/secrets/github-token` (the key alone has no
+effect) and run `helm upgrade`.
+
 ## Enrollment tokens and collectors
 
 Collectors present an enrollment token when they connect. The block `enrollmentTokens` of the values above declares a

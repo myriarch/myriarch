@@ -82,6 +82,8 @@ unset MYRIARCH_ADMIN_PASSWORD
 [ "${rc}" = 0 ] && sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*
 ```
 
+If the server shares its public address with many others (NAT, a proxy, a CI runner), also add a GitHub token for the release tracker before you start: without one, GitHub's limit of 60 requests an hour for each address can pause the tracker, and the installer of the host then ends with `plan_rejected` and the reason `unknown_version`. Write `secrets/github-token` and replace the commented `releases` lines of `myriarchd.yaml` as in the [optional step](../operations/install-compose.md#optional-a-github-token-for-the-release-tracker) of the installation guide; then no restart is needed.
+
 ## Start and sign in
 
 <!-- first-host: start -->

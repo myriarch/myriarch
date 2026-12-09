@@ -1,6 +1,6 @@
 # Update collectors to a newly approved version
 
-Use when: a new collector version is out, "update the collectors to 0.163.0", "approve version X for the fleet", "allow a
+Use when: a new collector version is out, "update the collectors to 0.163.1", "approve version X for the fleet", "allow a
 version in Git", "choose a version in the UI", "the fleet is on hold", "clear the version choice", "which collectors still
 run the old version". Role: `viewer` for the checks; `operator` for refresh, acknowledge, prefetch, choose, clear and the
 rollout actions; write access to the GitOps repository for the frame and the cleanup.
@@ -26,20 +26,20 @@ be a downgrade), deleting an artifact.
 ## Steps
 
 1. **The release.** *Releases*, the version: *Breaking changes*, *Deprecations*, *Fleets behind*; *Compare* for a range.
-   API: `GET /api/v1/releases/latest?distribution=otelcol-contrib` and
-   `GET /api/v1/releases/compare?from=0.162.0&to=0.163.0`. The comparison lists the whole range, not only the components
-   that the blueprints use: hold it against the rendered configuration (`myrctl render`). Not listed yet: *Check now* or
-   `POST /api/v1/releases/actions/refresh` (one poll, answer 202). Without a working tracker only listed versions are
-   selectable: https://myriarch.dev/docs/operations/air-gapped/#release-tracker. *Acknowledge* or
-   `POST /api/v1/releases/otelcol-contrib/0.163.0/actions/acknowledge` hides the notice and changes no fleet.
+   API: `GET /api/v1/releases/latest?distribution=otelcol-contrib`, `GET /api/v1/releases/compare?from=0.162.0&to=0.163.1`
+   (the whole range, not only the components that the blueprints use: hold it against the rendered configuration, `myrctl
+   render`). Not listed yet: *Check now* or `POST /api/v1/releases/actions/refresh` (one poll, answer 202; the log line
+   `pausing release polling` is GitHub's rate limit, see the troubleshooting page below). Without a working tracker only listed
+   versions are selectable (https://myriarch.dev/docs/operations/air-gapped/#release-tracker). Skip 0.163.0 (no archives).
+   *Acknowledge* or `POST /api/v1/releases/otelcol-contrib/0.163.1/actions/acknowledge` hides the notice, changes no fleet.
 2. **The frame in Git** (a merge request). The frame has exactly one of `versionRange` and `versions`, else
-   `selection_invalid`. Widen the range (for example `">=0.162.0, <=0.163.0"`) or add to the list. A version that the
-   tracker does not know (`unknown_version`) needs the list: replace the range with `versions: [0.162.0, 0.163.0]`.
+   `selection_invalid`. Widen the range (for example `">=0.162.0, <=0.163.1, !=0.163.0"`) or add to the list. A version that the
+   tracker does not know (`unknown_version`) needs the list: replace the range with `versions: [0.162.0, 0.163.1]`.
    `spec.collector.version` must stay inside the frame, and `selection.enabled: true` needs an executor other than `none`.
    The template fleets have no `selection` block; add it in this merge request. Nothing else goes into it: never a
    configuration change next to a version change. `myrctl validate --strict --components <list> config` exits 0. After the
-   merge, `GET /api/v1/gitops/status` shows `state: ok` and version-options lists 0.163.0 as `selectable`. Without the UI:
-   set `spec.collector.version: 0.163.0` in Git instead (inside the frame); the merge starts the version rollout and deletes
+   merge, `GET /api/v1/gitops/status` shows `state: ok` and version-options lists 0.163.1 as `selectable`. Without the UI:
+   set `spec.collector.version: 0.163.1` in Git instead (inside the frame); the merge starts the version rollout and deletes
    an active UI choice.
 3. **The executor is ready** (checks only). `updater`: every collector of the fleet has `hasUpdater: true` in
    `GET /api/v1/agents?fleet=<fleet>&kind=collector`, and `agent.updater.online: true` (and `agent.updater.ambiguous` not true) in
@@ -54,21 +54,21 @@ be a downgrade), deleting an artifact.
    names it in `versionPolicy`. Read it with `GET /api/v1/rollout-policies/<name>`; change it with
    [rollout-policies.md](rollout-policies.md) before the choice.
 5. **Prefetch** (`updater` only). *Artifacts* > *Prefetch* > *Download and verify*, or `POST /api/v1/artifacts/actions/prefetch`
-   with `{"distribution":"otelcol-contrib","version":"0.163.0","platforms":["linux/amd64"]}`. Build the `"<os>/<arch>"`
+   with `{"distribution":"otelcol-contrib","version":"0.163.1","platforms":["linux/amd64"]}`. Build the `"<os>/<arch>"`
    strings from the `platforms` of version-options. Without them the server uses `artifacts.prefetchPlatforms`, else the
-   platforms of the connected collectors, else it answers 422. Wait until `GET /api/v1/artifacts?version=0.163.0` shows
+   platforms of the connected collectors, else it answers 422. Wait until `GET /api/v1/artifacts?version=0.163.1` shows
    every platform `ready` with `signatureVerified: true`. The leader prefetches the target of `updater` fleets every 10
    minutes anyway; this step shows errors before any host waits. A failed download fails the targets; one that still runs
    keeps them `pending`. Without internet: https://myriarch.dev/docs/operations/air-gapped/#artifact-mirror.
 6. **The component list.** The template validates against `ci/components-otelcol-contrib-<version>.json` and `COMPONENTS`;
    only the 0.162.0 list ships. Keep the old list until a collector runs the new version. After the canary wave, save
-   `GET /api/v1/agents/<id>/components` of a canary collector as `ci/components-otelcol-contrib-0.163.0.json`, point
+   `GET /api/v1/agents/<id>/components` of a canary collector as `ci/components-otelcol-contrib-0.163.1.json`, point
    `COMPONENTS` at it and validate before you approve the next wave.
 7. **Choose.** UI: the fleet page, section *Target version*, button *Update to version {{version}}* (*Update version* when
    nothing is selectable), the reason in *Reason (stored in the audit log)*, then *Update to {{version}}*. The release page
    offers *Update to version {{version}}* for the fleets whose frame allows it. API:
    `POST /api/v1/fleets/<fleet>/actions/select-version` with
-   `{"version":"0.163.0","reason":"canary first","expectedTargetVersion":"0.162.0"}`. The reason has at most 500
+   `{"version":"0.163.1","reason":"canary first","expectedTargetVersion":"0.162.0"}`. The reason has at most 500
    characters and is required when the frame sets `requireReason`. The call waits up to 10 seconds for the plan; read
    `message`:
    - `planned: true` with `rolloutId` and `targets`: the rollout exists.
@@ -81,15 +81,15 @@ be a downgrade), deleting an artifact.
    https://myriarch.dev/docs/concepts/fleets/#api-permission-and-audit.
 8. **The waves**, with [operate-rollouts.md](operate-rollouts.md): `GET /api/v1/rollouts?fleet=<fleet>&kind=version&active=true`;
    `GET /api/v1/rollouts/<id>/targets?wave=0` shows `progress.phase` per collector. Before an approval the canary collectors
-   report 0.163.0 and are healthy, and step 6 is done. `{"wave":1}` is *Approve wave 2* in the UI.
+   report 0.163.1 and are healthy, and step 6 is done. `{"wave":1}` is *Approve wave 2* in the UI.
 
 ## Verify
 
-The rollout is `completed`; `GET /api/v1/agents/facets?kind=collector&fleet=<fleet>` lists only 0.163.0. Offline collectors
+The rollout is `completed`; `GET /api/v1/agents/facets?kind=collector&fleet=<fleet>` lists only 0.163.1. Offline collectors
 are `skipped` and join a later rollout when they come back. *Outdated only* on *Agents* means below the newest stable
 release, not below the fleet target.
 
-**Cleanup** (a merge request): one commit sets `spec.collector.version: 0.163.0` (the UI choice is deleted; Git now names
+**Cleanup** (a merge request): one commit sets `spec.collector.version: 0.163.1` (the UI choice is deleted; Git now names
 what runs, so no rollout follows) and narrows the frame if wanted. Never narrow the frame below an active choice: it
 becomes invalid and puts the fleet on hold. Check `status.versionTarget.source` is `git` and the audit entry
 `fleet.version.superseded` with `GET /api/v1/audit?targetType=fleet&targetId=<fleet>`. Old artifacts leave the cache above

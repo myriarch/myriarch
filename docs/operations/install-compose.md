@@ -54,6 +54,7 @@ Every secret is a file in `secrets`. The setup expects these files:
 | `tls.crt` and `tls.key` | The certificate chain and the private key of the server. |
 | `tls-ca.crt` | The CA of `tls.crt` (for a self-signed certificate, `tls.crt` itself). The health check of the container verifies the server with it, so the container is not healthy without it. |
 | `git-token` | Only with a Git repository, see below. |
+| `github-token` | Optional: a GitHub token for the release tracker, see [below](#optional-a-github-token-for-the-release-tracker). |
 
 The files that the server reads have the mode `0400` and belong to the user `65532` of the
 image. Create them with `umask 077`; the commands keep the values out of the shell history:
@@ -113,6 +114,39 @@ Git is the source of truth for blueprints, fleets and policies. Write the token 
 your repository, and restart with `docker compose up -d --wait --force-recreate myriarchd` (the server reads the file only at start, and Compose does not recreate a container for a changed bind-mounted file). The dialog **Connect repository** of the web UI generates the block and the command for your repository ([details](../concepts/gitops.md#connect-a-repository)). The web UI shows the state of the connection. The Git server must be
 reachable over HTTPS from the host; a server with a private CA needs `outbound.caFile`, and a server on a private address needs
 `outbound.allowedCidrs` (see the [production checklist](production-checklist.md)).
+
+## Optional: a GitHub token for the release tracker
+
+The server polls the GitHub API for new collector releases. GitHub allows 60 requests an hour for each address without a token.
+All clients behind one address share these 60 requests, so behind a NAT, a proxy or on a CI runner they can be used up: the log
+then shows `pausing release polling` with a reason that mentions the rate limit, and the server does not learn new versions until
+the time in the log (see [Troubleshooting](troubleshooting.md#server-and-gitops)). A token raises the limit to 5,000 an hour. It needs read access to
+public repositories and nothing else: a fine-grained token without any repository permission, or a classic token without scopes.
+Write it into `secrets/github-token` with the same owner and mode as the other secrets (`65532`, `0400`). The first block asks
+for the token without echo, so it does not reach the shell history; the variable has a name that `gh` and CI jobs do not set:
+
+```bash
+read -rs -p 'GitHub token (public repositories, read-only): ' RELEASES_TOKEN; echo
+```
+
+Then run the second block in its own paste. The `rm -f` lets you run it again for a new token:
+
+```bash
+rm -f secrets/github-token
+(umask 077; printf '%s' "${RELEASES_TOKEN}" > secrets/github-token); unset RELEASES_TOKEN
+sudo chown 65532:65532 secrets/github-token && sudo chmod 0400 secrets/github-token
+```
+
+Then replace the two commented lines `# releases:` and `#   tokenFile: ...` in `myriarchd.yaml` (above the block `gitops`) by
+
+```yaml
+releases:
+  tokenFile: /etc/myriarchd/secrets/github-token
+```
+
+Run the `config validate` command of this page, then restart with `docker compose up -d --wait --force-recreate myriarchd`. The
+server reads the token file on each request to GitHub, so a new token in the same file needs no restart. If the file is missing
+or unreadable, the server logs `cannot read the GitHub token file (continuing unauthenticated)`.
 
 ## Renew the certificate
 
