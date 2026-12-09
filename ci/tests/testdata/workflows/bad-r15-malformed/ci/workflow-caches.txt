@@ -1,0 +1,7 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+build.yml build
+build.yml
+build.yml build extra
+../build.yml build

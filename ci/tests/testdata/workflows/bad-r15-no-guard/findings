@@ -1,0 +1,1 @@
+.github/workflows/build.yml:21: R15: job build: a step that writes a cache (actions/cache) needs the condition `if: github.ref == 'refs/heads/main'`, so that no pull request writes it

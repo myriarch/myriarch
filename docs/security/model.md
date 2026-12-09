@@ -580,7 +580,7 @@ guidance after each item names what to do.
   action: OpenSSF Scorecard" below), a read-only token (`permissions: contents: read`), no `pull_request_target` or
   `workflow_run` trigger, checkouts without persisted credentials, no secrets outside the listed deployment jobs (next item),
   and untrusted expressions only through `env:`. Caches that a pull request writes are scoped to it and never restored on
-  `main`; the artifacts of a failed run are an allow-list of log files (no tokens, cookies or database files), because any
+  `main`, and a step writes a cache only in a job that `ci/workflow-caches.txt` lists, on `main` (rule R15); the artifacts of a failed run are an allow-list of log files (no tokens, cookies or database files), because any
   signed-in user can download the artifacts of a public repository. Tools are built from `ci/tools` with `go.sum` or
   downloaded with a SHA-256 check, never installed by a third-party action, and the collector binaries of the end-to-end
   test are checked against the SHA-256 that the upstream release publishes. The `workflows` gate (`ci/check-workflows.py`,

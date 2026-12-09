@@ -470,6 +470,10 @@ both, so a rule does not depend on how a file is named:
   repository's own installer (`ci/install-tools.sh`) or corepack. The one exception is `ossf/scorecard-action`
   ([ADR-0033](adr/0033-openssf-scorecard-as-the-only-third-party-action.md)): pinned the same way, and only in
   `.github/workflows/scorecard.yml`, job `analysis` (rule R1).
+- **Caches are written only in listed jobs, and only on `main`** (rule R15). A step that uses `actions/cache` or
+  `actions/cache/save`, or `actions/setup-go` or `actions/setup-node` without switching their cache off, needs its job in
+  `ci/workflow-caches.txt` (a local action has a line of its own) and the condition `if: github.ref == 'refs/heads/main'`;
+  `actions/cache/restore` is allowed everywhere.
 - **The Scorecard workflow has a fixed shape** (rule R12). `.github/workflows/scorecard.yml` runs on a push to `main` and on a
   schedule, has one job `analysis` on a GitHub-hosted `ubuntu-NN.NN` runner, no `env`, `defaults`, `container`, `services`
   or `environment`, only `uses:` steps (`actions/checkout`, `ossf/scorecard-action` with `publish_results: true`,
