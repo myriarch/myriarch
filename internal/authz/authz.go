@@ -26,16 +26,16 @@ const (
 	PermRead Permission = "read"
 	// PermSavedFilters: manage own saved filters (viewer+).
 	PermSavedFilters Permission = "saved_filters:write"
-	// PermAgentsOperate: restart, resync, request full state (operator+).
+	// PermAgentsOperate: restart, resync, request full state (fleet_operator+).
 	PermAgentsOperate Permission = "agents:operate"
 	// PermAgentsDelete: forget (delete) an offline agent (operator+).
 	PermAgentsDelete Permission = "agents:delete"
-	// PermRolloutsOperate: pause, resume, abort, approve, rollback, retry (operator+).
+	// PermRolloutsOperate: pause, resume, abort, approve, rollback, retry (fleet_operator+).
 	PermRolloutsOperate Permission = "rollouts:operate"
 	// PermFleetVersionSet: select or clear the UI target version of a fleet
-	// within the frame from Git (operator+).
+	// within the frame from Git (fleet_operator+).
 	PermFleetVersionSet Permission = "fleets:set_version"
-	// PermReleasesAcknowledge: acknowledge release notices, trigger refresh (operator+).
+	// PermReleasesAcknowledge: acknowledge release notices, trigger refresh (fleet_operator+).
 	PermReleasesAcknowledge Permission = "releases:acknowledge"
 	// PermGitOpsSync: trigger a GitOps sync (operator+).
 	PermGitOpsSync Permission = "gitops:sync"
@@ -43,7 +43,7 @@ const (
 	PermArtifactsManage Permission = "artifacts:manage"
 	// PermNotificationsTest: send test notifications (operator+).
 	PermNotificationsTest Permission = "notifications:test"
-	// PermAuditRead: read the audit log (operator+).
+	// PermAuditRead: read the audit log (auditor+).
 	PermAuditRead Permission = "audit:read"
 	// PermTokensManage: create/revoke API tokens (admin).
 	PermTokensManage Permission = "tokens:manage"
@@ -55,20 +55,30 @@ const (
 
 var viewerPerms = []Permission{PermRead, PermSavedFilters}
 
-var operatorPerms = append(append([]Permission{}, viewerPerms...),
-	PermAgentsOperate, PermAgentsDelete, PermRolloutsOperate, PermFleetVersionSet, PermReleasesAcknowledge,
-	PermGitOpsSync, PermArtifactsManage, PermNotificationsTest, PermAuditRead)
+var auditorPerms = append(append([]Permission{}, viewerPerms...), PermAuditRead)
+
+var fleetOperatorPerms = append(append([]Permission{}, auditorPerms...),
+	PermAgentsOperate, PermRolloutsOperate, PermFleetVersionSet, PermReleasesAcknowledge)
+
+var operatorPerms = append(append([]Permission{}, fleetOperatorPerms...),
+	PermAgentsDelete, PermGitOpsSync, PermArtifactsManage, PermNotificationsTest)
 
 var adminPerms = append(append([]Permission{}, operatorPerms...),
 	PermTokensManage, PermEnrollmentManage, PermUsersManage)
 
-// PermissionsFor returns the permissions granted to a role.
+// PermissionsFor returns the permissions granted to a role. Each role of the
+// chain viewer < auditor < fleet_operator < operator < admin includes the
+// permissions of the one before it. An unknown role gets none.
 func PermissionsFor(r domain.Role) []Permission {
 	switch r {
 	case domain.RoleAdmin:
 		return append([]Permission{}, adminPerms...)
 	case domain.RoleOperator:
 		return append([]Permission{}, operatorPerms...)
+	case domain.RoleFleetOperator:
+		return append([]Permission{}, fleetOperatorPerms...)
+	case domain.RoleAuditor:
+		return append([]Permission{}, auditorPerms...)
 	case domain.RoleViewer:
 		return append([]Permission{}, viewerPerms...)
 	}

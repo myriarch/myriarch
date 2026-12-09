@@ -17,17 +17,26 @@ import (
 	"github.com/myriarch/myriarch/internal/brand"
 )
 
-// Role is an RBAC role. Roles are ordered: viewer < operator < admin.
+// Role is an RBAC role. Roles form a chain, and each role includes the one
+// before it: viewer < auditor < fleet_operator < operator < admin.
 type Role string
 
 const (
-	RoleViewer   Role = "viewer"
-	RoleOperator Role = "operator"
-	RoleAdmin    Role = "admin"
+	RoleViewer        Role = "viewer"
+	RoleAuditor       Role = "auditor"
+	RoleFleetOperator Role = "fleet_operator"
+	RoleOperator      Role = "operator"
+	RoleAdmin         Role = "admin"
 )
 
+// Roles returns the known roles in chain order, lowest first. Every list of
+// roles (permissions, API reference, configuration messages) derives from it.
+func Roles() []Role {
+	return []Role{RoleViewer, RoleAuditor, RoleFleetOperator, RoleOperator, RoleAdmin}
+}
+
 // Valid reports whether r is a known role.
-func (r Role) Valid() bool { return r == RoleViewer || r == RoleOperator || r == RoleAdmin }
+func (r Role) Valid() bool { return roleRank(r) > 0 }
 
 // AtLeast reports whether r grants at least the privileges of other.
 func (r Role) AtLeast(other Role) bool { return roleRank(r) >= roleRank(other) && roleRank(other) > 0 }
@@ -36,10 +45,14 @@ func roleRank(r Role) int {
 	switch r {
 	case RoleViewer:
 		return 1
-	case RoleOperator:
+	case RoleAuditor:
 		return 2
-	case RoleAdmin:
+	case RoleFleetOperator:
 		return 3
+	case RoleOperator:
+		return 4
+	case RoleAdmin:
+		return 5
 	}
 	return 0
 }
@@ -115,7 +128,8 @@ type APIToken struct {
 	RevokedAt       *time.Time `json:"revokedAt,omitempty"`
 }
 
-// RoleRank orders roles (viewer < operator < admin); unknown roles rank 0.
+// RoleRank orders roles along the chain (viewer 1 to admin 5); unknown roles
+// rank 0.
 func RoleRank(r Role) int { return roleRank(r) }
 
 // EnrollmentToken authenticates agents (supervisor and myriarch-updater) on the

@@ -460,7 +460,7 @@ func (s *Service) oidcLimited(w http.ResponseWriter, r *http.Request, key string
 }
 
 // roleFor returns the highest role that the group mapping or the user mapping
-// grants, else the configured default role ("" = deny). A "sub:<x>" entry of
+// grants (admin, operator, fleetOperator, auditor, viewer), else the configured default role ("" = deny). A "sub:<x>" entry of
 // roleMapping.users matches the subject exactly; an "email:<x>" entry matches
 // the e-mail address ignoring the case of ASCII letters and only when the identity provider
 // states that it verified the address (email_verified, which covers the claim
@@ -498,6 +498,10 @@ func (s *Service) roleFor(groups []string, subject, email string, verified bool)
 		return domain.RoleAdmin
 	case hasGroup(rm.Operator) || hasUser(rm.Users.Operator):
 		return domain.RoleOperator
+	case hasGroup(rm.FleetOperator) || hasUser(rm.Users.FleetOperator):
+		return domain.RoleFleetOperator
+	case hasGroup(rm.Auditor) || hasUser(rm.Users.Auditor):
+		return domain.RoleAuditor
 	case hasGroup(rm.Viewer) || hasUser(rm.Users.Viewer):
 		return domain.RoleViewer
 	}

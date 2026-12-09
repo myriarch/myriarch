@@ -19,7 +19,7 @@ import (
 
 // roleFor maps a permission to the lowest role that holds it, from the authorization code of the server.
 func roleFor(perm string) (string, bool) {
-	for _, r := range []domain.Role{domain.RoleViewer, domain.RoleOperator, domain.RoleAdmin} {
+	for _, r := range domain.Roles() {
 		if authz.RoleHas(r, authz.Permission(perm)) {
 			return string(r), true
 		}

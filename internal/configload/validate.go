@@ -203,17 +203,18 @@ func ValidateOptions(c *config.Config, opts Options) error {
 			v.add("auth.oidc.emailClaim", "must not be empty")
 		}
 		if o.DefaultRole != "" && !roleValid(o.DefaultRole) {
-			v.add("auth.oidc.defaultRole", fmt.Sprintf("unknown role %q (viewer, operator, admin or empty to deny)", o.DefaultRole))
+			v.add("auth.oidc.defaultRole", fmt.Sprintf("unknown role %q (%s or empty to deny)", o.DefaultRole, roleList()))
 		}
 		rm := o.RoleMapping
 		ru := rm.Users
-		if o.DefaultRole == "" && len(rm.Admin)+len(rm.Operator)+len(rm.Viewer)+len(ru.Admin)+len(ru.Operator)+len(ru.Viewer) == 0 {
+		if o.DefaultRole == "" && len(rm.Admin)+len(rm.Operator)+len(rm.FleetOperator)+len(rm.Auditor)+len(rm.Viewer)+
+			len(ru.Admin)+len(ru.Operator)+len(ru.FleetOperator)+len(ru.Auditor)+len(ru.Viewer) == 0 {
 			v.add("auth.oidc.roleMapping", "is empty and no defaultRole is set: nobody could log in")
 		}
 		for _, r := range []struct {
 			role    string
 			entries []string
-		}{{"admin", ru.Admin}, {"operator", ru.Operator}, {"viewer", ru.Viewer}} {
+		}{{"admin", ru.Admin}, {"operator", ru.Operator}, {"fleetOperator", ru.FleetOperator}, {"auditor", ru.Auditor}, {"viewer", ru.Viewer}} {
 			for i, e := range r.entries {
 				path := fmt.Sprintf("auth.oidc.roleMapping.users.%s[%d]", r.role, i)
 				switch {
