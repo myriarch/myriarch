@@ -9,7 +9,8 @@ Compose is Available from v0.4.0.
 ## Check first
 
 The release tag (SKILL.md: the newest release that is not a pre-release); the path (Compose: one Linux host with Docker;
-Helm: a cluster); a DNS name and a certificate that names it; for Helm a PostgreSQL DSN; a read-only Git token
+Helm: a cluster); a DNS name and a certificate that names it; for Helm PostgreSQL 15 or newer, a database that the role of
+the DSN owns, enough free connections and the DSN; a read-only Git token
 ([connect-git.md](connect-git.md)); the network paths (hosts to the server on TCP 443, the port of `server.publicUrl`; the server
 to PostgreSQL, DNS, Git, GitHub or a mirror, and `tuf-repo-cdn.sigstore.dev`):
 https://myriarch.dev/docs/operations/network-and-firewall/.
@@ -74,6 +75,7 @@ file that the agent prints.
 ## Pages
 
 - https://myriarch.dev/docs/operations/install-compose/#create-the-secrets
+- https://myriarch.dev/docs/operations/install-helm/#prepare-the-database
 - https://myriarch.dev/docs/operations/install-helm/#install-the-signed-oci-chart
 - https://myriarch.dev/docs/operations/install-helm/#make-the-server-reachable-for-agents
 - https://myriarch.dev/docs/operations/install-helm/#sign-in

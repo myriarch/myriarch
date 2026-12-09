@@ -101,4 +101,4 @@ longer store OIDC logins once the migration has run. For this upgrade scale down
 replicas are updated (existing sessions, agents and API tokens keep working).
 
 Prerequisites (see values.yaml): Secret "{{ .Values.existingSecret }}" containing database-dsn (and the other files you
-reference), PostgreSQL without PgBouncer transaction pooling, WebSocket-capable access with long timeouts.
+reference), PostgreSQL 15 or newer without PgBouncer transaction pooling, WebSocket-capable access with long timeouts.

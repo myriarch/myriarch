@@ -158,18 +158,21 @@ GitOps caveat above applies.
 
 ## Prerequisites
 
-1. **External PostgreSQL** (>= 14) with a database and a user. myriarchd runs migrations itself
-   (`database.migrateOnStart`, protected by an advisory lock, so several replicas are safe).
-   **No PgBouncer in transaction pooling mode**: LISTEN/NOTIFY and session advisory locks (leader election)
-   need a direct connection or session pooling.
+1. **External PostgreSQL 15 or newer** with a database that the role of the DSN owns; the role needs no superuser.
+   myriarchd runs migrations itself (`database.migrateOnStart`, protected by an advisory lock, so several replicas are
+   safe). **No PgBouncer in transaction pooling mode**: LISTEN/NOTIFY and session advisory locks (leader election) need a
+   direct connection or a pooler in session mode that passes the startup parameters of myriarchd. Keep
+   2 × `replicaCount` × (`config.database.maxConns` + 4) connections free, 96 with the defaults: a rolling update keeps
+   the old Pods connected until they stop. Details and TLS with a private CA:
+   [Install with Helm](../../../docs/operations/install-helm.md#prepare-the-database).
 2. **Secret** (`existingSecret`, default `myriarch-secrets`) with at least `database-dsn`. Optional keys, depending on the
-   configuration: `oidc-client-secret` (or `oidc-client-cert` and `oidc-client-key`), `download-token-secret`,
+   configuration: `database-ca.crt` (a CA certificate that the DSN names with `sslrootcert`), `oidc-client-secret` (or `oidc-client-cert` and `oidc-client-key`), `download-token-secret`,
    `git-token`, `gitops-webhook-secret`, `github-token`, `mirror-token`, `mirror-password`, notification URLs. It is
    mounted completely at `/etc/myriarchd/secrets` (mode 0440); the configuration points to the files through its
    `*File` fields. Executor secrets (webhook/AWX tokens) are passed as environment variables through `secretEnv`.
 3. **Access with WebSocket support and long timeouts** for the OpAMP connections (see "Access"). Session affinity is not
    needed.
-4. **Kubernetes >= 1.30** (native `preStop` sleep action; the distroless image has no `sleep`; `Chart.yaml` enforces
+4. **Kubernetes >= 1.30** (native `preStop` sleep action; the image has no shell and no `sleep`; `Chart.yaml` enforces
    this through `kubeVersion`).
 
 ## Profiles: standard Kubernetes and OpenShift
@@ -197,8 +200,9 @@ The OpenShift profile
 
 The Route does not require `trustedProxies`, but without it all clients appear with the address of the router. Set it to
 the pod CIDR of the router and `networkPolicy.ingress.allowSameNamespace=false`. `examples/openshift.yaml` is an overlay of
-the production profile. Every container has requests and limits for cpu, memory and ephemeral-storage, as LimitRanges on
-OpenShift usually demand.
+the production profile. Every container has requests for cpu, memory and ephemeral-storage and limits for memory and
+ephemeral-storage, but no CPU limit. A project whose ResourceQuota covers `limits.cpu` refuses the Pods unless a LimitRange
+sets a default: then set `resources.limits.cpu` and `tests.resources.limits.cpu`.
 
 ## Network policy
 

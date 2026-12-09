@@ -15,7 +15,9 @@
 #   (2) config.server.trustedProxies = the pod CIDR of the router (OpenShift default pod network: 10.128.0.0/14).
 #       The Route works without it, but then all clients share the address of the router (login rate limit, audit
 #       source address). trustedProxies is safe only with allowSameNamespace=false (below),
-#   (3) project quotas and LimitRanges: the chart sets requests and limits for cpu, memory and ephemeral-storage.
+#   (3) project quotas and LimitRanges: the chart sets requests for cpu, memory and ephemeral-storage and limits for
+#       memory and ephemeral-storage, but no CPU limit. A ResourceQuota on limits.cpu refuses the pods unless a
+#       LimitRange sets a default: then add resources.limits.cpu and tests.resources.limits.cpu.
 openshift:
   enabled: true
   route:

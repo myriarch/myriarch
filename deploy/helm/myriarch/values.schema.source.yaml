@@ -547,7 +547,9 @@ properties:
         description: Allow an empty config.server.trustedProxies.
         type: boolean
       timeouts:
-        description: Timeouts of the rule (Gateway API 1.1 and later); support differs per implementation.
+        description: >-
+          Timeouts of the rule. The HTTPRoute of the standard channel has them from Gateway API v1.2.0; support differs
+          per implementation.
         type: object
         additionalProperties: true
         properties:
@@ -560,6 +562,8 @@ properties:
     description: >-
       Resource requests and limits of the myriarchd container. Many clusters require ephemeral-storage. Keep artifacts.maxCacheBytes
       below emptyDir.sizeLimit, and limits.ephemeral-storage above emptyDir.sizeLimit plus the 256Mi tmp volume plus the logs.
+      The defaults set no CPU limit: a namespace whose ResourceQuota covers limits.cpu needs limits.cpu here, unless a
+      LimitRange sets a default.
     type: object
     additionalProperties: false
     properties:
@@ -655,7 +659,8 @@ properties:
           '^helm\.sh/hook': false
       resources:
         description: >-
-          Resource requests and limits of the test Pod. Many clusters require them, also for ephemeral-storage.
+          Resource requests and limits of the test Pod. Many clusters require them, also for ephemeral-storage. The defaults set
+          no CPU limit (see resources).
         type: object
         additionalProperties: false
         properties:
