@@ -10,7 +10,7 @@
 #                                        target (collector.version) and checked on the health component of the updater
 #   NO_BUILD=1                           use the existing binaries (E2E_BIN_DIR, default bin/)
 #   E2E_BIN_DIR=<dir>                    directory of myriarchd, myriarch-updater and myrctl (default bin/; with NO_BUILD=1 nothing is built)
-#   E2E_GIT_TARGET=git|none              git (default): the fleet has a Git target (collector.version 0.161.0) under the UI selection; none: the fleet has NO Git
+#   E2E_GIT_TARGET=git|none              git (default): the fleet has a Git target (collector.version 0.165.0) under the UI selection; none: the fleet has NO Git
 #                                        target (the version exists only once an operator selects it in the UI)
 #   E2E_UI=auto|1|0                      drive the operator's path through the REAL UI in a headless Chromium-based browser (scripts/e2e/ui-updates/ui-update.mjs:
 #                                        dialog, live step bar, retry button, "per UI gesetzt" marker; screenshots in $E2E_DIR/shots); auto = when playwright-core
@@ -21,10 +21,10 @@
 #   E2E_DIR=<dir>                        work directory (default .e2e/ui-updates, gitignored)
 #
 # What runs (everything on this machine, own ports, nothing is touched outside .e2e/ui-updates and .cache):
-#   - a mini mirror (python http.server) with the REAL release files of otelcol-contrib 0.161.0 and 0.162.0 in the GitHub layout
+#   - a mini mirror (python http.server) with the REAL release files of otelcol-contrib 0.165.0 and 0.166.0 in the GitHub layout
 #     (scripts/build-mirror-image-crane.sh OUT_DIR=...: SHA-256 + Sigstore bundle checked offline), the trusted_root.json of the mirror
 #   - myriarchd (dev mode, embedded PostgreSQL) with artifacts.sourceBaseUrl = the mirror and OFFLINE Sigstore verification
-#   - myriarch-updater in container mode (PID 1 stand-in): seeds otelcol-contrib 0.161.0, runs the real opampsupervisor 0.161.0 as its child
+#   - myriarch-updater in container mode (PID 1 stand-in): seeds otelcol-contrib 0.165.0, runs the real opampsupervisor 0.165.0 as its child
 #   - the operator's path of the UI: GET version-options, POST select-version (what the dialog does), then the live progress
 #     (steps) while the update runs; the failure case is a REAL rollback (killer.sh kills the new collector during the health check),
 #     the success case follows after retry-failed.
@@ -50,8 +50,8 @@ BACKEND=${E2E_BACKEND:-1}
 GIT_TARGET=${E2E_GIT_TARGET:-git}
 BIN=${E2E_BIN_DIR:-$ROOT/bin}
 TOKEN=myre_devtoken_insecure_do_not_use_in_prod
-V_OLD=0.161.0
-V_NEW=0.162.0
+V_OLD=0.165.0
+V_NEW=0.166.0
 FLEET=local-gw
 BASE="http://127.0.0.1:$PORT_MYRIARCHD"
 CJ="$E2E_DIR/cookies"
@@ -373,7 +373,7 @@ PY
 sed_tmpl "$FIX/supervisor.yaml.tmpl" "$E2E_DIR/supervisor.yaml"
 sed_tmpl "$FIX/updater.yaml.tmpl" "$E2E_DIR/updater.yaml"
 if [ "$BACKEND" = 1 ]; then
-  if "$BIN/myrctl" validate "$GITOPS" --strict --components examples/sim/components-otelcol-contrib-0.162.0.json >"$E2E_DIR/validate.log" 2>&1; then
+  if "$BIN/myrctl" validate "$GITOPS" --strict --components examples/sim/components-otelcol-contrib-0.166.0.json >"$E2E_DIR/validate.log" 2>&1; then
     pass "myrctl validate --strict (frame in Git)" "$(tail -1 "$E2E_DIR/validate.log")"
   else fail "myrctl validate" "$(tail -3 "$E2E_DIR/validate.log" | tr '\n' ' ')"; fi
 fi
@@ -429,7 +429,7 @@ if [ "$BACKEND" = 1 ]; then
     check_eq "$V_OLD is the current target (not selectable)" current_target "$(echo "$OPT" | jq -r --arg v "$V_OLD" '.options[]|select(.version==$v)|.reasonCode')"
   fi
   check_ge "$V_NEW affects at least one collector" 1 "$(echo "$OPT" | jq -r --arg v "$V_NEW" '.options[]|select(.version==$v)|.agentsToUpdate')"
-  check_eq "frame is shown" ">=0.161.0, <=0.162.0" "$(echo "$OPT" | jq -r '.target.frame.versionRange')"
+  check_eq "frame is shown" ">=0.165.0, <=0.166.0" "$(echo "$OPT" | jq -r '.target.frame.versionRange')"
   # a version outside the Git frame is refused with a clear, machine-readable error (and audited as a failed attempt)
   REJ=$(curl -s -b "$CJ" -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' -w '\n%{http_code}' -X POST "$BASE/api/v1/fleets/$FLEET/actions/select-version" \
         -d '{"version":"0.163.0","reason":"e2e outside the frame"}')
@@ -500,7 +500,7 @@ else
 fi
 check_contains "package status install_failed on the updater" install_failed "$(a /agents/$UPD | jq -r '.agent.packageStatus.packages[""].status // "none"')"
 if [ "$UI" = 1 ]; then
-  # The target 0.162.0 stays set while the collector runs the old version again: the fleet page must not say "up to date" and the rollout page
+  # The target 0.166.0 stays set while the collector runs the old version again: the fleet page must not say "up to date" and the rollout page
   # points to the way out (the selection is still active, the rollout is paused).
   UIJN=$(ui_run notreached ROLLOUT="$R1")
   echo "$UIJN" > "$E2E_DIR/ui-notreached.json"

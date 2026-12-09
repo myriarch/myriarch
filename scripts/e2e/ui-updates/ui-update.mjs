@@ -9,7 +9,7 @@
 //   notreached  fleet page + rollout page after a host rollback: the "target not reached" alert, no "up to date" claim, the selection hint
 //   inspect  fleet page: checks the "per UI gesetzt" marker (who, reason) and takes a screenshot
 //
-//   BASE=http://127.0.0.1:18090 FLEET=local-gw VERSION=0.162.0 REASON="..." ROLLOUT=<id> SHOTS=<dir> TIMEOUT=240 \
+//   BASE=http://127.0.0.1:18090 FLEET=local-gw VERSION=0.166.0 REASON="..." ROLLOUT=<id> SHOTS=<dir> TIMEOUT=240 \
 //   BROWSER=<chromium-based browser> NODE_PATH=<dir with playwright-core> node scripts/e2e/ui-updates/ui-update.mjs select|retry|inspect
 //
 // Output: the last stdout line is a JSON result (observe() returns phases = the phase labels, phaseKeys = every change of the
@@ -22,7 +22,7 @@ const { chromium } = require('playwright-core');
 const mode = process.argv[2] || 'select';
 const BASE = process.env.BASE || 'http://127.0.0.1:18090';
 const FLEET = process.env.FLEET || 'local-gw';
-const VERSION = process.env.VERSION || '0.162.0';
+const VERSION = process.env.VERSION || '0.166.0';
 const REASON = process.env.REASON || 'e2e via UI';
 const SHOTS = process.env.SHOTS || '';
 // UNTIL: regex of the phase texts that end the observation (the engine's own 'fehlgeschlagen' may come before the host's rollback)
