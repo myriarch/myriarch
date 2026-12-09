@@ -97,6 +97,28 @@ if have node; then
     ];
     for (const [url, want] of cases) if (isSearchIndex(url) !== want) { console.error("isSearchIndex", url, "expected", want); process.exit(1); }
   '
+  expect_ok "check-requests.mjs: mermaidProblems" node --input-type=module -e '
+    import { mermaidProblems } from "./website/scripts/check-requests.mjs";
+    const cases = [
+      [{ diagrams: 2, rendered: 2, errors: 0 }, 0, ""],
+      [{ diagrams: 0, rendered: 0, errors: 0 }, 0, ""],
+      [{ diagrams: 2, rendered: 1, errors: 0 }, 1, "1 of 2 Mermaid diagrams were not rendered"],
+      [{ diagrams: 2, rendered: 0, errors: 0 }, 1, "2 of 2 Mermaid diagrams were not rendered"],
+      [{ diagrams: 2, rendered: 2, errors: 1 }, 1, "error image"],
+      [{ diagrams: 3, rendered: 2, errors: 1 }, 2, "were not rendered"],
+    ];
+    for (const [input, n, text] of cases) {
+      const got = mermaidProblems(input);
+      if (got.length !== n || !got.join("\n").includes(text)) { console.error("mermaidProblems", JSON.stringify(input), "gave", JSON.stringify(got)); process.exit(1); }
+    }
+  '
+  # the markers that the check looks for are the ones that the pinned Mermaid draws for a diagram it cannot parse
+  if [ -f website/node_modules/mermaid/dist/mermaid.core.mjs ]; then
+    expect_ok "check-requests.mjs: the error image of the pinned Mermaid has the markers of the check" \
+      grep -q 'attr("class", "error-icon")' website/node_modules/mermaid/dist/mermaid.core.mjs
+    expect_ok "check-requests.mjs: the error diagram sets aria-roledescription" \
+      grep -q 'svg.attr("aria-roledescription", diagramType)' website/node_modules/mermaid/dist/mermaid.core.mjs
+  fi
 else
   echo "  skip  node not found: the Node scripts are not tested"
 fi

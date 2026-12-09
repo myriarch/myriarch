@@ -5,7 +5,7 @@
 //   - a request to an origin other than the one that serves the site (scripts, styles, fonts, images, XHR, workers, frames),
 //   - a Content Security Policy violation or another console error (the CSP of the production build must not break the page),
 //   - a page that does not answer 200 (404.html must answer, from a static server, with the 404 status),
-//   - a broken feature of the theme: the search must find results, a page with a Mermaid diagram must render its SVG, the static API reference must render its tables and its operations must be found by the site search,
+//   - a broken feature of the theme: the search must find results, a page with Mermaid diagrams must render every diagram to an SVG and none of them may be Mermaid's error image, the static API reference must render its tables and its operations must be found by the site search,
 //   - the search index (a file of the site, 1 MB of JSON that takes a long task to turn into the lunr index) requested while a page loads: it loads on the first use of a search box
 //     (website/assets/js/offline-search.js), once however often the box is used, and a query that is submitted before it has arrived is rendered when it has,
 //   - a search that does not recover from an index that cannot be loaded (a network error, the 404 of a tab from before a deployment, both answered by the check itself):
@@ -50,6 +50,21 @@ function parseArgs(argv) {
       .filter((l) => l && !l.startsWith("#"));
   }
   return opts;
+}
+
+// How the pinned Mermaid (website/package.json) marks the image that replaces a diagram it cannot parse: an SVG with
+// aria-roledescription="error" (the type of its error diagram) that draws the paths .error-icon and the texts .error-text.
+const MERMAID_ERROR_TEST = `d.querySelector('svg[aria-roledescription="error"], svg .error-icon, svg .error-text') !== null`;
+
+/**
+ * The findings for the Mermaid diagrams of one page. diagrams is the number of .mermaid elements, rendered the number of them that
+ * hold an SVG after the wait, and errors the number of them that hold Mermaid's error image (which is an SVG too).
+ */
+export function mermaidProblems({ diagrams, rendered, errors }) {
+  const found = [];
+  if (rendered < diagrams) found.push(`${diagrams - rendered} of ${diagrams} Mermaid diagrams were not rendered`);
+  if (errors > 0) found.push(`${errors} of ${diagrams} Mermaid diagrams show Mermaid's error image (syntax error)`);
+  return found;
 }
 
 const LOCAL_SCHEMES = new Set(["data:", "blob:", "about:", "chrome:", "devtools:"]);
@@ -122,11 +137,17 @@ async function checkPage(browser, base, path, scheme, findings) {
     if (!found) findings.push(`${label}: the search for "rollout" found nothing`);
     await page.waitForIdle();
   }
-  // Mermaid: the diagram becomes an SVG, from the self-hosted copy.
+  // Mermaid: every diagram becomes an SVG, from the self-hosted copy. A diagram that fails to parse is replaced by an error image (an
+  // SVG as well) while the others render, so "an svg exists" is not enough: wait until every diagram holds an SVG, then count them.
   const hasMermaid = await page.evaluate("document.querySelectorAll('.mermaid').length");
   if (hasMermaid > 0) {
-    const rendered = await waitFor(page, "document.querySelector('.mermaid svg') !== null", 15000);
-    if (!rendered) findings.push(`${label}: a Mermaid diagram was not rendered`);
+    await waitFor(page, "[...document.querySelectorAll('.mermaid')].every((d) => d.querySelector('svg') !== null)", 15000);
+    const counts = JSON.parse(await page.evaluate(`JSON.stringify({
+      diagrams: document.querySelectorAll('.mermaid').length,
+      rendered: [...document.querySelectorAll('.mermaid')].filter((d) => d.querySelector('svg') !== null).length,
+      errors: [...document.querySelectorAll('.mermaid')].filter((d) => ${MERMAID_ERROR_TEST}).length,
+    })`));
+    for (const problem of mermaidProblems(counts)) findings.push(`${label}: ${problem}`);
     await page.waitForIdle();
   }
   // API reference: static pages generated from the contract. A tag page has its summary table and one table per parameter list and
