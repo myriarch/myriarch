@@ -1390,7 +1390,8 @@ others; the release preparation consolidates the notes.
 
 The Go tests that need a database start an **embedded** PostgreSQL per test program (`internal/testutil/pgtest`). It downloads
 its binaries on first use and refuses to start as `root`. In CI runners without internet access, or as `root`, set
-`PGTEST_DSN` to an existing server instead (a role with `CREATEDB`; a superuser is recommended):
+`PGTEST_DSN` to an existing server instead (a role with `CREATEDB`; a superuser is recommended: the test of the database owner role creates a login role and a database
+that this role owns, and it is skipped without one):
 
 ```bash
 export PGTEST_DSN='postgres://postgres:secret@127.0.0.1:5432/postgres?sslmode=disable'
@@ -1399,8 +1400,8 @@ ulimit -n 10240 && go test -race -count=1 ./...
 
 Each test program creates its own template database `myriarch_tmpl_<pid>_<random>` (parallel test programs share the
 server), migrates it and clones it per test. User, password and parameters of the DSN are kept; only the database name is
-replaced. At the end, the template and the test databases are dropped (an aborted run leaves `myriarch_tmpl_*` and `t_*`
-behind). The tests of `internal/devpg`, which start an embedded PostgreSQL themselves, are skipped in this mode.
+replaced. At the end, the template and the test databases are dropped (an aborted run leaves the databases `myriarch_tmpl_*`, `t_*`, `e_*` and `o_*` and the roles `o_*_owner` behind; roles belong
+to the whole server). The tests of `internal/devpg`, which start an embedded PostgreSQL themselves, are skipped in this mode.
 `PGTEST_SKIP=1` skips all database tests. When several packages run in parallel, give the server a `max_connections` of at
 least 300; the embedded server uses 100 per test program.
 

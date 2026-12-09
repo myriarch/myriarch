@@ -204,7 +204,8 @@ FROM pg_roles r, pg_database d WHERE r.rolname = current_user AND d.datname = cu
 		waitElected("the elector does not take the lock again after its session ended")
 		assert.True(t, el.IsLeader())
 		assert.NotEqual(t, holder, leaderLockHolder(t, pool, key))
-		// the elector ran its own statement to end the lost session (pg_locks, pg_terminate_backend) without an error
+		// the role can read pg_locks and pg_database, which the elector's statements use; its own statement found the session
+		// already ended here (the direct call above ended it), so it ran without an error and without a row
 		assert.NotContains(t, logs.String(), "could not end the lock session")
 	})
 }
