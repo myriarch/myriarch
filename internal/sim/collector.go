@@ -134,6 +134,9 @@ func (a *CollectorAgent) healthMsg() *protobufs.ComponentHealth {
 	}
 }
 
+// restartInterruptedMessage is the text of supervisor 0.166.0 and newer for an apply that a restart interrupted.
+const restartInterruptedMessage = "Remote configuration application was interrupted by a Supervisor restart"
+
 // Start connects the agent (idempotent).
 func (a *CollectorAgent) Start(ctx context.Context) error {
 	a.lifecycle.Lock()
@@ -150,7 +153,11 @@ func (a *CollectorAgent) Start(ctx context.Context) error {
 	// the new process must not replay APPLYING: it reports the config it actually runs, and the server offers the
 	// desired one again.
 	if a.lastStatus != nil && a.lastStatus.Status == protobufs.RemoteConfigStatuses_RemoteConfigStatuses_APPLYING {
-		if len(a.appliedHash) > 0 {
+		if a.sim.behavior.FailApplyOnRestart {
+			// supervisor 0.166.0 and newer: the stored apply is reported as FAILED, with the hash that was being applied
+			a.lastStatus = &protobufs.RemoteConfigStatus{LastRemoteConfigHash: a.lastStatus.LastRemoteConfigHash,
+				Status: protobufs.RemoteConfigStatuses_RemoteConfigStatuses_FAILED, ErrorMessage: restartInterruptedMessage}
+		} else if len(a.appliedHash) > 0 {
 			a.lastStatus = &protobufs.RemoteConfigStatus{LastRemoteConfigHash: a.appliedHash, Status: protobufs.RemoteConfigStatuses_RemoteConfigStatuses_APPLIED}
 		} else {
 			a.lastStatus = nil
