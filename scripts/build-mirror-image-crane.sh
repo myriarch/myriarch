@@ -252,7 +252,10 @@ fetch_asset() {
   for f in "${ASSET}" "${ASSET}.sha256" "${ASSET}.sigstore.json"; do
     if [ ! -s "${dir}/${f}" ]; then
       log "download ${url%/*}/${f}"
-      curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 -o "${dir}/${f}.part" "${url%/*}/${f}" \
+      # --retry-all-errors: by default curl retries only the errors that it counts as transient, so a connection that is reset in
+      # the middle of a download of a release asset fails the whole build. With the option an HTTP error such as 404 is also tried
+      # three times before it fails, as before.
+      curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 -o "${dir}/${f}.part" "${url%/*}/${f}" \
         || { rm -f "${dir}/${f}.part"; die "download of ${url%/*}/${f} failed"; }
       mv "${dir}/${f}.part" "${dir}/${f}"
     else

@@ -1033,4 +1033,11 @@ t_steps_windows() {
 }
 expect_ok "the steps of windows.ps1: the header and the printed numbers agree" t_steps_windows
 
+# the downloads of release assets retry every error, so that a reset connection does not fail a run
+t_retry_all() {
+  grep -q 'curl -fsSL --proto .=https. --tlsv1.2 --retry 3 --retry-all-errors' "${LIB}" \
+    && grep -q 'curl -fsSL --retry 3 --retry-all-errors' "${ROOT}/scripts/build-mirror-image-crane.sh"
+}
+expect_ok "the downloads of release assets (he_bundle_fetch_release, fetch_asset) use --retry-all-errors" t_retry_all
+
 finish_tests "host-e2e-test"

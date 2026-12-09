@@ -775,7 +775,8 @@ he_bundle_fetch_release() { # tag
   rm -rf "${dir}" "${HE_BUNDLES}"
   mkdir -p "${dir}" "${HE_BUNDLES}" || return 1
   for f in "${name}" checksums.txt checksums.txt.sigstore.json; do
-    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --max-time 300 -o "${dir}/${f}" "${base}/${f}" || { he_warn "cannot download ${base}/${f}"; return 1; }
+    # --retry-all-errors: see fetch_asset in scripts/build-mirror-image-crane.sh (an HTTP error such as 404 is tried three times first)
+    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-all-errors --max-time 300 -o "${dir}/${f}" "${base}/${f}" || { he_warn "cannot download ${base}/${f}"; return 1; }
   done
   if ! "${HE_BIN}/${updater}" verify-bundle --bundle "${dir}/checksums.txt.sigstore.json" --artifact "${dir}/checksums.txt" --version "${tag}" \
       --identity-regexp "^${repo//./\\.}/\\.github/workflows/release\\.yml@refs/tags/${tag//./\\.}\$" \
