@@ -414,6 +414,7 @@ func run(ctx context.Context, cfg config.Config, opts runOptions) error {
 	g.Go(func() error { superviseJob(gctx, logger, "live", hub.Run); return nil })
 	g.Go(func() error { superviseJob(gctx, logger, "assignment-snapshot", assigner.Run); return nil })
 	g.Go(func() error { superviseJob(gctx, logger, "artifact-cache", artifacts.Run); return nil })
+	g.Go(func() error { superviseJob(gctx, logger, "artifact-warm", artifacts.RunWarm); return nil })
 	if bundles != nil {
 		g.Go(func() error { superviseJob(gctx, logger, "install-bundles", bundles.Run); return nil })
 	}
