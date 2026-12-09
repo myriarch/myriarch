@@ -82,7 +82,6 @@ The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-relea
 ### v0.6.0, "Preparing beta"
 
 - **The GitOps format `myriarch.dev/v1beta1`** with a documented migration from `v1alpha1`.
-- **Runtime branding** ([ADR-0022](docs/adr/0022-white-label-and-neutral-examples.md)): product name, logo, favicon, primary color and an environment banner set through configuration, served by the server itself without loosening the content security policy. The feature gets its own control audit.
 - **The legacy collector files**, deprecated since v0.2.0, are removed.
 - **An "Enterprise readiness" page** and a check of the conditions in "From alpha to beta".
 
@@ -106,6 +105,7 @@ Within 1.x, an upgrade needs no change to the GitOps repository, the server conf
 
 ## Later
 
+- **Runtime branding** ([ADR-0022](docs/adr/0022-white-label-and-neutral-examples.md)): product name, logo, favicon, primary color and an environment banner set through configuration, served by the server itself without loosening the content security policy. The feature gets its own control audit. It moved here from v0.6.0 ([ADR-0057](docs/adr/0057-runtime-branding-after-beta.md)).
 - **MCP access, stage 1, after v0.6.0** ([ADR-0027](docs/adr/0027-mcp-principles.md)). A separate binary `myriarch-mcp` over stdio, read-only, authenticated with a personal API token that has a dedicated `mcp` purpose and acting strictly as the token owner. A design record with the tool catalog comes with the implementation.
 - **Authenticode signing of the Windows release files** ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)). Until then they carry the Sigstore signature of the release only.
 - **Pull and merge requests from the UI for other changes**, for example raising a fleet's Git target version (GitLab and GitHub APIs), beyond the Kubernetes image update.
