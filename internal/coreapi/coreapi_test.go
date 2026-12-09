@@ -47,7 +47,7 @@ type fakeAuth struct {
 func (f *fakeAuth) Authenticate(r *http.Request) (*authz.Principal, error) {
 	h := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	switch h {
-	case "viewer", "operator", "admin":
+	case "viewer", "auditor", "fleet_operator", "operator", "admin":
 		return &authz.Principal{Type: authz.PrincipalToken, ID: "tok-" + h, Name: h, Role: domain.Role(h), AuthMethod: "api_token"}, nil
 	case "user-viewer", "user-operator":
 		return &authz.Principal{Type: authz.PrincipalUser, ID: f.userID.String(), Name: h, Role: domain.Role(strings.TrimPrefix(h, "user-")), AuthMethod: "local"}, nil
