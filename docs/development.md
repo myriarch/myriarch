@@ -1140,7 +1140,8 @@ updater in container mode. Nothing of that starts a service under systemd, repla
 back to nothing. `scripts/host-e2e/linux.sh` does: on a fresh Ubuntu runner VM of GitHub Actions (amd64 and arm64) it runs
 `install-linux.sh` as root, lets the services run under systemd, updates the collector with a real rollback, and removes everything
 again. It runs in CI only, in `.github/workflows/host-e2e.yml`: every night, for pull requests that touch the installer, the updater,
-the templates of a host or the harness, and on a manual run. It is not part of `ci-ok`.
+the templates of a host, the harness, the OpAMP endpoint of the server, the updater executor, the progress of a version rollout or the
+product identifiers (`internal/brand`), and on a manual run. It is not part of `ci-ok`.
 
 The job `first-host` is the test of the start page [First host in 15 minutes](getting-started/first-host.md) and of the production
 Compose setup. `scripts/host-e2e/first-host.sh` extracts the code blocks that follow a marker `<!-- first-host: NAME -->` in the page and

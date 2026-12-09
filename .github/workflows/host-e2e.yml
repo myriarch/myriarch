@@ -37,7 +37,8 @@
 # job shows the time from the start to the healthy host (the goal on the page is about 15 minutes).
 #
 # Not part of ci-ok: a pull request starts it only when it touches the installer, the updater, the templates of a host, the start
-# page or the harness; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
+# page, the harness, the OpAMP endpoint of the server, the updater executor, the progress of a version rollout or the product
+# identifiers; every night it runs against main; a manual run (workflow_dispatch) starts it on any branch. A new scenario is a new step
 # that calls it by name, with a timeout of its own (together the steps stay below the timeout of the job, see the step below); its
 # logs go to .cache/host-e2e/upload/<scenario>/, which the upload step below already covers.
 #
@@ -66,6 +67,10 @@ on:
       - 'internal/updater/**'
       - 'internal/artifact/**'
       - 'internal/install/**'
+      - 'internal/opamp/**'
+      - 'internal/executor/updaterexec/**'
+      - 'internal/rollout/progress.go'
+      - 'internal/brand/**'
       - 'internal/testutil/linuxhost/**'
       - 'VERSION'
       - 'hack/kind/versions.env'
