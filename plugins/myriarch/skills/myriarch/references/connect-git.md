@@ -15,8 +15,8 @@ Changing the server configuration and restarting, *Sync now*.
 
 ## Steps
 
-1. **Settings.** `gitops.enabled`, `repoUrl`, `branch` (default `main`), `path` (`config`), `auth.username` and
-   `auth.tokenFile` with a read-only token. Helm: the key `git-token` of the Secret `myriarch-secrets`, and the values under
+1. **Settings.** `gitops.enabled`, `gitops.repoUrl`, `gitops.branch` (default `main`), `gitops.path` (`config`),
+   `gitops.auth.username` and `gitops.auth.tokenFile` with a read-only token. Helm: the key `git-token` of the Secret `myriarch-secrets`, and the values under
    `config.gitops` with `config.gitops.enabled: true`. Compose: `secrets/git-token` and the `gitops` block of
    `myriarchd.yaml`, then `docker compose up -d --wait --force-recreate myriarchd` (the server reads the file at start only). A new token needs no restart: the server reads the file on every fetch. The
    user writes the token file; the agent never sees the value.

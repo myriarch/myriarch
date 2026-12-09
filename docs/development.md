@@ -1583,6 +1583,34 @@ the order and the types. External links are not checked offline. The links check
 site-absolute links, which Hugo and lychee validate); `front-matter --site` applies the rules of the site content to it. `make check-local` runs the same checks as the `docs` gate,
 and the `language` gate covers the English text of `docs/`, the root files and `.github/`.
 
+### The agent skill guard
+
+`go test ./internal/skilldoc/` keeps the agent skill in `plugins/myriarch/skills/myriarch/` in step with what it describes.
+It checks the API calls and request bodies against `api/openapi.yaml`, the links to the documentation (the whole path, the page
+and the anchor, with the heading rules of `scripts/check-docs.py`), the GitOps blocks against the validation of the server, the
+UI labels against `web/src/i18n/en.json`, and the size: 230 lines for `SKILL.md`, 120 for a guide. A path that leaves out a
+parameter (`/fleets/actions`) is not a call of the contract. A GitOps block counts every issue of the validation, also one that
+it causes in another file of the template. Every operation that needs the operator or admin role is named with its method and its
+path (`TestSkillCoversActions`). Every page of `docs/getting-started`, `docs/tasks` and `docs/operations` is linked by the skill
+or listed with a reason in `unlinked`, and `SKILL.md` links every guide. A guide lies directly in `references/`: a Markdown file
+elsewhere in the skill fails the test.
+
+The facts check (`TestSkillFacts`) compares the names that the skill uses with their references. It reads code spans and code
+blocks that are not YAML or JSON, checks every command of a line joined at `&&`, `||`, `;` and `|` and over `\` continuations, and
+reports a name that is only the tail of a full key:
+
+- subcommands and flags of the four binaries with `docs/reference/cli/`;
+- settings of the server, written with their full key (`gitops.auth.tokenFile`, not `auth.tokenFile`), with
+  `docs/reference/configuration.md`;
+- values of the Helm chart (a dotted name that starts with a top-level value, and the keys of `--set`) with
+  `deploy/helm/myriarch/values.schema.json`;
+- the roles table of `SKILL.md` with `internal/authz`: every permission has its words in `roleFacts` and stands in the row of the
+  lowest role that has it, so a new permission fails the test until the skill names it.
+
+A mismatch is fixed in the skill. The map `factsAllow` in `internal/skilldoc/facts_test.go` holds the rare name that is right
+and that a reference cannot show, each with its reason; it is empty, and an entry that the skill no longer needs is an error.
+Run `make docs-gen` first when a reference is out of date.
+
 ### Decision records
 
 Significant decisions are recorded as ADRs in `docs/adr/` (process in [docs/adr/README.md](adr/README.md)). Accepted records
