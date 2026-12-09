@@ -220,6 +220,7 @@ main() {
   trap 'fh_on_exit $?' EXIT
   trap 'he_log "interrupted"; exit 130' INT TERM
   he_require_fresh_host
+  he_host_opt_default
   HE_ACTIVE=1
   scenario_first_host
   local rc=$?

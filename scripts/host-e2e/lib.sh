@@ -195,6 +195,36 @@ he_require_fresh_host() {
   fi
 }
 
+# he_opt_state [dir]: "<mode string> <uid> <gid>" of the directory (default /opt), for example "drwxrwxrwx+ 0 0"; the plus sign
+# marks an ACL.
+he_opt_state() {
+  local line
+  line="$(LC_ALL=C ls -ldn -- "${1:-/opt}")" || return 1
+  printf '%s' "${line}" | awk '{ printf "%s %s %s", $1, $3, $4 }'
+}
+
+# he_host_opt_default [dir]: gives /opt the default of a host (0755 root:root, no ACL) when it is not that already.
+# Why: the hosted runner images of GitHub ship /opt as drwxrwxrwx with an ACL, for the tool cache in /opt/hostedtoolcache and
+# similar directories. The Linux installer works below /opt/myriarch and stops with directory_unsafe when /opt or a directory above it
+# can be written by its group or by others, or does not belong to root: the check is right, and a real host has /opt 0755
+# root:root. So the runner is made to look like a host before the first install. Only /opt itself changes: the directories below
+# it, the tool cache among them, keep their own modes and owners. A host that is in the default state is left alone. The scenario
+# fails when /opt is still unsafe afterwards, because then every install below it would stop.
+he_host_opt_default() {
+  local dir="${1:-/opt}" before after
+  before="$(he_opt_state "${dir}")" || he_die "cannot read the mode of ${dir}"
+  case "${before}" in
+    "drwxr-xr-x 0 0") he_log "${dir} is as on a host (${before}); left alone"; return 0 ;;
+  esac
+  he_log "${dir} is not as on a host (${before}); setting it to 0755 root:root without an ACL"
+  if he_have setfacl; then he_sudo setfacl -b "${dir}" || he_log "setfacl -b ${dir} failed"; fi
+  he_sudo chown root:root "${dir}" || he_log "chown root:root ${dir} failed"
+  he_sudo chmod 0755 "${dir}" || he_log "chmod 0755 ${dir} failed"
+  after="$(he_opt_state "${dir}")" || he_die "cannot read the mode of ${dir}"
+  he_log "${dir} is now ${after}"
+  [ "${after}" = "drwxr-xr-x 0 0" ] || he_die "${dir} is still ${after} after the change; the installer would stop with directory_unsafe"
+}
+
 # The one gate through which the host is changed: root through sudo, after the guard.
 he_sudo() {
   he_require_ci
@@ -1021,6 +1051,7 @@ he_run_scenario() { # name function
   he_require_ci
   he_require_sudo
   he_require_fresh_host
+  he_host_opt_default
   HE_ACTIVE=1
   he_prepare_shared
   "${func}"

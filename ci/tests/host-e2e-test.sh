@@ -576,6 +576,40 @@ t_noexec_window() {
 }
 expect_ok "the one-command scenario runs its command inside the noexec window" t_noexec_window
 
+# ---- /opt as on a host (the installer stops with directory_unsafe when /opt can be written by others) -----------------------------
+# A stand-in for he_opt_state that answers with the states of FIRST and AFTER one after the other, he_sudo that only reports, and
+# he_have that knows setfacl only when HAVE_SETFACL=1.
+opt_default() { # first after have_setfacl
+  bash -c '. "$1"; n="$(mktemp)"; t_first="$2"; t_after="$3"; setfacl_there="$4"
+    he_opt_state() { if [ ! -s "${n}" ]; then echo 1 > "${n}"; printf "%s" "${t_first}"; else printf "%s" "${t_after}"; fi; }
+    he_sudo() { echo "gate: $*"; }
+    he_have() { [ "$1" != setfacl ] || [ "${setfacl_there}" = 1 ]; }
+    he_log() { :; }
+    he_die() { echo "die: $*"; exit 1; }
+    he_host_opt_default /opt && echo ok; rm -f "${n}"' _ "${LIB}" "$1" "$2" "$3" 2>&1
+}
+OUT="$(opt_default "drwxrwxrwx+ 0 0" "drwxr-xr-x 0 0" 1)"
+[ "${OUT}" = $'gate: setfacl -b /opt\ngate: chown root:root /opt\ngate: chmod 0755 /opt\nok' ] && ok "a writable /opt with an ACL loses the ACL, goes to root:root and 0755, and passes" || fail "he_host_opt_default on a runner: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(opt_default "drwxrwxrwx 1000 1000" "drwxr-xr-x 0 0" 0)"
+[ "${OUT}" = $'gate: chown root:root /opt\ngate: chmod 0755 /opt\nok' ] && ok "without setfacl the owner and the mode are still set" || fail "he_host_opt_default without setfacl: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(opt_default "drwxr-xr-x 0 0" "drwxr-xr-x 0 0" 1)"
+[ "${OUT}" = "ok" ] && ok "a /opt as on a host is left alone: no call of sudo" || fail "he_host_opt_default on a host: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(opt_default "drwxrwxrwx+ 0 0" "drwxrwxrwx+ 0 0" 1)"
+case "${OUT}" in *"die: /opt is still drwxrwxrwx+ 0 0 after the change"*) ok "a /opt that stays unsafe ends the scenario" ;; *) fail "he_host_opt_default with a /opt that stays unsafe: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+case "${OUT}" in *$'\nok') fail "a /opt that stays unsafe did not stop the scenario" ;; *) ok "... and nothing after it runs" ;; esac
+t_opt_state() { mkdir -p "${W}/optstate"; chmod 0755 "${W}/optstate"; [ "$(in_lib -- he_opt_state "${W}/optstate" | awk '{print substr($1, 1, 10), NF}')" = "drwxr-xr-x 3" ]; }
+expect_ok "he_opt_state reads the mode string of a directory" t_opt_state
+t_opt_order() { # the scenarios normalize /opt after the fresh-host proof and before anything installs
+  local a b
+  for f in "${LIB}:he_run_scenario" "${HE}/first-host.sh:main"; do
+    b="$(body_of "${f%%:*}" "${f##*:}")"
+    a="$(printf '%s\n' "${b}" | grep -n 'he_require_fresh_host' | head -n 1 | cut -d: -f1)"
+    b="$(printf '%s\n' "${b}" | grep -n 'he_host_opt_default' | head -n 1 | cut -d: -f1)"
+    [ -n "${a}" ] && [ -n "${b}" ] && [ "${a}" -lt "${b}" ] || { echo "${f%%:*}"; return 1; }
+  done
+}
+expect_ok "both entry points call he_host_opt_default right after he_require_fresh_host" t_opt_order
+
 # ---- the throwaway CA and the https file server -----------------------------------------------------------------------------------
 mode_of() { case "$(uname -s)" in Darwin) stat -f %Lp "$1" ;; *) stat -c %a "$1" ;; esac; }
 if openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout /dev/null -out /dev/null -days 1 -subj /CN=t -addext basicConstraints=critical,CA:TRUE >/dev/null 2>&1; then
