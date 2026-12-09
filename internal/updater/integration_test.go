@@ -173,6 +173,10 @@ type artifactServer struct {
 	files map[string][]byte
 	hits  atomic.Int32
 	delay time.Duration
+	// busy answers the first n requests with 503 and Retry-After: 1.
+	busy atomic.Int32
+	// cut makes the first response end after half of its Content-Length.
+	cut atomic.Bool
 }
 
 func newArtifactServer(t *testing.T) *artifactServer {
@@ -190,8 +194,18 @@ func newArtifactServer(t *testing.T) *artifactServer {
 			http.NotFound(w, r)
 			return
 		}
+		if a.busy.Add(-1) >= 0 {
+			w.Header().Set("Retry-After", "1")
+			http.Error(w, "warming", http.StatusServiceUnavailable)
+			return
+		}
 		time.Sleep(a.delay)
 		w.Header().Set("Content-Length", itoa64(len(data)))
+		if a.cut.Swap(false) {
+			_, _ = w.Write(data[:len(data)/2])
+			w.(http.Flusher).Flush() // the headers and half of the body reach the client first
+			panic(http.ErrAbortHandler)
+		}
 		_, _ = w.Write(data)
 	}))
 	t.Cleanup(a.Close)
@@ -546,6 +560,43 @@ func TestUpdaterRollbackAndNoRetryLoop(t *testing.T) {
 	}, "retry suppressed")
 	assert.Equal(t, hits, h.art.hits.Load())
 	assert.Len(t, h.svc.Calls(), 4, "the supervisor is not restarted again")
+}
+
+func TestUpdaterRetriesA503BeforeTheBody(t *testing.T) {
+	h := newHarness(t)
+	archive := collectorArchive(t, "0.163.0")
+	url := h.art.add("0.163.0", archive)
+	h.art.busy.Store(2)
+	h.start()
+	h.srv.waitConnected()
+
+	h.srv.offerPackages(map[string]*protobufs.PackageAvailable{"": h.art.offer(url, "v0.163.0", archive)}, sha([]byte("1")))
+	h.srv.waitStatus("", protobufs.PackageStatusEnum_PackageStatusEnum_Installed)
+	assert.Equal(t, "0.163.0", h.active())
+	assert.EqualValues(t, 3, h.art.hits.Load(), "two refused attempts and the download")
+}
+
+func TestUpdaterCutBodyIsRefusedWithinTheMinute(t *testing.T) {
+	h := newHarness(t)
+	archive := collectorArchive(t, "0.163.0")
+	url := h.art.add("0.163.0", archive)
+	h.art.cut.Store(true)
+	h.start()
+	h.srv.waitConnected()
+
+	offer := h.art.offer(url, "v0.163.0", archive)
+	h.srv.offerPackages(map[string]*protobufs.PackageAvailable{"": offer}, sha([]byte("1")))
+	h.srv.waitStatus("", protobufs.PackageStatusEnum_PackageStatusEnum_InstallFailed)
+	assert.Equal(t, "0.162.0", h.active())
+	hits := h.art.hits.Load()
+
+	h.srv.offerPackages(map[string]*protobufs.PackageAvailable{"": offer}, sha([]byte("2")))
+	h.srv.eventually(func() bool {
+		s := h.srv.status("")
+		return s != nil && s.Status == protobufs.PackageStatusEnum_PackageStatusEnum_InstallFailed &&
+			bytes.Contains([]byte(s.ErrorMessage), []byte("not retrying for another"))
+	}, "re-offer refused within the minute")
+	assert.Equal(t, hits, h.art.hits.Load())
 }
 
 func TestUpdaterAcceptsNewInstanceUIDAndPersistsIt(t *testing.T) {

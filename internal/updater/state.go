@@ -31,6 +31,9 @@ type failureRecord struct {
 	Version string    `json:"version"`
 	Error   string    `json:"error"`
 	At      time.Time `json:"at"`
+	// Backoff is the wait before a re-offer is tried again. Zero (a record
+	// written by an older updater) means update.failedRetryBackoff.
+	Backoff time.Duration `json:"backoff,omitempty"`
 }
 
 // stateFile is the persisted content of <stateDir>/packages.json.
@@ -122,12 +125,14 @@ func (s *stateStore) setLastStatuses(ps *protobufs.PackageStatuses) error {
 	return s.update(func(st *stateFile) { st.LastStatuses = raw })
 }
 
-func (s *stateStore) recordFailure(contentHash []byte, version, msg string, now time.Time) error {
+// recordFailure remembers a failed install. backoff 0 means the configured
+// update.failedRetryBackoff.
+func (s *stateStore) recordFailure(contentHash []byte, version, msg string, now time.Time, backoff time.Duration) error {
 	return s.update(func(st *stateFile) {
 		if st.Failures == nil {
 			st.Failures = map[string]failureRecord{}
 		}
-		st.Failures[hex.EncodeToString(contentHash)] = failureRecord{Version: version, Error: msg, At: now.UTC()}
+		st.Failures[hex.EncodeToString(contentHash)] = failureRecord{Version: version, Error: msg, At: now.UTC(), Backoff: backoff}
 		for k, f := range st.Failures { // prune old entries
 			if now.Sub(f.At) > 24*time.Hour {
 				delete(st.Failures, k)
