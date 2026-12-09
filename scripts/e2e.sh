@@ -619,6 +619,8 @@ if [ "${E2E_HA:-1}" = 1 ]; then
     --data-dir "$E2E_DIR/b" -c "$E2E_DIR/overlay.yaml" --releases-fixtures "$E2E_DIR/fixtures" >/dev/null
   wait_until 60 "curl -sf $BASE_B/readyz"
   B_AGENTS=10
+  # the version rollouts that exist before the late joiners connect (the check below looks at the newer ones)
+  HA_OLD_ROLLOUTS=$(a '/rollouts?kind=version&limit=200' | jq -c '[.items[]?.id]')
   start_bg sim-b "$E2E_DIR/sim-b.log" ./bin/myriarch-sim run --server "ws://127.0.0.1:$PORT_B/v1/opamp" --token $TOKEN --agents $B_AGENTS --seed 99 \
     --updaters=true --fake-downloads=false --profile "examples/sim/e2e.yaml" --control-listen 127.0.0.1:$PORT_SIMB_CTL --metrics-listen 127.0.0.1:$PORT_SIMB_MET >/dev/null
   wait_until 60 '[ "$(a /system/info | jq "[.replicas[]|select(.id==\"replica-b\")][0].connections // 0")" -ge 10 ]'
@@ -628,6 +630,11 @@ if [ "${E2E_HA:-1}" = 1 ]; then
   # late joiners (older versions) are rolled out; approve everything
   wait_rollouts version "$STEP_TIMEOUT"; rc=$?
   if [ $rc = 0 ]; then pass "late joiners on replica-b (older versions) rolled out" "$(rollouts_summary version | jq -c 'map(select(.s=="completed"))|length') version rollouts completed"; else fail "late joiners version rollouts" "rc=$rc $(rollouts_summary version)"; fi
+  # wait_rollouts fails only for a paused or failed rollout, and a policy with a higher failure threshold does not pause at
+  # one failed target: a late joiner whose download was refused by the replica that is not the leader (503 while the file is
+  # not there yet) must show up as a failed target
+  HA_FAILED=$(a '/rollouts?kind=version&limit=200' | jq --argjson old "$HA_OLD_ROLLOUTS" '[.items[]? | select(.id as $i | $old | index($i) | not) | .counts.failed] | add // 0')
+  check_eq "version rollouts of the late joiners on replica-b ended without a failed target" 0 "$HA_FAILED"
   wait_rollouts config 120; rc=$?
   if [ $rc = 0 ]; then pass "config rollouts for the late joiners done" "rc=0"; else fail "config rollouts for the late joiners" "rc=$rc $(rollouts_summary config)"; fi
   sim_b_applied() { curl -s 127.0.0.1:$PORT_SIMB_MET/metrics | awk '/^myriarch_sim_configs_applied_total/{print int($2)}'; }
