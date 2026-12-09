@@ -516,11 +516,12 @@ printf 'stale\n' > "${UP}/stale.log"
 collect_now >/dev/null
 [ ! -e "${UP}/stale.log" ] && [ "$(tree_digest "${UP}")" = "${FIRST}" ] && ok "... and it starts from an empty directory (nothing stale is kept)" || fail "a stale file survived the collection"
 
-finish_run() { # failed aborted: the calls of he_finish_scenario in order, and what the upload directory holds at the time
+finish_run() { # failed aborted noexec: the calls of he_finish_scenario in order, and what the upload directory holds at the time
   prepare_scenario_dir
   bash -c '
     . "$1"
-    HE_SCENARIO=manual; HE_DIR="$2/manual"; HE_UP="$2/upload/manual"; HE_ACTIVE=1; HE_FAILED=$3; HE_ABORTED=$4
+    HE_SCENARIO=manual; HE_DIR="$2/manual"; HE_UP="$2/upload/manual"; HE_ACTIVE=1; HE_FAILED=$3; HE_ABORTED=$4; HE_TMP_NOEXEC=${5:-0}
+    he_sudo() { echo "gate: $*"; }
     has() { if [ -f "${HE_UP}/$1" ]; then echo yes; else echo no; fi; }
     he_fault_stop() { echo "fault_stop"; }
     he_diag() { echo "diag"; printf "journal\n" > "${HE_DIR}/diag/journal-myriarch-updater.txt"; }
@@ -529,7 +530,7 @@ finish_run() { # failed aborted: the calls of he_finish_scenario in order, and w
     he_reset_host() { echo "reset $* uninstall_saved=$(has uninstall-120000.log)"; printf "uninstalled\n" > "${HE_DIR}/uninstall-120000.log"; }
     he_summary() { echo "summary diag_saved=$(has diag/journal-myriarch-updater.txt) uninstall_saved=$(has uninstall-120000.log)"; }
     he_finish_scenario
-  ' _ "${LIB}" "${HOST_E2E_DIR}" "$1" "$2" 2>/dev/null
+  ' _ "${LIB}" "${HOST_E2E_DIR}" "$1" "$2" "${3:-0}" 2>/dev/null
 }
 WANT_FAILED=$'fault_stop\ndiag\nstop_tracked diag_saved=yes\nreset quiet uninstall_saved=no\nsummary diag_saved=yes uninstall_saved=yes'
 OUT="$(finish_run 1 0)"
@@ -540,6 +541,40 @@ OUT="$(finish_run 0 1)"
 WANT_PASSED=$'fault_stop\nstop_tracked diag_saved=no\nreset quiet uninstall_saved=no\nsummary diag_saved=no uninstall_saved=yes'
 OUT="$(finish_run 0 0)"
 [ "${OUT}" = "${WANT_PASSED}" ] && ok "a scenario without a failure collects them once, at the end, and takes no diagnostics" || fail "passed scenario: $(printf '%s' "${OUT}" | tr '\n' '|')"
+
+OUT="$(finish_run 0 0 1)"
+[ "${OUT}" = "gate: umount -l /tmp"$'\n'"${WANT_PASSED}" ] && ok "a scenario that ends inside the noexec window of /tmp takes it away first" || fail "noexec window at the end: $(printf '%s' "${OUT}" | tr '\n' '|')"
+body_of() { awk -v f="$2" '$0 ~ "^"f"\\(\\) *\\{" { on = 1 } on { print } on && /^}/ { exit }' "$1"; }
+body_of "${LIB}" he_finish_scenario | grep -q 'he_tmp_noexec_off' && ok "he_finish_scenario takes the noexec window away" || fail "he_finish_scenario does not call he_tmp_noexec_off"
+
+# ---- the noexec window of /tmp (the one-command scenario runs its command inside it) ----------------------------------------------
+t_tag_before() {
+  local t rc=0
+  for t in v0.4.0 v0.3.9 v0.4.0-rc.2; do in_lib -- he_tag_before "${t}" 0.4.1 || { echo "${t} is before 0.4.1"; rc=1; }; done
+  for t in v0.4.1 v0.4.1-rc.1 v0.10.0 v1.0.0 ""; do ! in_lib -- he_tag_before "${t}" 0.4.1 || { echo "'${t}' is not before 0.4.1"; rc=1; }; done
+  return "${rc}"
+}
+expect_ok "he_tag_before: a tag below 0.4.1 is before it, a pre-release of 0.4.1 and an empty tag are not" t_tag_before
+t_probe_exec_dir() { mkdir -p "${W}/probe"; ! in_lib -- he_tmp_is_noexec "${W}/probe" || return 1; [ -z "$(ls -A "${W}/probe")" ]; }
+expect_ok "he_tmp_is_noexec: a directory that allows programs is not noexec, and the probe is removed" t_probe_exec_dir
+noexec_calls() { # he_sudo-failure-pattern
+  bash -c '. "$1"; pat="$2"; he_sudo() { echo "gate: $*"; case "$*" in *"${pat}"*) return 1 ;; esac; }; he_tmp_is_noexec() { return 0; }
+    he_tmp_noexec_on && echo "on ${HE_TMP_NOEXEC}"; he_tmp_noexec_off && echo "off ${HE_TMP_NOEXEC}"; he_tmp_noexec_off && echo "again ${HE_TMP_NOEXEC}"' _ "${LIB}" "$1" 2>&1
+}
+WANT_ON=$'gate: mount --bind /tmp /tmp\ngate: mount -o remount,bind,noexec,nosuid,nodev /tmp\non 1\ngate: umount -l /tmp\noff 0\nagain 0'
+OUT="$(noexec_calls never-matches)"
+[ "${OUT}" = "${WANT_ON}" ] && ok "the noexec window is a bind mount that is remounted, and it is taken away once" || fail "noexec window: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(noexec_calls remount)"
+[ "${OUT}" = $'gate: mount --bind /tmp /tmp\ngate: mount -o remount,bind,noexec,nosuid,nodev /tmp\ngate: umount -l /tmp\noff 0\nagain 0' ] && ok "a remount that fails takes the bind mount away again" || fail "failed remount: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_noexec_window() {
+  local b on run off
+  b="$(body_of "${HE}/linux.sh" scenario_one_command)"
+  on="$(printf '%s\n' "${b}" | grep -n 'he_tmp_noexec_on' | head -n 1 | cut -d: -f1)"
+  run="$(printf '%s\n' "${b}" | grep -n 'he_command_run' | head -n 1 | cut -d: -f1)"
+  off="$(printf '%s\n' "${b}" | grep -n 'he_tmp_noexec_off' | head -n 1 | cut -d: -f1)"
+  [ -n "${on}" ] && [ -n "${run}" ] && [ -n "${off}" ] && [ "${on}" -lt "${run}" ] && [ "${run}" -lt "${off}" ]
+}
+expect_ok "the one-command scenario runs its command inside the noexec window" t_noexec_window
 
 # ---- the throwaway CA and the https file server -----------------------------------------------------------------------------------
 mode_of() { case "$(uname -s)" in Darwin) stat -f %Lp "$1" ;; *) stat -c %a "$1" ;; esac; }

@@ -49,6 +49,24 @@ func TestInstallSuccess(t *testing.T) {
 	}
 }
 
+// The updater downloads, stages and runs the preflight below its state directory and the install directory. It never uses the
+// temporary directory of the system, which hardened hosts mount noexec.
+func TestInstallDoesNotUseTheTemporaryDirectory(t *testing.T) {
+	skipOnWindows(t)
+	e := newEnv(t, "symlink")
+	e.installOld("0.162.0")
+	req := e.request("0.163.0", collectorArchive(t, "0.163.0"))
+	req.Signature = []byte(`{"bundle":true}`)
+	missing := filepath.Join(e.root, "no-such-dir")
+	t.Setenv("TMPDIR", missing)
+
+	require.NoError(t, e.inst.Install(context.Background(), req))
+
+	assert.Equal(t, "0.163.0", e.active())
+	assert.NoDirExists(t, missing)
+	e.noLeftovers()
+}
+
 func TestInstallKeepsOnlyKeepVersions(t *testing.T) {
 	skipOnWindows(t)
 	e := newEnv(t, "symlink")

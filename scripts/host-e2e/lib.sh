@@ -62,6 +62,7 @@ HE_VERSION_NEW=0.162.0
 # State of the run (he_init sets the per scenario values)
 HE_SCENARIO=""
 HE_DIR=""
+HE_TMP_NOEXEC=0   # 1 while /tmp is remounted noexec (he_tmp_noexec_on); he_finish_scenario takes it away again
 HE_UP=""
 HE_PIDS=""
 HE_RESULTS=""
@@ -948,6 +949,39 @@ he_prepare_shared() {
   else he_fail "mirror serves the supervisor in the layout cmd/opampsupervisor/v<version>/"; fi
 }
 
+# Hardened hosts mount /tmp noexec (a rule of the CIS benchmarks and of the DISA STIG). The window below is a bind mount of /tmp onto
+# itself that is then remounted noexec, nosuid and nodev: the files stay where they are, and umount -l takes the window away.
+# he_tag_before <tag> <X.Y.Z>: true when the release tag is lower than X.Y.Z (a pre-release of X.Y.Z counts as X.Y.Z; an empty tag is
+# never before: a run from this checkout has no tag).
+he_tag_before() {
+  [ -n "$1" ] || return 1
+  awk -v a="${1#v}" -v b="$2" 'BEGIN { sub(/-.*/, "", a); split(a, x, "."); split(b, y, "."); for (i = 1; i <= 3; i++) { if (x[i] + 0 < y[i] + 0) exit 0; if (x[i] + 0 > y[i] + 0) exit 1 } exit 1 }'
+}
+
+# he_tmp_is_noexec [dir]: true when a program in the directory (default /tmp) does not start (status 126).
+he_tmp_is_noexec() {
+  local dir="${1:-/tmp}" probe rc=0
+  probe="$(mktemp "${dir}/he-noexec-probe.XXXXXX")" || return 1
+  printf '#!/bin/sh\nexit 0\n' > "${probe}"
+  chmod 0755 "${probe}"
+  "${probe}" >/dev/null 2>&1 || rc=$?
+  rm -f "${probe}"
+  [ "${rc}" = 126 ]
+}
+
+he_tmp_noexec_on() {
+  he_sudo mount --bind /tmp /tmp || return 1
+  HE_TMP_NOEXEC=1
+  he_sudo mount -o remount,bind,noexec,nosuid,nodev /tmp || { he_tmp_noexec_off; return 1; }
+  he_tmp_is_noexec /tmp || { he_tmp_noexec_off; return 1; }
+}
+
+he_tmp_noexec_off() {
+  [ "${HE_TMP_NOEXEC}" = 1 ] || return 0
+  he_sudo umount -l /tmp || return 1
+  HE_TMP_NOEXEC=0
+}
+
 # Ends a scenario: the fault injector, diagnostics after a failure, the servers, a reset of the host, the artifacts.
 # After a failure the artifacts are collected twice. The first copy comes right after the diagnostics, before the part that can
 # take long (stopping the servers waits up to 40 s, the reset runs the uninstaller): a runner that cancels the step, for example
@@ -956,6 +990,7 @@ he_prepare_shared() {
 he_finish_scenario() {
   [ "${HE_ACTIVE}" = 1 ] || return 0
   HE_ACTIVE=0
+  he_tmp_noexec_off || true
   he_fault_stop
   if [ "${HE_FAILED}" -gt 0 ] || [ "${HE_ABORTED:-0}" = 1 ]; then
     he_diag

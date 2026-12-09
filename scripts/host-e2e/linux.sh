@@ -31,7 +31,8 @@
 #   3. an enrollment token created through the API at run time (a file with mode 0600; masked in the log, never printed)
 #   4. the command rendered through POST /api/v1/install/commands, as the dialog does; the response holds no token
 #   5. that command run unchanged as it stands (the command starts the privileged shell itself): the bundle with its pinned SHA-256,
-#      the plan from the server, collector and supervisor from the server with install grants, the checks of the installer itself
+#      the plan from the server, collector and supervisor from the server with install grants, the checks of the installer itself;
+#      with /tmp mounted noexec, as on hardened hosts (a release tag before 0.4.1 runs without it)
 #   6. the host registers: a healthy collector in the expected fleet at the target version of that fleet, the updater linked
 #   7. a configuration rollout: a changed blueprint in Git reaches the collector
 #   8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
@@ -287,6 +288,7 @@ he_config_rollouts_above() { # fleet count: a predicate, there are more configur
 scenario_one_command() {
   local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
   local arch token_file cmd_file ilog extra col upd target blueprint n_before r2 left log
+  local hardened=0 crc=0
 
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
@@ -346,7 +348,18 @@ scenario_one_command() {
 
   # ---- 5. the command, unchanged
   he_section "5. the command, unchanged"
-  if he_command_run "${cmd_file}" "${ilog}"; then
+  if he_tag_before "${HE_RELEASE_TAG:-}" 0.4.1; then
+    he_skip "/tmp is mounted noexec while the command runs" "the installer of ${HE_RELEASE_TAG} still works in TMPDIR"
+  elif he_tmp_noexec_on; then
+    hardened=1
+    he_pass "/tmp is mounted noexec while the command runs" "a program in /tmp does not start"
+  else
+    he_fail "/tmp is mounted noexec while the command runs" "the bind mount, the remount or the probe failed"
+    return 1
+  fi
+  he_command_run "${cmd_file}" "${ilog}" || crc=$?
+  he_tmp_noexec_off || he_fail "/tmp is mounted as before the step" "umount -l /tmp failed"
+  if [ "${crc}" = 0 ]; then
     he_pass "the command ran to the end" "$(tail -n 1 "${ilog}")"
   else
     he_fail "the command ran to the end" "$(grep -E 'ERROR|WARNING' "${ilog}" | tail -n 2 | tr '\n' ' ')"
@@ -368,6 +381,10 @@ scenario_one_command() {
     "$(he_sudo stat -c '%a %U:%G' /etc/myriarch/myriarch.env)/$(he_sudo stat -c '%a %U:%G' /etc/myriarch/enrollment-token)"
   left="$(he_sudo bash -c 'ls -d /root/myriarch-setup.* 2>/dev/null' || true)"
   he_check_eq "the working directory of the command below /root is gone" "" "${left}"
+  if [ "${hardened}" = 1 ]; then
+    he_check_contains "the installer worked below /opt/myriarch" "working directory: /opt/myriarch/install." "${log}"
+    he_check_eq "no working directory is left below /opt/myriarch or in /tmp" "" "$(ls -d /opt/myriarch/install.* /tmp/myriarch-install.* 2>/dev/null || true)"
+  fi
   he_wait_for 60 he_collector_running
   he_check_eq "the collector runs as otelcol" otelcol "$(ps -o user= -p "$(he_collector_pid)" 2>/dev/null | tr -d ' ')"
 

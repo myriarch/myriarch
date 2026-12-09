@@ -1284,7 +1284,9 @@ path (`http` only together with `--insecure`, the lab variant), and every reques
 
 1. validates its options (`option_conflict` for the ones that the plan decides: `--with-updater` and `--updater-*`, `--release-base-url`, `--supervisor-version`,
    `--verify-signatures skip`, `--collector-version latest`), reads the token from the file, and checks the host (`conflicting_install`, before the server is asked, so
-   no token leaves a host that cannot be installed);
+   no token leaves a host that cannot be installed); then it makes its working directory with `mktemp -d` below `/opt/myriarch` (mode 0700) after it checked
+   `/opt/myriarch` and every directory above it, after links (owned by root, not writable by group or others; `directory_unsafe`), also before the server is asked. `TMPDIR`
+   and `/tmp` are not used: the verifier copy and the new collector run from that directory;
 2. asks `POST /api/v1/install/plan` with the platform, the attributes it would report (`host.name` when the name of the host is plain, the site options and the environment),
    the fleet hint (`--fleet`) and the version it asks for (`--collector-version`), with the token as `Authorization: Bearer` read by `curl -K -` from standard input. It does
    not follow a redirect by itself: a redirect is followed (at most three) only when its target is on the origin of `--server` and https, else it ends the run
@@ -1297,7 +1299,7 @@ path (`http` only together with `--insecure`, the lab variant), and every reques
    `--server`, https (unless `--insecure`), with a plain path and the file name the installer expects (`otelcol-contrib_<v>_linux_<arch>.tar.gz`,
    `opampsupervisor_<v>_linux_<arch>`); `opamp.endpoint` names the host and port of `--server` with the scheme that goes with it (`wss` or `https` for an https server), because the
    token goes there next; the versions are plain `X.Y.Z[-pre]`; the fleet and the collector version equal what `--fleet` and `--collector-version` asked for (`plan_invalid`);
-4. takes the `myriarch-updater` that lies next to `deploy/` in the installer bundle (a regular, executable file, no link), copies it to the private working directory and uses the copy
+4. takes the `myriarch-updater` that lies next to `deploy/` in the installer bundle (a regular file, no link; the copy is made executable, so the mode in the bundle and the mount it was unpacked to do not matter), copies it to the working directory and uses the copy
    as the verifier (`--verifier` overrides it; `sigstore_verifier_missing` without either) and, when the plan says `updater.install=true`, as the updater to install (hashed again
    when it is copied into place). The TUF cache of the check is in the working directory, unless `--trusted-root` names a file;
 5. downloads collector and supervisor from the plan URLs with the grant of each as the bearer (retry policy of the other downloads, `download_failed`), checks `.sha256`, and verifies

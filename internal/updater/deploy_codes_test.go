@@ -385,7 +385,7 @@ func markdownSection(t *testing.T, doc, heading string) string {
 func TestPreflightCodesAreDocumented(t *testing.T) {
 	guide := markdownSection(t, readLF(t, "../../docs/tasks/connect-a-host.md"), "## When the installer stops")
 	readme := markdownSection(t, readLF(t, deployDir+"/windows/README.md"), "## Error codes")
-	for _, code := range []string{"conflicting_install", "supervisor_missing", "language_mode_unsupported"} {
+	for _, code := range []string{"conflicting_install", "supervisor_missing", "language_mode_unsupported", "directory_unsafe"} {
 		assert.NotEmpty(t, tableRow(guide, "`"+code+"`"), "the guide has a row for %s", code)
 		assert.NotEmpty(t, tableRow(readme, "`"+code+"`"), "the Windows README has a row for %s", code)
 	}
@@ -395,5 +395,18 @@ func TestPreflightCodesAreDocumented(t *testing.T) {
 		row := tableRow(doc, "`supervisor_missing`")
 		assert.Contains(t, row, "verifies the file again", "the %s says that a new run fetches a file that is gone or changed", name)
 		assert.Contains(t, row, "remove it yourself", "the %s tells to remove a directory or a link", name)
+	}
+}
+
+// The codes of the working directory of the Linux installer: the guide and the troubleshooting page say which directory the
+// installer checks, and what an exit status of 126 means.
+func TestWorkingDirectoryCodesAreDocumented(t *testing.T) {
+	docs := map[string]string{
+		"guide":           markdownSection(t, readLF(t, "../../docs/tasks/connect-a-host.md"), "## When the installer stops"),
+		"troubleshooting": markdownSection(t, readLF(t, "../../docs/operations/troubleshooting.md"), "## Installing a host from the server"),
+	}
+	for name, doc := range docs {
+		assert.Contains(t, tableRow(doc, "`directory_unsafe`"), "/opt/myriarch", "the %s names the directory of directory_unsafe", name)
+		assert.Contains(t, doc, "exit status 126", "the %s explains an exit status of 126", name)
 	}
 }

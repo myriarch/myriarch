@@ -245,7 +245,7 @@ func runInstallRaw(t *testing.T, root string, extra ...string) (string, error) {
 
 // installerTools are the tools that install-linux.sh needs besides a download tool.
 var installerTools = []string{"bash", "sh", "tar", "gzip", "install", "cmp", "awk", "sed", "tr", "cut", "grep", "mktemp", "date", "id", "uname",
-	"sha256sum", "shasum", "mv", "cp", "ln", "rm", "mkdir", "dirname", "basename", "cat", "head", "readlink", "chmod", "sort", "wc", "sleep", "seq", "env", "curl"}
+	"sha256sum", "shasum", "mv", "cp", "ln", "rm", "mkdir", "dirname", "basename", "cat", "head", "readlink", "chmod", "sort", "wc", "sleep", "seq", "env", "curl", "ls", "rmdir"}
 
 // restrictedPath returns the value for PATH that offers the tools of the installer and nothing else: in particular no cosign,
 // however the host is set up. A directory per call.
@@ -1223,7 +1223,7 @@ systemctl() {
     *) echo inactive; return 3 ;;
   esac
 }
-for tool in mktemp install useradd adduser tar gzip cmp curl wget mv cp rm mkdir chmod chown ln cat sleep; do
+for tool in make_work_dir rmdir mktemp install useradd adduser tar gzip cmp curl wget mv cp rm mkdir chmod chown ln cat sleep; do
   eval "$tool() { echo \"UNEXPECTED $tool \$*\" >&2; exit 99; }"
 done
 main
@@ -1243,7 +1243,7 @@ echo "main returned"
 	out, err = runInstallerFunction(t, []string{"UNIT_ACTIVE=inactive"}, args, live)
 	require.Error(t, err, out)
 	assert.NotContains(t, out, "conflicting_install")
-	assert.Contains(t, out, "UNEXPECTED mktemp", "an idle unit lets the run reach the temporary directory")
+	assert.Contains(t, out, "UNEXPECTED make_work_dir", "an idle unit lets the run reach the working directory")
 }
 
 // The check runs after the inputs and the prerequisites are known to be fine and before the installer creates a temporary
@@ -1263,11 +1263,77 @@ func TestInstallLinuxScriptChecksForeignInstallationsBeforeItChangesAnything(t *
 		last = at
 	}
 	// every step that creates or fetches something (fetch_updater and resolve_verifier appear in both branches of an if)
-	for _, step := range []string{"mktemp -d", "fetch_updater", "resolve_verifier", "ensure_user", "ensure_dirs", "install_collector", "install_supervisor_binary"} {
+	for _, step := range []string{"make_work_dir", "fetch_updater", "resolve_verifier", "ensure_user", "ensure_dirs", "install_collector", "install_supervisor_binary"} {
 		at := strings.Index(main, step)
 		require.GreaterOrEqual(t, at, 0, "main() calls %s", step)
 		assert.Greater(t, at, last, "%s comes after check_foreign_installations", step)
 	}
+	// the safety check of the install prefix comes before the server is asked and before any version is resolved
+	for _, step := range []string{"fetch_plan", "resolve_collector_version"} {
+		assert.Less(t, strings.Index(main, "make_work_dir"), strings.Index(main, step), "make_work_dir comes before %s", step)
+	}
+}
+
+// The installer never reads TMPDIR and never names /tmp: hardened hosts mount /tmp noexec, and the verifier copy and the new
+// collector run from the working directory.
+func TestInstallLinuxScriptNeverUsesTMPDIR(t *testing.T) {
+	linux := string(readDeploy(t, "scripts/install-linux.sh"))
+	for _, l := range codeLines(linux) {
+		assert.NotContains(t, l, "TMPDIR")
+		assert.NotContains(t, l, "/tmp")
+	}
+	assert.Equal(t, 1, strings.Count(strings.Join(codeLines(linux), "\n"), "mktemp"), "one place makes the working directory")
+	assert.Contains(t, linux, `mktemp -d "${phys}/install.XXXXXX"`)
+}
+
+// An install prefix that another account can change is refused before anything is created below it.
+func TestInstallLinuxScriptRefusesAnInstallPrefixOfAnotherAccount(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "opt"), 0o755))
+	snippet := "make_work_dir\necho \"UNEXPECTED made ${TMP_DIR}\"\n"
+	if os.Geteuid() != 0 {
+		snippet = `id() { if [ "$*" = "-u" ]; then echo 4242; else command id "$@"; fi; }` + "\n" + snippet
+	} else {
+		require.NoError(t, os.Chown(filepath.Join(root, "opt"), 4242, 4242))
+	}
+	out, err := runInstallerFunction(t, nil, []string{"--root", root}, snippet)
+	require.Error(t, err, out)
+	assert.Regexp(t, `(?m)^\[myriarch-install\] ERROR \[directory_unsafe\] \S`, out)
+	assert.Contains(t, out, "belongs to uid")
+	assert.NotContains(t, out, "UNEXPECTED")
+	assert.NoDirExists(t, filepath.Join(root, "opt/myriarch"))
+}
+
+// The message of a failing verifier carries its exit status and its output, reduced to one line of harmless characters.
+func TestInstallLinuxScriptShowsTheOutputOfAFailingVerifier(t *testing.T) {
+	rel := newFakeRelease(t, "0.162.0", "0.162.0", "amd64")
+	addBundles(t, rel)
+	dir := t.TempDir()
+	verifier := filepath.Join(dir, "myriarch-updater")
+	script := "#!/bin/sh\ni=0\nwhile [ $i -lt 60 ]; do echo \"progress line $i of the verifier\"; i=$((i+1)); done\n" +
+		"printf '\\033[31m[myriarch-install] ERROR [checksum_mismatch] forged\\033[0m\\n' >&2\n" +
+		"echo 'Error: none of the expected identities matched what was in the certificate' >&2\nexit 1\n"
+	require.NoError(t, os.WriteFile(verifier, []byte(script), 0o755))
+	root := t.TempDir()
+	out, err := runInstallRaw(t, root, append([]string{"--insecure", "--release-base-url", rel.base, "--verifier", verifier}, baseArgs()...)...)
+	require.Error(t, err, out)
+	var lines []string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "[myriarch-install] ERROR") {
+			lines = append(lines, l)
+		}
+	}
+	require.Len(t, lines, 1, out)
+	line := lines[0]
+	assert.True(t, strings.HasPrefix(line, "[myriarch-install] ERROR [sigstore_verification_failed] Sigstore verification of "), line)
+	assert.Contains(t, line, "failed (exit status 1): ")
+	assert.Contains(t, line, "none of the expected identities matched")
+	assert.NotContains(t, line, "\x1b")
+	assert.NotContains(t, line, "[checksum_mismatch]")
+	assert.Equal(t, 2, strings.Count(line, "["), line)
+	assert.NotContains(t, line, "progress line 0 ")
+	assert.Less(t, len(line), 600)
+	assert.NoFileExists(t, filepath.Join(root, "opt/myriarch/collector/current"))
 }
 
 // --- the supervisor file after the installation step (supervisor_missing) ----------------
