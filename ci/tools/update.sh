@@ -107,8 +107,8 @@ raised() {
   esac
 }
 
-# semver_ge a b: a >= b for plain vX.Y.Z versions (sort -V orders them correctly)
-semver_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; }
+# semver_ge a b: a >= b in the order of Go module versions; a pre-release or pseudo-version ranks below its release
+. "${CI_DIR}/tools/semver.sh"
 
 tools=("$@"); [ "$#" -gt 0 ] || tools=(crane gotestsum govulncheck go-licenses gitleaks yq kubeconform kustomize helm cosign goreleaser kind actionlint gh go-winres)
 for t in "${tools[@]}"; do
