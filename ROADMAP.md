@@ -2,7 +2,7 @@
 
 This roadmap lists what the released versions of myriarch contain, what comes next, what is intended for later and what is deliberately not planned. It describes direction, not commitments: items move when contributors, users and upstream projects move. Decisions that shape the roadmap are recorded in the [decision records](docs/adr/README.md), and the current design is in [docs/architecture.md](docs/architecture.md).
 
-Support levels apply to every item. In v0.1.0, container mode and Linux hosts are **beta**, Windows hosts are **experimental**, and the Helm chart is **experimental** ([ADR-0021](docs/adr/0021-publication-gates-and-v0-1-0-scope.md)). In v0.2.0, the server chart is **beta**, the collector chart is **experimental**, and the levels of hosts and container mode stay as they are. In v0.3.0, the `gitops-pr` executor is **experimental** and all other levels stay as they are; the table is in [Support levels and tested platforms](docs/operations/tested-platforms.md).
+Support levels apply to every item. In v0.1.0, container mode and Linux hosts are **beta**, Windows hosts are **experimental**, and the Helm chart is **experimental** ([ADR-0021](docs/adr/0021-publication-gates-and-v0-1-0-scope.md)). In v0.2.0, the server chart is **beta**, the collector chart is **experimental**, and the levels of hosts and container mode stay as they are. In v0.3.0, the `gitops-pr` executor is **experimental**. In v0.4.0, the production setup with Docker Compose is **beta** and all other levels stay as they are; the table is in [Support levels and tested platforms](docs/operations/tested-platforms.md).
 
 ## Released: v0.1.0 (alpha)
 
@@ -53,15 +53,18 @@ The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-
 - **Version updates on Kubernetes** ([ADR-0026](docs/adr/0026-collector-version-updates-on-kubernetes.md)). The experimental `gitops-pr` executor: an update opens a pull or merge request in the deployment repository that bumps the collector image. Completion is still decided by the version the agent reports. Container mode stays an explicit opt-in for air-gapped and edge clusters.
 - The Windows files of v0.3.0 ship without an Authenticode signature, under a reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md), [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)); see Authenticode signing under "Later".
 
+## Released: v0.4.0, "Easy to start"
+
+The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md); the upgrade notes are in the [changelog](CHANGELOG.md) and in [Upgrade myriarch](docs/operations/upgrade.md).
+
+- **First-time setup in the web UI:** a Get started card, the dialog **Connect repository**, which writes the Helm values, the `myriarchd.yaml` block and the token command in the browser without seeing a token, a fleet check and a CA file in the Add host dialog, and next steps on empty pages and first-run errors.
+- **Installation for production:** Docker Compose on one host with TLS, PostgreSQL and a Git source over HTTPS (beta), and the production profile of the Helm chart, both installed in CI; the hardening guide; and the start page [First host in 15 minutes](docs/getting-started/first-host.md), whose commands run in CI.
+- **The documentation split** into a user manual and an administrator manual, with a page on network flows and firewall rules.
+- The Windows files of v0.4.0 ship without an Authenticode signature, under a reviewed exception for this tag ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)); see Authenticode signing under "Later".
+
 ## Next
 
-The order of the next three versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
-
-### v0.4.0, "Easy to start"
-
-- **First-time setup in the web UI:** a guided path from the first sign-in to the first connected host, including connecting the Git repository from the browser without writing YAML (the dialog never sees a token), empty pages with help, and error messages that name the next step.
-- **Installation for production:** Docker Compose with TLS, PostgreSQL and a Git source, tested in CI; a Helm profile for production that CI installs; a hardening guide; and a start page "first host in 15 minutes" whose commands run in CI.
-- **The documentation split** into a user manual and an administrator manual.
+The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
 
 ### v0.5.0, "Run it in your organization"
 
