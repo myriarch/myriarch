@@ -879,4 +879,66 @@ t_functions_defined() {
 }
 expect_ok "every he_ and fh_ function that first-host.sh and linux.sh call is defined" t_functions_defined
 
+# ---- the scenario upgrade: the cold cache of the server, the paths of the installer -------------------------------------------------
+# he_api is replaced by canned answers: a list of artifacts of two platforms and a ready and a pending record; he_wait_for runs once.
+CACHE_STUB='
+  he_api() {
+    case "$1 $2" in
+      "GET /artifacts?"*) cat "${FAKE_ARTIFACTS}" ;;
+      "POST /artifacts/actions/prefetch") printf "%s" "$3" > "${HE_DIR}/prefetch-body.json"; echo "{\"items\":[]}" ;;
+    esac
+  }
+  he_wait_for() { shift; "$@"; }'
+SHA_A="$(printf 'a%.0s' $(seq 1 64))"
+SHA_B="$(printf 'b%.0s' $(seq 1 64))"
+printf '{"items":[{"os":"linux","arch":"arm64","status":"ready","sha256":"%s"},{"os":"linux","arch":"amd64","status":"ready","sha256":"%s"}]}\n' "${SHA_B}" "${SHA_A}" > "${W}/artifacts-ready.json"
+printf '{"items":[]}\n' > "${W}/artifacts-none.json"
+cache_run() { # artifacts-file body...: runs the body in a shell with the library, the stand-ins above and a scratch HE_DIR
+  local list="$1"; shift
+  rm -rf "${W}/cachedir"; mkdir -p "${W}/cachedir/api" "${W}/cachedir/data/artifacts/sha256"
+  FAKE_ARTIFACTS="${list}" bash -c '. "$1"; shift; HE_DIR="$1"; shift; HE_RESULTS="${HE_DIR}/results.txt"; : > "${HE_RESULTS}"; he_arch() { echo amd64; }
+    '"${CACHE_STUB}"'
+    eval "$1"; echo "passed=${HE_PASSED} failed=${HE_FAILED}"' _ "${LIB}" "${W}/cachedir" "$@" 2>/dev/null
+}
+OUT="$(cache_run "${W}/artifacts-ready.json" 'he_artifact_sha 0.162.0')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = "${SHA_A}" ] && ok "he_artifact_sha reads the SHA-256 of the archive of this platform" || fail "he_artifact_sha: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_artifact_sha 0.162.0; he_artifact_ready 0.162.0 && echo ready || echo not-ready')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = "not-ready" ] && ok "without a ready record nothing is ready" || fail "he_artifact_ready: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf x > "$(he_artifact_cache_path "'"${SHA_A}"'")"; he_cold_cache 0.162.0; echo "sha=${HE_COLD_SHA} file=$([ -e "$(he_artifact_cache_path "'"${SHA_A}"'")" ] && echo yes || echo no)"; cat "${HE_DIR}/prefetch-body.json"')"
+case "${OUT}" in
+  *"sha=${SHA_A} file=no"*"passed=2 failed=0"*) ok "he_cold_cache removes the cached file, keeps the record and reports its SHA-256" ;;
+  *) fail "he_cold_cache: $(printf '%s' "${OUT}" | tr '\n' '|')" ;;
+esac
+case "${OUT}" in *'"distribution":"otelcol-contrib"'*'"platforms":["linux/amd64"]'*) ok "... after a prefetch for the platform of this machine" ;; *) fail "the prefetch body: ${OUT}" ;; esac
+case "${OUT}" in *"passed=2 failed=0"*) ok "... with the file in the cache before and gone after as evidence" ;; *) fail "he_cold_cache results: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_wait_for() { return 1; }; he_cold_cache 0.162.0 || echo returned-1')"
+case "${OUT}" in *"returned-1"*"failed=1"*) ok "an archive that never becomes ready fails the step" ;; *) fail "he_cold_cache without a record: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf same > "$(he_artifact_cache_path "'"${SHA_A}"'")"; he_cold_cache_refilled "'"${SHA_A}"'"')"
+case "${OUT}" in *"failed=1"*) ok "a refilled file whose content is not the pinned one fails" ;; *) fail "he_cold_cache_refilled with other content: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'he_cold_cache_refilled "'"${SHA_A}"'"')"
+case "${OUT}" in *"failed=1"*) ok "a file that did not come back fails" ;; *) fail "he_cold_cache_refilled without a file: ${OUT}" ;; esac
+printf 'same' > "${W}/refill-content"
+WANT_SHA="$(bash -c ". '${LIB}'; he_sha256 '${W}/refill-content'")"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf same > "$(he_artifact_cache_path "'"${WANT_SHA}"'")"; he_cold_cache_refilled "'"${WANT_SHA}"'"')"
+case "${OUT}" in *"passed=1 failed=0"*) ok "a refilled file with the pinned content passes" ;; *) fail "he_cold_cache_refilled with the right content: ${OUT}" ;; esac
+t_upgrade_order() { # the cold cache comes before the old updater updates, and the new bundle comes after both
+  local b cold upd bundle clear
+  b="$(body_of "${HE}/linux.sh" scenario_upgrade)"
+  cold="$(printf '%s\n' "${b}" | grep -n 'he_cold_cache "' | head -n 1 | cut -d: -f1)"
+  upd="$(printf '%s\n' "${b}" | grep -n 'he_update_with_rollback' | head -n 1 | cut -d: -f1)"
+  bundle="$(printf '%s\n' "${b}" | grep -n 'he_bundle_prepare' | head -n 1 | cut -d: -f1)"
+  clear="$(printf '%s\n' "${b}" | grep -n 'actions/clear-version-selection' | head -n 1 | cut -d: -f1)"
+  [ -n "${cold}" ] && [ -n "${upd}" ] && [ -n "${bundle}" ] && [ -n "${clear}" ] && [ "${cold}" -lt "${upd}" ] && [ "${upd}" -lt "${bundle}" ] && [ "${bundle}" -lt "${clear}" ]
+}
+expect_ok "the scenario upgrade empties the cache, updates through the old updater, upgrades the host, then steps back" t_upgrade_order
+t_paths() {
+  bash -c '. "$1"; HE_INSTALL_ROOT=/srv/x; HE_CONFIG_DIR=/srv/etc
+    [ "$(he_collector_current)" = /srv/x/collector/current ] && [ "$(he_collector_version_dir 1.2.3)" = /srv/x/collector/versions/1.2.3 ] \
+      && [ "$(he_updater_installed_binary)" = "/srv/x/updater/$(he_brand UpdaterBinary)" ] && [ "$(he_updater_config_file)" = /srv/etc/updater.yaml ] \
+      && [ "$(he_updater_unit)" = "$(he_brand UpdaterServiceName)" ] && [ -n "$(he_updater_unit)" ]' _ "${LIB}"
+}
+expect_ok "the path helpers derive from HE_INSTALL_ROOT, HE_CONFIG_DIR and internal/brand" t_paths
+t_paths_default() { bash -c '. "$1"; [ "$(he_collector_current)" = /opt/myriarch/collector/current ] && [ "$(he_updater_config_file)" = /etc/myriarch/updater.yaml ]' _ "${LIB}"; }
+expect_ok "... and default to the directories of the installer" t_paths_default
+
 finish_tests "host-e2e-test"

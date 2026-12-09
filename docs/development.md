@@ -1210,10 +1210,13 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    (`he_update_with_rollback`).
 9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
 
-The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) upgrades a Linux host from the release pinned in
-`hack/kind/versions.env`. It upgrades the host side only (the installer, `myriarch-updater` and the units); the supervisor binary
-follows the collector version of the fleet and is not replaced by the second run, only its configuration comes from the new
-templates. `myriarchd` is not a host service, and the upgrade test on kind covers the upgrade of the server.
+The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) tests a Linux host of the release pinned in
+`hack/kind/versions.env` against the server of the commit: the updater of the previous release updates the collector through a cold
+artifact cache, the host is upgraded, and the updater of the commit takes the step back. It covers the host side only (the installer,
+`myriarch-updater` and the units); the supervisor binary follows the collector version of the fleet and is not replaced by the second
+run, only its configuration comes from the new templates. `myriarchd` is not a host service, and the upgrade test on kind covers the
+upgrade of the server. The pairing is the rule of the [compatibility](design/updater-protocol.md#compatibility) section of the updater
+protocol.
 
 1. The published installer bundle of the release in `UPGRADE_PREVIOUS_VERSION` of `hack/kind/versions.env`, downloaded and verified
    keyless as with `HOST_E2E_RELEASE_TAG` in `one-command` (`he_bundle_fetch_release`).
@@ -1222,15 +1225,32 @@ templates. `myriarchd` is not a host service, and the upgrade test on kind cover
 3. The host registers. The harness records the IDs of the collector and updater agents, the fleet, the collector version, `in_sync`,
    health and the version and binary of the updater. After the first install the harness shortens the waits of the updater in
    `/etc/myriarch/updater.yaml` (`he_tune_installed_updater`), as in `one-command`.
-4. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
+4. The cold cache. The harness prefetches the archive of the new collector version
+   (`POST /api/v1/artifacts/actions/prefetch`), waits until the record is `ready`, reads its SHA-256 and removes the cached file
+   `<data dir>/artifacts/sha256/<sha256>` (`he_cold_cache`). The record stays `ready`, so the rollout offers the package at once and
+   the download takes the path of a missing file: the server fetches the archive from the mirror and checks it against the pinned
+   SHA-256. The next step checks that the file is back, with the SHA-256 of the record. The harness has one server, which stands in for
+   a replica with a cold cache; the second replica stays covered by `scripts/e2e.sh`.
+5. The update through the updater of the previous release, as the UI starts it (`he_update_with_rollback`): the new collector is
+   killed during the health check, the old updater rolls back, the rollout pauses.
+6. `retry-failed`: the old updater succeeds.
+7. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
    directory, the command is rendered again and run, as an operator does who copies it again.
-5. The same two agents and no extra agent; the collector keeps its version and fleet and is `in_sync` and healthy; both units are
-   active and enabled; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
+8. The same two agents and no extra agent; the collector keeps its fleet and the version that the update chose and is `in_sync` and
+   healthy; both units are active and enabled; the version directory of the previous version is still there and the marker of the
+   new one names it; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
    `/etc/myriarch/updater.yaml` is written from the new template again, so the shortened waits are gone; `myriarch.env` and the
    token file are unchanged.
-6. The harness shortens the waits again, because the second run wrote the file from the new template. A version update through the
-   new updater with the rollback and the retry (`he_update_with_rollback`), then
-   `install-linux.sh --uninstall --purge` and the proof that nothing is left.
+9. Back to the Git target through the updater of the commit. The harness shortens the waits again, waits until the updater is online
+   and clears the selection (`POST /api/v1/fleets/<fleet>/actions/clear-version-selection`). The Git target is lower than the running
+   version and the frame of the fleet has `allowDowngrade: false`: the return is no selection, and the updater allows exactly this
+   step back because the marker of the active version names the target as its previous version
+   ([Conflict rules](design/version-selection.md#conflict-rules)). The test checks the answer (`git/<version>`), the new rollout and
+   its completion, the collector version, `current`, the running binary, the package status and the audit entry `fleet.version.clear`.
+10. `install-linux.sh --uninstall --purge` and the proof that nothing is left.
+
+The scenario adds about three minutes to the job. With `HOST_E2E_RELEASE_TAG` the flow is the same; step 7 uses the published bundle of
+that release.
 
 Nothing in the log or the upload may hold the token: the harness masks it, the installer and the command never print it, and the
 upload takes the allow-list of files only, never the token file, `command.sh` or `commands-response.json`. The test of the script

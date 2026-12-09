@@ -588,9 +588,57 @@ he_select_version() { # fleet version reason expected-target-version: prints the
   jq -r '.rolloutId // empty' "${resp}"
 }
 
+# ---- the artifact cache of the server (the scenario "upgrade" empties it on purpose)
+# Verified files are content-addressed: <data dir>/artifacts/sha256/<hex> (internal/artifact, Cache.path), and the data directory of
+# the dev server is HE_DIR/data (he_server_start). The collector distribution is the one of the GitOps fixture.
+HE_COLLECTOR_DISTRIBUTION=otelcol-contrib
+he_artifact_cache_path() { printf '%s/data/artifacts/sha256/%s' "${HE_DIR}" "$1"; } # sha256
+he_artifact_sha() { # version: the SHA-256 (lower-case hex) of the ready archive for the platform of this machine; nothing if there is none
+  he_api GET "/artifacts?distribution=${HE_COLLECTOR_DISTRIBUTION}&version=$1&status=ready&limit=50" \
+    | jq -r --arg a "$(he_arch)" '[.items[]? | select(.os == "linux" and .arch == $a) | .sha256][0] // empty'
+}
+he_artifact_ready() { [ -n "$(he_artifact_sha "$1")" ]; } # version: a predicate for he_wait_for
+# he_cold_cache VERSION: makes the archive of the version ready in the cache of the server, then removes the cached file and keeps the
+# record, so that the next download takes the path of a missing file (Cache.ensureLocal: fetch from the mirror, check against the pinned
+# SHA-256). Sets HE_COLD_SHA. Records PASS or FAIL, so the log shows that the file was there and that it is gone.
+HE_COLD_SHA=""
+he_cold_cache() {
+  local version="$1" body file sha
+  HE_COLD_SHA=""
+  body="$(jq -nc --arg v "${version}" --arg p "linux/$(he_arch)" --arg d "${HE_COLLECTOR_DISTRIBUTION}" '{distribution: $d, version: $v, platforms: [$p]}')"
+  he_api POST /artifacts/actions/prefetch "${body}" > "${HE_DIR}/api/prefetch-${version}.json" 2>/dev/null || true
+  if ! he_wait_for 120 he_artifact_ready "${version}"; then
+    he_fail "the archive of ${version} is ready in the cache of the server" "not ready after 120 s (api/prefetch-${version}.json)"
+    return 1
+  fi
+  sha="$(he_artifact_sha "${version}")"
+  if ! [[ "${sha}" =~ ^[0-9a-f]{64}$ ]]; then he_fail "the record of the archive of ${version} has a SHA-256" "'${sha}'"; return 1; fi
+  file="$(he_artifact_cache_path "${sha}")"
+  he_check_eq "the archive of ${version} is in the cache of the server" yes "$([ -f "${file}" ] && echo yes || echo no)"
+  rm -f "${file}"
+  he_check_eq "the cached file is removed, the record stays ready: the download is a cold serve" "no/${sha}" \
+    "$([ -e "${file}" ] && echo yes || echo no)/$(he_artifact_sha "${version}")"
+  HE_COLD_SHA="${sha}"
+}
+# he_cold_cache_refilled SHA: the download brought the file back, and its content is the one that the record pins.
+he_cold_cache_refilled() {
+  local file got=""
+  file="$(he_artifact_cache_path "$1")"
+  [ -f "${file}" ] && got="$(he_sha256 "${file}")"
+  he_check_eq "the cached file is back after the download, with the SHA-256 of the record" "$1" "${got}"
+}
+
 # ------------------------------------------------------------------------------------------------- the host side ---
 HE_INSTALLER_NAME=install-linux.sh
 HE_INSTALL_ROOT=/opt/myriarch
+HE_CONFIG_DIR=/etc/myriarch
+
+# Where the installer puts things, derived from the two directories above and from internal/brand (never typed out in a check).
+he_updater_unit() { he_brand UpdaterServiceName; }
+he_updater_installed_binary() { printf '%s/updater/%s' "${HE_INSTALL_ROOT}" "$(he_brand UpdaterBinary)"; }
+he_updater_config_file() { printf '%s/updater.yaml' "${HE_CONFIG_DIR}"; }
+he_collector_current() { printf '%s/collector/current' "${HE_INSTALL_ROOT}"; }
+he_collector_version_dir() { printf '%s/collector/versions/%s' "${HE_INSTALL_ROOT}" "$1"; }
 
 # The installer of the checkout, as root, with the throwaway CA for the downloads of this process only.
 he_installer() { # installer arguments...

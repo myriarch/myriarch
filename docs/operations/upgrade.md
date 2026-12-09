@@ -54,7 +54,9 @@ version and the updater image are part of the pod template. See [Install collect
 
 ## Hosts
 
-Hosts keep working with the updater they have. To give a host the updater of the new release, run the installer of the new version
+Hosts keep working with the updater they have: server N supports the updater of its own minor version and of every patch of the
+previous minor version, so upgrade the server first and the hosts afterwards ([Compatibility](../design/updater-protocol.md#compatibility)).
+A host that you install or run again from server N gets updater N. To give a host the updater of the new release, run the installer of the new version
 on it again; it brings the host to the requested state. It renders `/etc/myriarch/updater.yaml` from the template of the bundle
 again, so local edits of that file are lost (`myriarch.env` keeps its other lines; its token line and the token file get the token of the command). In practice:
 
@@ -85,8 +87,9 @@ Going back to v0.1.0 is not supported: it does not check the schema. Restore the
   and audited actions, upgrades to the chart and image of the commit with the same values, and compares fleets, assignments and the
   audit log and checks that the agents connect again ([hack/kind/README.md](../../hack/kind/README.md#upgrade-test)).
 - The scenario `upgrade` of the workflow `host-e2e` installs a Linux host with the installer bundle of the previous release against
-  the server of the commit, runs the install command again with the bundle of the commit and updates the collector through the new
-  updater.
+  the server of the commit and empties the artifact cache of the server. The updater of the previous release then updates the
+  collector (with a rollback and a retry), the install command runs again with the bundle of the commit, and the updater of the
+  commit takes the step back to the Git target.
 - The job `charts` of the workflow `e2e-kind` installs both charts and the production profile on two Kubernetes versions; it does not upgrade.
 - The migrations are applied up and down in the tests of `internal/store/migrations`, and the headers of the migrations are checked
   against their effect on the compatibility level.

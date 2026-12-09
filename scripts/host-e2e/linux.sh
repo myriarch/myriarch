@@ -38,14 +38,20 @@
 #   8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
 #      retry succeeds)
 #   9. install-linux.sh --uninstall --purge, and nothing is left (also the working directory of the command below /root)
-# Scenario "upgrade" (ADR-0048; the host side only: myriarchd is not a host service, the kind probe covers the server):
+# Scenario "upgrade" (ADR-0048; the host side only: myriarchd is not a host service, the kind probe covers the server). It proves the
+# pairing of server N with the updater of the release before it, and what the host keeps through the installer of release N:
 #   1. the published installer bundle of the previous release (UPGRADE_PREVIOUS_VERSION in hack/kind/versions.env), checked keyless
 #   2. myriarchd of this commit serves that bundle; the rendered command installs the host
-#   3. collector and updater register; their agent IDs, the fleet, the collector version and the versions of the updater are recorded
-#   4. the bundle of this commit (or of HOST_E2E_RELEASE_TAG) replaces the old one and the command is rendered and run again
-#   5. the same two agents, connected, in sync and healthy, the collector at its version; the updater is the new binary; the units
-#      are active and enabled; updater.yaml is what install-linux.sh leaves
-#   6. a version update through the new updater (the rollback and the retry, as in the other scenarios), then the uninstall
+#   3. collector and updater register; the harness records what the upgrade has to keep; the waits of the installed updater are shortened
+#   4. the cache of the server is cold: the archive of the new collector version is prefetched, then its cached file is removed
+#   5. the update through the updater of the previous release: the new collector dies during the health check, the old updater rolls
+#      back, the rollout pauses; the download was served from the cold cache and brought the file back
+#   6. retry-failed: the old updater succeeds
+#   7. the bundle of this commit (or of HOST_E2E_RELEASE_TAG) replaces the old one and the command is rendered and run again
+#   8. the same two agents, connected, in sync and healthy, the collector at the version of the update, the previous version kept; the
+#      updater is the new binary; the units are active and enabled; updater.yaml is what install-linux.sh leaves
+#   9. the selection is cleared in the UI: the updater of this commit takes the one step back to the Git target
+#  10. install-linux.sh --uninstall --purge, and nothing is left
 # The token is masked in the log; the upload takes the files of an allow-list only, never the token file or the rendered command.
 # After a failure the logs, the journal of both services and the state of the host are collected as artifacts (lib.sh,
 # he_collect_artifacts: an allow-list, scrubbed).
@@ -88,12 +94,16 @@ he_collector_binary() { # the binary the running collector was started from
 # The update through the updater, as the UI starts it, in two attempts (steps n1 and n2): the new collector is killed during the health
 # check, the updater rolls back by itself and the rollout pauses; retry-failed then succeeds. Shared by the scenarios that have an
 # installed collector at the old version, an updater linked to it and the fleet of the GitOps fixture.
-he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-version new-version n1 n2
-  local fleet="$1" col="$2" upd="$3" v_old="$4" v_new="$5" n1="$6" n2="$7" r1 s
+# The id of the rollout of the first attempt is left in HE_UPDATE_ROLLOUT. With a SHA-256 as the eighth argument (the scenario emptied the
+# cache of the server, he_cold_cache), the step also checks that the download of the first attempt brought the cached file back.
+HE_UPDATE_ROLLOUT=""
+he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-version new-version n1 n2 [cold-cache-sha256]
+  local fleet="$1" col="$2" upd="$3" v_old="$4" v_new="$5" n1="$6" n2="$7" cold="${8:-}" r1 s
   he_section "${n1}. update to ${v_new} as the UI starts it: the new collector dies during the health check, the updater rolls back"
   he_fault_start "${v_new}" || he_warn "the fault injector did not report its pid"
   r1="$(he_select_version "${fleet}" "${v_new}" 'host-e2e failure case' "${v_old}")"
   if [ -z "${r1}" ]; then he_fail "select-version started a rollout"; return 1; fi
+  HE_UPDATE_ROLLOUT="${r1}"
   he_check_eq "rollout origin" ui "$(he_api GET "/rollouts/${r1}" | jq -r .origin)"
   he_check_eq "target of the fleet is set by the UI" "ui/${v_new}" "$(he_api GET "/fleets/${fleet}" | jq -r '"\(.status.versionTarget.source)/\(.status.versionTarget.version)"')"
   he_wait_for 300 he_rollout_final "${r1}"
@@ -103,6 +113,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
     he_fail "the updater ended the attempt" "no rolled_back or failed status within 200 s"
   fi
   he_fault_stop
+  if [ -n "${cold}" ]; then he_cold_cache_refilled "${cold}"; fi
   # A preflight that the system refused to start ("operation not permitted") is no failure of the collector: find out which sandbox
   # setting of the updater unit refuses it while the installation is still in place (the uninstall at the end removes it).
   if he_sudo journalctl -u myriarch-updater.service --no-pager -n 400 2>/dev/null | grep -q 'operation not permitted'; then
@@ -446,11 +457,12 @@ scenario_one_command() {
 # command run again with the bundle of this commit (or of HOST_E2E_RELEASE_TAG). Only the host side is upgraded: myriarchd is not a
 # host service, and the kind probe covers the upgrade of the server.
 he_agent_ids() { he_api GET '/agents?limit=50' | jq -r '[.items[]?.id] | sort | join(",")'; }
+he_rollout_is_new() { [ "$(he_latest_rollout "$1")" != "$2" ]; } # fleet rollout-id: a predicate, a version rollout other than that one exists
 
 scenario_upgrade() {
   local fleet=host-e2e site_id=host-e2e-01 v_old="${HE_VERSION_OLD}" v_new="${HE_VERSION_NEW}"
   local arch prev prev_sha token_file cmd_file ilog ilog_up extra col upd cmd
-  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver yaml
+  local ids_before upd_ver_before upd_sha_before env_before tok_before new_sha new_ver yaml cold_sha r_update r_back
 
   arch="$(he_arch)" || { he_fail "supported CPU architecture" "$(uname -m)"; return 1; }
   token_file="${HE_DIR}/enrollment-token"
@@ -512,12 +524,24 @@ scenario_upgrade() {
   he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
   ids_before="$(he_agent_ids)"
   he_check_eq "two agents: the collector and the updater" 2 "$(printf '%s' "${ids_before}" | tr ',' '\n' | grep -c .)"
-  upd_sha_before="$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
-  env_before="$(he_file_digest /etc/myriarch/myriarch.env)"
-  tok_before="$(he_file_digest /etc/myriarch/enrollment-token)"
+  upd_sha_before="$(he_sudo sha256sum "$(he_updater_installed_binary)" | awk '{print $1}')"
+  env_before="$(he_file_digest "${HE_CONFIG_DIR}/myriarch.env")"
+  tok_before="$(he_file_digest "${HE_CONFIG_DIR}/enrollment-token")"
 
-  # ---- 4. the bundle of this commit, the same command again
-  he_section "4. the bundle of this commit${HE_RELEASE_TAG:+ (the release ${HE_RELEASE_TAG})} replaces the old one, and the command runs again"
+  # ---- 4. the cold cache
+  he_section "4. the cache of the server is cold: the archive of ${v_new} is in the cache, then its file is removed"
+  he_cold_cache "${v_new}" || return 1
+  cold_sha="${HE_COLD_SHA}"
+
+  # ---- 5, 6. the update through the updater of the previous release
+  # What follows is the pairing that a release promises: server N with the updater of the release before it. The new collector dies
+  # during the health check, the old updater rolls back, the rollout pauses; retry-failed then succeeds. The download of the first
+  # attempt is served from the cold cache.
+  he_update_with_rollback "${fleet}" "${col}" "${upd}" "${v_old}" "${v_new}" 5 6 "${cold_sha}" || return 1
+  r_update="${HE_UPDATE_ROLLOUT}"
+
+  # ---- 7. the bundle of this commit, the same command again
+  he_section "7. the bundle of this commit${HE_RELEASE_TAG:+ (the release ${HE_RELEASE_TAG})} replaces the old one, and the command runs again"
   if ! he_bundle_prepare; then he_fail "installer bundle ready" "${HE_RELEASE_TAG:+release ${HE_RELEASE_TAG}: }see the log above"; return 1; fi
   new_sha="${HE_BUNDLE_SHA}"
   he_check_ne "the new bundle is not the one of v${prev} (SHA-256)" "${prev_sha}" "${new_sha}"
@@ -534,22 +558,26 @@ scenario_upgrade() {
   fi
   rm -f "${cmd_file}"
 
-  # ---- 5. what the upgrade changed and what it kept
-  he_section "5. the same agents, connected, with their state; the updater and its files as the installer leaves them"
+  # ---- 8. what the upgrade changed and what it kept
+  he_section "8. the same agents, connected, with their state; the updater and its files as the installer leaves them"
   he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
   he_wait_for 240 he_agent_is "${col}" .configSync in_sync
   he_wait_for 120 he_agent_is "${col}" .agent.health.healthy true
   he_check_eq "both agents are online" online/online \
     "$(he_api GET "/agents/${col}" | jq -r .agent.connection.status)/$(he_api GET "/agents/${upd}" | jq -r .agent.connection.status)"
   he_check_eq "the same two agents, no extra agent" "${ids_before}" "$(he_agent_ids)"
-  he_check_eq "collector: fleet / version / configuration / health as before" "${fleet}/${v_old}/in_sync/true" \
+  he_check_eq "collector: fleet / version / configuration / health after the upgrade (the version that the update chose)" "${fleet}/${v_new}/in_sync/true" \
     "$(he_api GET "/agents/${col}" | jq -r '"\(.agent.assignment.fleetName // "?")/\(.agent.version)/\(.configSync)/\(.agent.health.healthy)"')"
   he_check_eq "the collector is linked to the same updater" "${upd}" "$(he_updater_id "${col}")"
-  he_check_eq "otelcol-supervisor and myriarch-updater are active" active/active "$(he_unit_state otelcol-supervisor)/$(he_unit_state myriarch-updater)"
-  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled myriarch-updater.service)"
+  he_check_eq "otelcol-supervisor and myriarch-updater are active" active/active "$(he_unit_state otelcol-supervisor)/$(he_unit_state "$(he_updater_unit)")"
+  he_check_eq "both units are enabled" "enabled/enabled" "$(he_sudo systemctl is-enabled otelcol-supervisor.service)/$(he_sudo systemctl is-enabled "$(he_updater_unit).service")"
+  he_check_eq "current -> versions/${v_new}" "versions/${v_new}" "$(readlink "$(he_collector_current)")"
+  he_check_eq "versions/${v_old} is still there for the step back" yes "$([ -d "$(he_collector_version_dir "${v_old}")" ] && echo yes || echo no)"
+  he_check_eq "the marker of versions/${v_new} names ${v_old} as the previous version" "${v_old}" \
+    "$(he_sudo cat "$(he_collector_version_dir "${v_new}")/.myriarch-install.json" | jq -r '.previousVersion // empty')"
   he_check_eq "the installed updater is the binary of the new bundle" "$(he_bundle_updater_sha256 "${HE_BUNDLES}/${HE_BUNDLE_FILE}")" \
-    "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
-  he_check_ne "... and not the one of v${prev}" "${upd_sha_before}" "$(he_sudo sha256sum /opt/myriarch/updater/myriarch-updater | awk '{print $1}')"
+    "$(he_sudo sha256sum "$(he_updater_installed_binary)" | awk '{print $1}')"
+  he_check_ne "... and not the one of v${prev}" "${upd_sha_before}" "$(he_sudo sha256sum "$(he_updater_installed_binary)" | awk '{print $1}')"
   new_ver="${HE_RELEASE_TAG#v}"
   if [ -z "${new_ver}" ]; then
     # no release tag: the expected version is the one of the binary of this commit, which is in the bundle
@@ -562,20 +590,38 @@ scenario_upgrade() {
     he_wait_for 90 he_agent_is "${upd}" .agent.version "${new_ver}"
     he_check_eq "the updater reports the version ${new_ver}" "${new_ver}" "$(he_api GET "/agents/${upd}" | jq -r .agent.version)"
   fi
-  # install-linux.sh writes updater.yaml from the template of the bundle again, so the shortened waits are gone
-  yaml="$(he_sudo cat /etc/myriarch/updater.yaml)"
+  # install-linux.sh writes updater.yaml from the template of the new bundle again, so the shortened waits are gone
+  yaml="$(he_sudo cat "$(he_updater_config_file)")"
   he_check_contains "updater.yaml is the template of the new bundle again (the waits of the operator are gone)" "healthTimeout: 120s" "${yaml}"
   he_check_not_contains "... without the shortened waits" "healthTimeout: 40s" "${yaml}"
-  he_check_eq "myriarch.env is unchanged" unchanged "$(he_digest_state "${env_before}" "$(he_file_digest /etc/myriarch/myriarch.env)")"
-  he_check_eq "the enrollment token file is unchanged" unchanged "$(he_digest_state "${tok_before}" "$(he_file_digest /etc/myriarch/enrollment-token)")"
+  he_check_eq "myriarch.env is unchanged" unchanged "$(he_digest_state "${env_before}" "$(he_file_digest "${HE_CONFIG_DIR}/myriarch.env")")"
+  he_check_eq "the enrollment token file is unchanged" unchanged "$(he_digest_state "${tok_before}" "$(he_file_digest "${HE_CONFIG_DIR}/enrollment-token")")"
 
-  # ---- 6. a version update through the new updater
+  # ---- 9. back to the Git target through the new updater
+  # The UI clears the selection; the Git target (v_old) is lower than the running version, the frame forbids downgrades
+  # (allowDowngrade: false), and the updater takes exactly one step back: to the previous version that its marker names.
+  he_section "9. clear the selection: back to the Git target ${v_old} through the updater of this commit"
   if he_tune_installed_updater; then he_pass "waits of the installed updater shortened again"; else he_fail "waits of the installed updater shortened again"; return 1; fi
   he_wait_for 120 he_agent_is "${upd}" .agent.connection.status online
-  he_update_with_rollback "${fleet}" "${col}" "${upd}" "${v_old}" "${v_new}" 6 7 || return 1
+  he_api POST "/fleets/${fleet}/actions/clear-version-selection" '{"reason":"host-e2e back to the Git target"}' > "${HE_DIR}/api/clear-version-selection.json"
+  he_check_eq "clear-version-selection answers with the Git target" "git/${v_old}" "$(jq -r '"\(.source)/\(.version)"' "${HE_DIR}/api/clear-version-selection.json")"
+  he_wait_for 60 he_rollout_is_new "${fleet}" "${r_update}"
+  r_back="$(he_latest_rollout "${fleet}")"
+  he_check_ne "a new version rollout was planned for the step back" "${r_update}" "${r_back}"
+  he_wait_for 420 he_rollout_final "${r_back}"
+  he_check_eq "the rollout of the step back completed" completed "$(he_api GET "/rollouts/${r_back}" | jq -r .status)"
+  he_wait_for 90 he_agent_is "${col}" .agent.version "${v_old}"
+  he_check_eq "collector reports ${v_old}" "${v_old}" "$(he_api GET "/agents/${col}" | jq -r .agent.version)"
+  he_check_eq "current -> versions/${v_old}" "versions/${v_old}" "$(readlink "$(he_collector_current)")"
+  he_check_eq "the running collector is the binary of versions/${v_old}" "$(he_collector_version_dir "${v_old}")/otelcol-contrib" "$(he_collector_binary)"
+  he_wait_for 60 he_agent_is "${col}" .agent.health.healthy true
+  he_check_eq "collector healthy" true "$(he_api GET "/agents/${col}" | jq -r .agent.health.healthy)"
+  he_settle "package status of the updater reports the installed version" 30 installed he_package_status "${upd}"
+  he_check_ge "audit: fleet.version.clear (success)" 1 \
+    "$(he_api GET "/audit?action=fleet.version.clear&targetType=fleet&targetId=${fleet}" | jq '[.items[]? | select(.result == "success")] | length')"
 
-  # ---- 8. uninstall
-  he_section "8. uninstall --purge, and nothing is left"
+  # ---- 10. uninstall
+  he_section "10. uninstall --purge, and nothing is left"
   he_reset_host
 }
 
