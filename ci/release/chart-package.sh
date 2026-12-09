@@ -19,7 +19,9 @@
 #          myriarch-collector (the two upstream images of the collector chart are pinned in values.yaml and never change here).
 #
 # package  copies the chart, writes the digest into the slot of the copy and into the entry of the annotation
-#          artifacthub.io/images (the chart in the repository keeps the empty value and the placeholder), and runs
+#          artifacthub.io/images (the chart in the repository keeps the empty value and the placeholder), marks a candidate
+#          (X.Y.Z-rc.N) as a pre-release for Artifact Hub with the annotation `artifacthub.io/prerelease: "true"` in the copy (a final
+#          version gets none, and the chart in the repository carries none) [chart_prerelease], and runs
 #          `helm package --version V --app-version V` (the chart version is the app version is the tag without v). The slot is the
 #          line `  digest: ""` of the block `image:` (myriarch) or the line `    digest: ""` of `images:` -> `updater:` (myriarch-collector),
 #          the entry is `image: RELEASE_IMAGE_SERVER` or `image: RELEASE_IMAGE_UPDATER`; each must exist exactly once. It rewrites every
@@ -38,7 +40,8 @@
 #          one image per rendering, that the annotation artifacthub.io/images names the image of the release at the digest, and, with
 #          --version, that the chart version and the app version are VERSION, and that README.md of the package has no relative link
 #          [chart_readme_link]. A package without a digest, or with the digest of another repository, fails here
-#          [image_not_digest] [package_invalid] [chart_version] [chart_readme_link]
+#          [image_not_digest] [package_invalid] [chart_version] [chart_readme_link]; also that the annotation artifacthub.io/prerelease
+#          is "true" for a candidate and absent for a final version [chart_prerelease]
 #            myriarch            default values and the OpenShift profile: every image is RELEASE_IMAGE_SERVER@<digest>
 #            myriarch-collector  default (StatefulSet), mode=daemonset, containerMode.enabled and the OpenShift profile: every image is
 #                                RELEASE_IMAGE_UPDATER@<digest> or one of the two upstream pins of ci/versions.env
@@ -247,7 +250,7 @@ PY
 }
 
 do_verify() {
-  local pkg="$1" want_version="$2" profile profiles images n ref chart_yaml pkg_name want_ref i ok seen
+  local pkg="$1" want_version="$2" profile profiles images n ref chart_yaml pkg_name want_ref i ok seen pkg_version pkg_prerelease
   local -a profile_args allowed
   [ -f "${pkg}" ] || err package_invalid "${pkg} is not a file"
   check_text package_invalid "--package" "${pkg}"
@@ -300,6 +303,14 @@ EOT
   if ! printf '%s\n' "${chart_yaml}" | awk -v want="image: ${want_ref}" '{ sub(/^[ \t]+/, "") } $0 == want { found = 1 } END { exit !found }'; then
     err chart_annotation_slot "the annotation artifacthub.io/images of ${pkg} does not name ${want_ref}"
   fi
+  # a candidate is marked as a pre-release for Artifact Hub, a final version is not
+  pkg_version="$(printf '%s\n' "${chart_yaml}" | sed -n 's/^version: //p' | head -n 1)"
+  pkg_prerelease=""
+  if printf '%s\n' "${chart_yaml}" | grep -Fxq '  artifacthub.io/prerelease: "true"'; then pkg_prerelease=1; fi
+  case "${pkg_version}" in
+    *-*) [ -n "${pkg_prerelease}" ] || err chart_prerelease "the candidate ${pkg_version} in ${pkg} lacks the annotation artifacthub.io/prerelease: \"true\"" ;;
+    *) [ -z "${pkg_prerelease}" ] || err chart_prerelease "the final version ${pkg_version} in ${pkg} carries the annotation artifacthub.io/prerelease" ;;
+  esac
   if [ -n "${want_version}" ]; then
     printf '%s\n' "${chart_yaml}" | grep -Fxq "version: ${want_version}" || err chart_version "the chart version of ${pkg} is not ${want_version}"
     printf '%s\n' "${chart_yaml}" | grep -Fxq "appVersion: ${want_version}" || err chart_version "the app version of ${pkg} is not ${want_version}"
@@ -322,10 +333,10 @@ case "${cmd}" in
     if [ -d "${out}" ] && [ -n "$(ls -A "${out}")" ]; then err chart_dir "${out} exists and is not empty"; fi
     [ "$(sed -n 's/^name:[[:space:]]*//p' "${chart}/Chart.yaml" | head -n 1)" = "${name}" ] || err chart_dir "${chart} is not the chart ${name} (name in Chart.yaml)"
     cp -R "${chart}" "${work}/${name}"
-    python3 -I - "${work}/${name}" "${digest}" "${name}" "${release_image}" <<'PY' || exit 1
+    python3 -I - "${work}/${name}" "${digest}" "${name}" "${release_image}" "${version}" <<'PY' || exit 1
 import re, sys
 
-chart, digest, name, image = sys.argv[1:5]
+chart, digest, name, image, version = sys.argv[1:6]
 
 
 def fail(code, msg):
@@ -361,6 +372,14 @@ text = open(path, encoding="utf-8").read()
 new, n = re.subn(r"(?m)^(\s+image: " + re.escape(image) + r")$", lambda m: m.group(1) + "@" + digest, text)
 if n != 1:
     fail("chart_annotation_slot", "Chart.yaml must have exactly one entry `image: %s` in artifacthub.io/images, it has %d" % (image, n))
+# A release candidate (X.Y.Z-rc.N) is marked as a pre-release for Artifact Hub; the repository keeps no such annotation, and a final
+# version gets none.
+if "artifacthub.io/prerelease" in new:
+    fail("chart_prerelease", "Chart.yaml must not carry artifacthub.io/prerelease: the release flow sets it for a candidate")
+if "-" in version:
+    new, n = re.subn(r"(?m)^annotations:[ \t]*$", lambda m: m.group(0) + '\n  artifacthub.io/prerelease: "true"', new)
+    if n != 1:
+        fail("chart_prerelease", "Chart.yaml must have exactly one top-level `annotations:` block, it has %d" % n)
 open(path, "w", encoding="utf-8").write(new)
 PY
     # the relative links of the README of the copy become links to the repository at the tag; the targets come from the tree of HEAD

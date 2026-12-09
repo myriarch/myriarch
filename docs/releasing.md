@@ -168,7 +168,7 @@ the release the way a user does.
 | `images` | Builds the OCI layouts of both images from the release archives and their SBOMs. | |
 | `sign-blobs` | Signs `checksums.txt` keyless and attests the build provenance of its 39 files. | |
 | `push-images` | Pushes both images by digest (no release tags), signs them and attaches provenance and SBOM attestations. | |
-| `chart` | Packages the server chart with the digest of the server image written into `image.digest` and the collector chart with the digest of the updater image written into `images.updater.digest` (`ci/release/chart-package.sh`; chart version = app version = the tag without `v`; the two upstream images of the collector chart stay at the pins of `ci/versions.env`), points the relative links of each README to the files of the tag ([Artifact Hub](#artifact-hub)), checks the renderings, and turns each package into an OCI layout (exactly what `helm push` writes). It holds `contents: read` only and hands the layout on as an artifact. | |
+| `chart` | Packages the server chart with the digest of the server image written into `image.digest` and the collector chart with the digest of the updater image written into `images.updater.digest` (`ci/release/chart-package.sh`; chart version = app version = the tag without `v`; the two upstream images of the collector chart stay at the pins of `ci/versions.env`), points the relative links of each README to the files of the tag ([Artifact Hub](#artifact-hub)), marks a candidate with `artifacthub.io/prerelease` (same section), checks the renderings, and turns each package into an OCI layout (exactly what `helm push` writes). It holds `contents: read` only and hands the layout on as an artifact. | |
 | `push-chart` | Pushes the layouts to `ghcr.io/myriarch/charts/myriarch` and `ghcr.io/myriarch/charts/myriarch-collector` by digest, without a tag, signs each keyless and attaches the provenance attestation, one chart after the other. It runs after `push-images`. The version tags of the charts are set by `finalize`, like the tags of the images. | |
 | `draft` | Renders the release notes and creates the draft release with 42 assets. It holds `contents: write` and runs before gate 2. | |
 | `verify` | Verifies signatures, provenance and images, and the files from which the draft was created (not the draft itself); writes the verified manifest and a summary. | |
@@ -509,8 +509,11 @@ The page of a chart on Artifact Hub shows the `README.md` of the chart package. 
 
 Artifact Hub lists every version tag of the repository, release candidates included. A repository that is added after a candidate
 therefore shows the candidate until the final version is published. Artifact Hub documents the chart annotation
-[`artifacthub.io/prerelease`](https://artifacthub.io/docs/topics/annotations/helm/) for marking a version as a pre-release; the
-release flow does not set it yet, so check how the listing shows a candidate after its scan.
+[`artifacthub.io/prerelease`](https://artifacthub.io/docs/topics/annotations/helm/) for marking a version as a pre-release. The
+`chart` job writes `artifacthub.io/prerelease: "true"` into `Chart.yaml` of the package of a candidate (`X.Y.Z-rc.N`); the package of
+a final version has no such annotation, and the charts in the repository carry none. `ci/release/chart-package.sh verify` refuses a
+candidate without the annotation and a final version with it (`chart_prerelease`). After the scan of a candidate, check that the
+listing shows it as a pre-release.
 
 ## Release post
 

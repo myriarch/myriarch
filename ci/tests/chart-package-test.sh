@@ -24,14 +24,14 @@
 set -u
 
 REL="${ROOT}/ci/release"
-HELM_BIN="${ROOT}/.cache/bin/helm"
-CRANE_BIN="${ROOT}/.cache/bin/crane"
+HELM_BIN="${TOOLS_BIN}/helm"
+CRANE_BIN="${TOOLS_BIN}/crane"
 if [ ! -x "${HELM_BIN}" ] || [ ! -x "${CRANE_BIN}" ]; then
   if [ "${CI:-}" = true ]; then fail "the pinned helm or crane is missing (ci/install-tools.sh helm crane)"; else printf '  skip  the pinned helm or crane is missing: run make tools\n'; fi
   finish_tests chart-package-test
   exit $?
 fi
-ls "${ROOT}"/.cache/bin/.stamp-helm-* >/dev/null 2>&1 || { fail "the pinned helm has no build stamp"; finish_tests chart-package-test; exit 1; }
+ls "${TOOLS_BIN}"/.stamp-helm-* >/dev/null 2>&1 || { fail "the pinned helm has no build stamp"; finish_tests chart-package-test; exit 1; }
 
 W="${TEST_TMP}"
 D1="sha256:$(printf 'a1%.0s' $(seq 32))"
@@ -40,7 +40,7 @@ CHART="${ROOT}/deploy/helm/myriarch"
 CCHART="${ROOT}/deploy/helm/myriarch-collector"
 C40="$(printf 'c%.0s' $(seq 40))"
 UPD=ghcr.io/myriarch/myriarch-updater
-cp_run() { ( export TOOLS_BIN="${ROOT}/.cache/bin"; "${REL}/chart-package.sh" "$@" ); }
+cp_run() { ( export TOOLS_BIN="${TOOLS_BIN}"; "${REL}/chart-package.sh" "$@" ); }
 eq() { if [ "$2" = "$3" ]; then ok "$1"; else fail "$1 (expected '$2', got '$3')"; fi; }
 
 # ==== 1. chart-package.sh ====================================================================================================
@@ -64,6 +64,38 @@ tar -xzOf "${W}/final/myriarch-0.2.0.tgz" myriarch/values.schema.source.yaml >/d
 expect_ok "verify: the package" cp_run verify --package "${W}/final/myriarch-0.2.0.tgz" --image-digest "${D1}" --version 0.2.0
 expect_fail "verify: another digest" "image_not_digest" cp_run verify --package "${W}/final/myriarch-0.2.0.tgz" --image-digest "${D2}"
 expect_fail "verify: another version" "chart_version" cp_run verify --package "${W}/final/myriarch-0.2.0.tgz" --image-digest "${D1}" --version 0.2.1
+# the Artifact Hub annotation of a pre-release: set for a candidate, absent for a final version, checked by verify
+PRE='  artifacthub.io/prerelease: "true"'
+"${HELM_BIN}" show chart "${W}/rc/myriarch-0.2.0-rc.1.tgz" | grep -Fxq "${PRE}" \
+  && ok "package: a release candidate carries artifacthub.io/prerelease" || fail "package: a release candidate lacks artifacthub.io/prerelease"
+"${HELM_BIN}" show chart "${W}/final/myriarch-0.2.0.tgz" | grep -q 'artifacthub.io/prerelease' \
+  && fail "package: a final version carries artifacthub.io/prerelease" || ok "package: a final version carries no artifacthub.io/prerelease"
+grep -q 'artifacthub.io/prerelease' "${CHART}/Chart.yaml" "${CCHART}/Chart.yaml" \
+  && fail "the charts of the repository carry artifacthub.io/prerelease" || ok "the charts of the repository carry no artifacthub.io/prerelease"
+expect_ok "verify: a release candidate" cp_run verify --package "${W}/rc/myriarch-0.2.0-rc.1.tgz" --image-digest "${D1}" --version 0.2.0-rc.1
+# repack: edit Chart.yaml of a finished package and package it again at the same version
+repack() { # <package> <chart-name> <version> <out-dir> <python-expression on t>
+  mkdir -p "$4/x" && tar -xzf "$1" -C "$4/x" \
+    && python3 -I -c '
+import sys
+p = sys.argv[1] + "/Chart.yaml"
+t = open(p).read()
+t = eval(sys.argv[2])
+open(p, "w").write(t)' "$4/x/$2" "$5" \
+    && "${HELM_BIN}" package "$4/x/$2" --version "$3" --app-version "$3" --destination "$4" > /dev/null
+}
+repack "${W}/rc/myriarch-0.2.0-rc.1.tgz" myriarch 0.2.0-rc.1 "${W}/rc-plain" 't.replace("  artifacthub.io/prerelease: \"true\"\n", "")' \
+  && ok "repack: a candidate without the annotation" || fail "repack: a candidate without the annotation"
+expect_fail "verify: a candidate without artifacthub.io/prerelease is refused" "chart_prerelease.*lacks" cp_run verify --package "${W}/rc-plain/myriarch-0.2.0-rc.1.tgz" --image-digest "${D1}"
+repack "${W}/final/myriarch-0.2.0.tgz" myriarch 0.2.0 "${W}/final-pre" 't.replace("annotations:\n", "annotations:\n  artifacthub.io/prerelease: \"true\"\n", 1)' \
+  && ok "repack: a final version with the annotation" || fail "repack: a final version with the annotation"
+expect_fail "verify: a final version with artifacthub.io/prerelease is refused" "chart_prerelease.*carries" cp_run verify --package "${W}/final-pre/myriarch-0.2.0.tgz" --image-digest "${D1}"
+cp -R "${CHART}" "${W}/c-hasann" && python3 -I -c '
+import sys
+p = sys.argv[1] + "/Chart.yaml"
+t = open(p).read().replace("annotations:\n", "annotations:\n  artifacthub.io/prerelease: \"false\"\n", 1)
+open(p, "w").write(t)' "${W}/c-hasann"
+expect_fail "package: a Chart.yaml with the annotation is refused" "chart_prerelease" cp_run package --chart "${W}/c-hasann" --version 0.2.0-rc.1 --image-digest "${D1}" --out "${W}/o16"
 mkdir -p "${W}/plain"
 "${HELM_BIN}" package "${CHART}" --version 0.2.0 --app-version 0.2.0 --destination "${W}/plain" >/dev/null
 expect_fail "verify: a package without a digest fails" "image_not_digest.*ghcr.io/myriarch/myriarch:0.2.0" cp_run verify --package "${W}/plain/myriarch-0.2.0.tgz" --image-digest "${D1}"
@@ -183,6 +215,10 @@ cp_coll() { cp_run "$1" --chart-name myriarch-collector "${@:2}"; }
 expect_ok "collector package: a final version" cp_coll package --chart "${CCHART}" --version 0.2.0 --image-digest "${D1}" --out "${W}/cfinal"
 case "${OUT}" in *"CHART_PACKAGE=${W}/cfinal/myriarch-collector-0.2.0.tgz"*) ok "collector package: prints the package path" ;; *) fail "collector package: prints no CHART_PACKAGE line: ${OUT}" ;; esac
 expect_ok "collector package: a release candidate" cp_coll package --chart "${CCHART}" --version 0.2.0-rc.1 --image-digest "${D1}" --out "${W}/crc"
+"${HELM_BIN}" show chart "${W}/crc/myriarch-collector-0.2.0-rc.1.tgz" | grep -Fxq "${PRE}" \
+  && ok "collector package: a release candidate carries artifacthub.io/prerelease" || fail "collector package: a release candidate lacks artifacthub.io/prerelease"
+"${HELM_BIN}" show chart "${W}/cfinal/myriarch-collector-0.2.0.tgz" | grep -q 'artifacthub.io/prerelease' \
+  && fail "collector package: a final version carries artifacthub.io/prerelease" || ok "collector package: a final version carries no artifacthub.io/prerelease"
 eq "collector package: the chart of the repository is unchanged" "${cbefore}" "$(cat "${CCHART}/values.yaml" "${CCHART}/Chart.yaml" | cksum)"
 CPKG="${W}/cfinal/myriarch-collector-0.2.0.tgz"
 eq "collector package: the chart version and the app version are the version" "appVersion: 0.2.0
@@ -296,7 +332,7 @@ expect_fail "collector layout: an unknown chart name" "chart_name" cp_run layout
 S="${W}/stubs"; SB="${W}/stubbin"; HOME_DIR="${W}/home"
 mkdir -p "${S}/calls" "${SB}" "${HOME_DIR}/.docker"
 printf '{"auths":{"ghcr.io":{"auth":"eDp5"}}}\n' > "${HOME_DIR}/.docker/config.json"
-cp "${ROOT}"/.cache/bin/.stamp-helm-* "${SB}/"
+cp "${TOOLS_BIN}"/.stamp-helm-* "${SB}/"
 cat > "${SB}/helm" <<STUB
 #!/usr/bin/env bash
 set -u
