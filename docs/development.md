@@ -353,6 +353,9 @@ checks the results and logs the durations. The `go-test` gate runs it a second t
 PERFTEST=1 go test -count=1 -v -run '^TestAgentQueryPerformance5000$' ./internal/store/postgres
 ```
 
+Every leg of the `db-matrix` job in CI runs the same command after its `-race` run, so the bounds are also checked with TLS, with
+a collation other than C and on PostgreSQL 15, the documented minimum.
+
 `GO_TEST_PERF=0` leaves both runs out; the Windows job does, because the budget belongs to the server, which does not ship for
 Windows. In a `-race` build, even with `PERFTEST=1`, the render test skips its budget check and says so, and the query
 test logs its durations without checking the bounds.

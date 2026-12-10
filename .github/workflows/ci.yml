@@ -218,7 +218,9 @@ jobs:
   # database-facing packages in the environments the service container can not offer (internal/testutil/pgtest, PGTEST_TLS,
   # PGTEST_COLLATION and PGTEST_PG_VERSION). PostgreSQL 15 is the documented minimum and 17 the newest version that the docs name, so
   # the two ends are tested; every leg names its version in its job name, and the test TestServerRunsTheRequestedMajor fails when a
-  # leg runs on another major. The upgrade tests from an empty database and from the schema of v0.1.0 run in every job above.
+  # leg runs on another major. The upgrade tests from an empty database and from the schema of v0.1.0 run in every job above. Every
+  # leg also runs the query bounds of 5,000 agents (TestAgentQueryPerformance5000) alone and without -race, because the -race run
+  # only logs them.
   db-matrix:
     name: db-matrix (${{ matrix.name }})
     runs-on: ubuntu-24.04
@@ -278,6 +280,7 @@ jobs:
         run: |
           ulimit -n 10240
           go test -race -count=1 ./internal/store/... ./internal/leader/... ./internal/eventbus/... ./internal/pgsession/... ./internal/testutil/...
+          PERFTEST=1 go test -count=1 -v -run '^TestAgentQueryPerformance5000$' ./internal/store/postgres
 
   # ---- web UI: schema drift, typecheck, lint, formatting, tests, build ------------------------------------------------------
   web:
