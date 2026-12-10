@@ -339,7 +339,9 @@ parallel, so the wall clock measures the machine as much as the renderer, and th
 PERFTEST=1 go test -count=1 -v -run '^TestRenderFleet5000UnderFiveSeconds$' ./internal/blueprint
 ```
 
-With `PERFTEST=1` the test renders the fleet three times, logs every duration and holds the median against the budget. A shared
+With `PERFTEST=1` the test renders the fleet three times with `GOGC=400` (the heap of the test is about 2 MB, so the default
+`GOGC=100` adds about 1,100 collections per pass that a server with real live data does not have; 400 still collects more often
+than such a server), logs every duration and holds the median against the budget. A shared
 CI runner stalls now and then; one stall does not move the median, while a slower renderer is slower in every render. The
 `-v` log of a green run shows how much margin the budget has.
 

@@ -6,6 +6,7 @@ package blueprint_test
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 	"slices"
 	"testing"
 	"time"
@@ -64,7 +65,10 @@ func BenchmarkRenderFleet5000(b *testing.B) {
 // clock measures the machine as much as the renderer: the budget is asserted only with PERFTEST=1, in a run of this test
 // alone and without -race (the go-test gate of ci/check-local.sh does that; GO_TEST_PERF=0 leaves it out). A shared CI runner
 // still stalls now and then, so the budget applies to the median of three renders: one stall does not move the median, a
-// slower renderer is slower in every render. Without PERFTEST the test renders all 5000 agents once, checks the results and
+// slower renderer is slower in every render. The three renders run with GOGC=400: the heap of this test is about 2 MB, so
+// the default GOGC=100 collects after every ~2 MB of the ~2 GB that 5000 renders allocate (about 1100 collections, each with
+// stop-the-world pauses that a slow VM pays for), which a server with real live data does not see. GOGC=400 still collects
+// more often than such a server. Without PERFTEST the test renders all 5000 agents once, checks the results and
 // logs the duration.
 func TestRenderFleet5000UnderFiveSeconds(t *testing.T) {
 	if testing.Short() {
@@ -81,7 +85,8 @@ func TestRenderFleet5000UnderFiveSeconds(t *testing.T) {
 		// the race detector slows the renderer down by roughly 5-10x, so no budget fits both builds
 		t.Skipf("PERFTEST=1 in a -race build: the rendering and its checks passed, the budget of %s was not checked (run without -race)", budget)
 	}
-	renders := []time.Duration{d}
+	defer debug.SetGCPercent(debug.SetGCPercent(400))
+	var renders []time.Duration
 	for len(renders) < 3 {
 		d = renderFleet(t, 5000)
 		t.Logf("rendered 5000 agents in %s", d)
