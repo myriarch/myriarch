@@ -144,8 +144,8 @@ jobs:
             race: '0'
             devpg: '0'
             pgskip: '1'
-            # the render budget (5000 agents in under 5 s) is an acceptance criterion of the server, which does not ship for
-            # Windows; the main run still renders the fleet there, only the timing run is left out
+            # the render budget (5000 agents in under 5 s) and the query bounds of 5000 agents belong to the server, which
+            # does not ship for Windows; the main run still renders the fleet there, only the timing runs are left out
             perf: '0'
             timeout: 45
     env:
