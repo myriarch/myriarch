@@ -27,5 +27,6 @@ update:
   certificateOidcIssuer: https://token.actions.githubusercontent.com
   healthTimeout: 120s
   preflightValidate: true
+  # downloadHeaderTimeout: 60s   # how long a download waits for the answer of the server (downloadIdleTimeout also bounds it); transient errors are retried
 stateDir: /var/lib/myriarch-updater
 log: {level: info}

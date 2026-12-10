@@ -82,6 +82,12 @@ Rules that follow from the OpAMP client library and are part of the contract:
 - If the offer carries the content hash of the active version, the download is skipped and `INSTALLED` is reported.
 - A failed install is remembered by content hash. The same broken package is not retried before `failedRetryBackoff`
   (default 10 minutes) has passed. This stops reconnecting updaters from restarting the supervisor on every re-offer.
+  A download whose body is cut in the middle (a reset connection, the idle timeout) says nothing about the package, so it
+  is remembered for one minute only, never longer than `failedRetryBackoff`; the record carries its own `backoff` for that
+  (a record without it, as older updaters write it, keeps `failedRetryBackoff`). A hash mismatch, the size limit, an empty
+  download, a failed signature check, a failed preflight, an install error and a failed health check keep
+  `failedRetryBackoff`. An error before the body (a refused connection, a header timeout, an answer other than 200, also
+  after the retries below) leaves no record, because it never reaches the install.
 - A restart of the updater during an install turns the stale status into `INSTALL_FAILED` so that the server does not
   see it stuck.
 - Artifact format: the archive is a `.tar.gz` for every operating system, including Windows.
@@ -161,8 +167,23 @@ failure after the stop is rolled back.
 
 1. Policy check ([anti-downgrade](#anti-downgrade-policy)) and a check that the supervisor service exists, before any
    download.
-2. Download into the spool directory (`downloads/` below the state directory). Size is limited (default 1 GiB), a stalled read fails after the idle timeout
-   (default 60 seconds), and there is no overall timeout because archives are large.
+2. Download into the spool directory (`downloads/` below the state directory). Size is limited (default 1 GiB), the
+   server has `update.downloadHeaderTimeout` (default 60 seconds) to answer, a stalled read fails after the idle timeout
+   (default 60 seconds; the idle timeout also bounds the wait for the answer, so both must be raised to wait longer), and there is no overall timeout because archives are large. Before the body arrives, the updater
+   retries a GET that failed for a transient reason: a refused or reset connection, a timeout (also the header timeout), a
+   DNS error that is a timeout or temporary, and the answers 429, 502, 503 and 504. It never retries other answers
+   (for example 400, 401, 403, 404 or 500), certificate errors, a refused redirect or a cancelled context. At most six
+   attempts are made, and no new attempt starts later than six minutes after the first. The wait after the n-th attempt
+   is 10 seconds doubled n-1 times, at most 120 seconds, with a jitter of up to 20 percent downwards (10, 20, 40, 80 and
+   120 seconds); a `Retry-After` header (seconds or an HTTP date, at most 120 seconds) replaces it, and a value that cannot
+   be read is ignored. An outage that ends within about three and a half minutes, and a cold server replica whose fetch ends within about
+   five minutes and that holds a download and then answers 503 with `Retry-After`, do not fail the update. After the budget the package status
+   `INSTALL_FAILED` names the cause and the number of attempts, for example
+   `download failed after 6 attempts in 4m30s: last answer 503 Service Unavailable`; the rollout engine fails the target
+   as for any other `INSTALL_FAILED`, and *Retry failed* starts again. The retries end well within the default
+   `applyTimeout` of a version policy (30 minutes). There is no retry in the middle of the body: it fails the attempt
+   (see the failure memory under [Package offers](#package-offers)). Every retry is logged at warn level with the attempt
+   and the cause, never with a header value.
 3. Compare the SHA-256 of the spool file with the offered `content_hash`. A missing or wrong hash fails the attempt.
 4. Verify the signature ([below](#signature-verification)).
 5. Unpack only the collector binary from the archive root into a staging directory in `versions/` (`versions/<version>.tmp-<random>`,
@@ -267,7 +288,7 @@ name download from there, while agents elsewhere keep using the public URL.
 - On the updater, `update.allowedUrlPrefixes` must contain the chosen base. The updater accepts a URL only if scheme and
   host:port equal those of an allowed prefix, the path lies below the prefix on a path segment boundary, there are no
   `..` elements and no credentials. Redirects are re-checked against the same list, limited to five hops, and a
-  redirect from `https` to `http` is refused. If the list is empty, the default is the artifact path on the host of the
+  redirect from `https` to `http` is refused. A retried hop keeps these checks. If the list is empty, the default is the artifact path on the host of the
   configured OpAMP endpoint.
 
 An artifact mirror that the myriarchd host can reach is the usual way to serve an air-gapped deployment: myriarchd reads

@@ -141,10 +141,11 @@ func (p *packagesProvider) UpdateContent(ctx context.Context, name, downloadURL 
 	if p.events.started != nil {
 		p.events.started(o.version)
 	}
+	body := &errRecordingReader{r: data}
 	err := p.inst.Install(ctx, InstallRequest{
 		Version:     o.version,
 		DownloadURL: downloadURL,
-		Data:        data,
+		Data:        body,
 		ContentHash: contentHash,
 		Signature:   signature,
 	})
@@ -153,7 +154,13 @@ func (p *packagesProvider) UpdateContent(ctx context.Context, name, downloadURL 
 	}
 	if err != nil {
 		p.log.Error("package install failed", "version", o.version, "err", err)
-		if rerr := p.st.recordFailure(contentHash, o.version, err.Error(), p.now()); rerr != nil {
+		// A body that was cut (a reset connection, the idle timeout) is tried
+		// again after a short wait; a broken package keeps the long one.
+		var backoff time.Duration
+		if body.err != nil && p.backoff > cutDownloadBackoff {
+			backoff = cutDownloadBackoff
+		}
+		if rerr := p.st.recordFailure(contentHash, o.version, err.Error(), p.now(), backoff); rerr != nil {
 			p.log.Warn("persist failure record", "err", rerr)
 		}
 		return err
@@ -162,6 +169,26 @@ func (p *packagesProvider) UpdateContent(ctx context.Context, name, downloadURL 
 		p.log.Warn("clear failure record", "err", cerr)
 	}
 	return nil
+}
+
+// cutDownloadBackoff is the wait after a download whose body was cut: the
+// package itself may be fine, so it is not held for the full
+// update.failedRetryBackoff.
+const cutDownloadBackoff = time.Minute
+
+// errRecordingReader remembers the first read error other than io.EOF, which
+// tells a cut download body from a bad package.
+type errRecordingReader struct {
+	r   io.Reader
+	err error
+}
+
+func (e *errRecordingReader) Read(p []byte) (int, error) {
+	n, err := e.r.Read(p)
+	if err != nil && err != io.EOF && e.err == nil {
+		e.err = err
+	}
+	return n, err
 }
 
 // DeletePackage forgets the package state. It deliberately does NOT remove
@@ -187,7 +214,11 @@ func (p *packagesProvider) downloadGuard(contentHash []byte) error {
 	if !ok || p.backoff <= 0 {
 		return nil
 	}
-	if wait := p.backoff - p.now().Sub(f.At); wait > 0 {
+	backoff := p.backoff
+	if f.Backoff > 0 && f.Backoff < backoff {
+		backoff = f.Backoff
+	}
+	if wait := backoff - p.now().Sub(f.At); wait > 0 {
 		return fmt.Errorf("install of v%s failed %s ago (%s); not retrying for another %s",
 			f.Version, p.now().Sub(f.At).Round(time.Second), f.Error, wait.Round(time.Second))
 	}

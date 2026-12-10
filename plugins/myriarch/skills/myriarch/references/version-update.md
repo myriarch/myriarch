@@ -54,6 +54,9 @@ recently used first; `DELETE /api/v1/artifacts/<id>` removes one now.
 - Failed targets: read `lastError`, fix the cause, then *Retry failed*. The updater does not take the same version again for
   `failedRetryBackoff` (10 minutes). Choosing the same version again changes nothing. *Clear the selection and choose again*
   opens the clear dialog; the choice made after it is new and brings back the hosts whose targets ended before it.
+- (Available from v0.5.0) The updater retries a refused connection, a header timeout and the answers 429, 502, 503 and 504
+  for a few minutes by itself, and tries a download that was cut in the middle again after one minute. A target that fails
+  after that names the cause and the attempts in `lastError`: fix the server or the mirror, then *Retry failed*.
 - Clear a choice: *More actions* > *Clear selection*; in *Clear the UI selection?* fill in *Reason (stored in the audit log)*,
   then select *Clear selection*. API: `POST /api/v1/fleets/<fleet>/actions/clear-version-selection` with
   `{"reason":"rolled back"}`. Without a reason, a frame with `requireReason` answers 422 `reason_required`. The Git version

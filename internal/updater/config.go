@@ -174,6 +174,9 @@ type UpdateConfig struct {
 	MaxDownloadBytes    int64    `yaml:"maxDownloadBytes"`    // 1 GiB
 	MaxBinaryBytes      int64    `yaml:"maxBinaryBytes"`      // 1 GiB
 	DownloadIdleTimeout Duration `yaml:"downloadIdleTimeout"` // 60s
+	// DownloadHeaderTimeout is how long a download waits for the response
+	// headers of the server; a timeout is retried.
+	DownloadHeaderTimeout Duration `yaml:"downloadHeaderTimeout"` // 60s
 }
 
 // LogConfig configures logging.
@@ -215,6 +218,7 @@ func defaultConfigFor(goos string) Config {
 			MaxDownloadBytes:          1 << 30,
 			MaxBinaryBytes:            1 << 30,
 			DownloadIdleTimeout:       Duration(60 * time.Second),
+			DownloadHeaderTimeout:     Duration(60 * time.Second),
 		},
 		Container: ContainerConfig{
 			SeedPolicy:    SeedPolicyNewest,
@@ -384,6 +388,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Update.HealthSuccesses < 1 {
 		add("update.healthSuccesses must be >= 1")
+	}
+	if c.Update.DownloadHeaderTimeout <= 0 {
+		add("update.downloadHeaderTimeout must be > 0")
 	}
 	if c.Update.MaxDownloadBytes <= 0 || c.Update.MaxBinaryBytes <= 0 {
 		add("update.maxDownloadBytes and update.maxBinaryBytes must be > 0")

@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -109,8 +110,13 @@ func tlsConfig(caFile string) (*tls.Config, error) {
 
 // newDownloadClient builds the HTTP client used for artifact downloads:
 // allowlisted redirects only, TLS with the configured CA, stalled-read
-// timeout, no overall timeout (artifacts are ~100 MB).
-func newDownloadClient(cfg Config) (*http.Client, error) {
+// timeout, no overall timeout (artifacts are ~100 MB). Transient errors
+// before the body (see retryTransport) are retried.
+func newDownloadClient(cfg Config, log *slog.Logger) (*http.Client, error) {
+	return newDownloadClientOpts(cfg, log, retryOptions{})
+}
+
+func newDownloadClientOpts(cfg Config, log *slog.Logger, ro retryOptions) (*http.Client, error) {
 	tlsCfg, err := tlsConfig(cfg.Server.CAFile)
 	if err != nil {
 		return nil, err
@@ -121,7 +127,7 @@ func newDownloadClient(cfg Config) (*http.Client, error) {
 		Proxy:                 http.ProxyFromEnvironment,
 		TLSClientConfig:       tlsCfg,
 		TLSHandshakeTimeout:   30 * time.Second,
-		ResponseHeaderTimeout: 60 * time.Second,
+		ResponseHeaderTimeout: cfg.Update.DownloadHeaderTimeout.D(),
 		ForceAttemptHTTP2:     true,
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			c, err := dialer.DialContext(ctx, network, addr)
@@ -133,7 +139,7 @@ func newDownloadClient(cfg Config) (*http.Client, error) {
 	}
 	prefixes := cfg.Update.AllowedURLPrefixes
 	return &http.Client{
-		Transport: tr,
+		Transport: newRetryTransport(tr, log, ro),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("too many redirects")

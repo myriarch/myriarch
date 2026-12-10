@@ -332,7 +332,7 @@ func (u *Updater) downloadClient(_ context.Context, file *protobufs.Downloadable
 	if u.deps.DownloadClient != nil {
 		return u.deps.DownloadClient, nil
 	}
-	return newDownloadClient(u.cfg)
+	return newDownloadClient(u.cfg, u.log)
 }
 
 func (u *Updater) onMessage(_ context.Context, msg *types.MessageData) {

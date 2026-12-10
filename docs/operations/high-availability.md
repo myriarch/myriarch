@@ -115,7 +115,7 @@ next request gets the file.
 | Client | What it does with the 503 |
 |---|---|
 | Updater of v0.4.x | Gives up. The package syncer reports `INSTALL_FAILED`, the target fails and, under the default failure threshold, the rollout pauses. Use *Retry failed* once the replica has the file. |
-| Updater of this release | Retries a 503 and honors `Retry-After` for up to 120 seconds. |
+| Updater of this release | Retries a 503 and honors `Retry-After` (at most 120 seconds): up to six attempts within six minutes; after that the target fails and *Retry failed* starts again ([updater protocol](../design/updater-protocol.md#host-side-install-behaviour)). |
 | Installer | Retries a 503 by itself for 120 seconds (`install-linux.sh` and `install-windows.ps1`). |
 
 The counter `myriarch_artifact_cold_serves_total` counts these downloads by `outcome` (`served`, `deferred`, `failed`).
