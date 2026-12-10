@@ -305,6 +305,9 @@ func ValidateOptions(c *config.Config, opts Options) error {
 	} else if c.Artifacts.DownloadTokenTTL == 0 && !dev {
 		v.add("artifacts.downloadTokenTtl", "must be positive in production (download tokens expire)")
 	}
+	if c.Artifacts.ColdServeWait < 0 {
+		v.add("artifacts.coldServeWait", "must not be negative")
+	}
 	for i, p := range c.Artifacts.PrefetchPlatforms {
 		if err := artifact.CheckPlatform(p); err != nil {
 			v.add(fmt.Sprintf("artifacts.prefetchPlatforms[%d]", i), strings.TrimPrefix(err.Error(), domain.ErrInvalidArgument.Error()+": "))

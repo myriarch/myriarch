@@ -137,13 +137,17 @@ type Cache struct {
 	// rename moves a downloaded file into place (os.Rename; tests replace it to reproduce the Windows behavior)
 	rename func(oldpath, newpath string) error
 
-	downloads *prometheus.CounterVec
+	downloads  *prometheus.CounterVec
+	coldServes *prometheus.CounterVec
+
+	// warmKick asks the warm job (RunWarm) for a pass; Run sends it when an artifact becomes ready on another replica
+	warmKick chan struct{}
 }
 
 // NewCache creates the cache (creates cfg.Dir).
 func NewCache(cfg config.ArtifactsConfig, deps Deps) (*Cache, error) {
 	c := &Cache{cfg: cfg, deps: deps, now: func() time.Time { return time.Now().UTC() }, lastTouch: map[string]time.Time{}, rename: os.Rename,
-		dlSem: make(chan struct{}, maxConcurrentDownloads), verified: map[string]fileStamp{}}
+		dlSem: make(chan struct{}, maxConcurrentDownloads), verified: map[string]fileStamp{}, warmKick: make(chan struct{}, 1)}
 	c.log = deps.Logger
 	if c.log == nil {
 		c.log = slog.Default()
@@ -217,20 +221,31 @@ func NewCache(cfg config.ArtifactsConfig, deps Deps) (*Cache, error) {
 		c.verifyFn = v.verifyBundle
 	}
 
-	c.downloads = prometheus.NewCounterVec(prometheus.CounterOpts{
+	c.downloads = registerCounter(deps.Registerer, prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "myriarch_artifact_downloads_total", Help: "Artifact downloads served to agents by result.",
-	}, []string{"result"})
-	if deps.Registerer != nil {
-		if err := deps.Registerer.Register(c.downloads); err != nil {
-			var are prometheus.AlreadyRegisteredError
-			if errors.As(err, &are) {
-				if cv, ok := are.ExistingCollector.(*prometheus.CounterVec); ok {
-					c.downloads = cv
-				}
+	}, []string{"result"}))
+	c.coldServes = registerCounter(deps.Registerer, prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "myriarch_artifact_cold_serves_total",
+		Help: "Downloads of a file that this replica first had to fetch from the source, by outcome: served (the fetch ended within artifacts.coldServeWait), deferred (503 with Retry-After while the fetch goes on) and failed (the fetch failed). Clients that left are not counted.",
+	}, []string{"outcome"}))
+	return c, nil
+}
+
+// registerCounter registers cv and returns the counter that is registered under its name (a second cache on the same
+// registerer, as in tests, shares it).
+func registerCounter(reg prometheus.Registerer, cv *prometheus.CounterVec) *prometheus.CounterVec {
+	if reg == nil {
+		return cv
+	}
+	if err := reg.Register(cv); err != nil {
+		var are prometheus.AlreadyRegisteredError
+		if errors.As(err, &are) {
+			if ex, ok := are.ExistingCollector.(*prometheus.CounterVec); ok {
+				return ex
 			}
 		}
 	}
-	return c, nil
+	return cv
 }
 
 // redirectPolicy is the CheckRedirect of the upstream clients.

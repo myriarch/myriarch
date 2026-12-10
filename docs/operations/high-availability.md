@@ -7,7 +7,8 @@ description: "How long a failover of the leader takes after a hard failure, the 
 Run two or more replicas of `myriarchd` against one PostgreSQL database. Every replica serves agents, the REST API and the
 UI. One replica, the **leader**, also runs the singleton jobs: GitOps polling, the rollout planner and engine, the release
 tracker, artifact prefetch, the offline sweeper and housekeeping. The leader is the replica that holds a session advisory
-lock in PostgreSQL ([design](../design/opamp-server.md#leader-election)). Without a leader there are no rollouts; agents keep
+lock in PostgreSQL ([design](../design/opamp-server.md#leader-election)). Every replica keeps its own artifact cache and warms it with the files of the
+target versions ([Artifacts on every replica](#artifacts-on-every-replica)). Without a leader there are no rollouts; agents keep
 running with their last configuration.
 
 ## How long a failover takes
@@ -98,11 +99,41 @@ the operating system closes its connections, so PostgreSQL releases the lock at 
 
 `ha.leaderSessionTimeout` does not enter the formula: a stopping leader releases the lock itself.
 
+## Artifacts on every replica
+
+Each replica has its own artifact cache, and an updater downloads from the replica that its connection reaches. The prefetch of the leader
+creates the artifact records of the target versions, but **every replica** runs the warm job: 15 seconds after the start, every 10 minutes and when an
+artifact becomes ready, it fetches the files of the leader's prefetch set (the target versions of the fleets with the updater
+executor, for the platforms of their members and `artifacts.prefetchPlatforms`) and evicts old files down to
+`artifacts.maxCacheBytes`. After a failover the new leader and every other replica therefore already have the files. The set and
+the job are described in the [design](../design/opamp-server.md#artifact-cache).
+
+A download of a file that the replica still has to fetch waits for the fetch at most `artifacts.coldServeWait` (50 seconds by
+default). If the file arrives, it is served. Otherwise the answer is 503 with `Retry-After: 10` while the fetch goes on, and the
+next request gets the file.
+
+| Client | What it does with the 503 |
+|---|---|
+| Updater of v0.4.x | Gives up. The package syncer reports `INSTALL_FAILED`, the target fails and, under the default failure threshold, the rollout pauses. Use *Retry failed* once the replica has the file. |
+| Updater of this release | Retries a 503 and honors `Retry-After` for up to 120 seconds. |
+| Installer | Retries a 503 by itself for 120 seconds (`install-linux.sh` and `install-windows.ps1`). |
+
+The counter `myriarch_artifact_cold_serves_total` counts these downloads by `outcome` (`served`, `deferred`, `failed`).
+
+When you upgrade, upgrade the servers before the hosts, and let the warm job fetch the target versions before you start a version rollout with updaters of v0.4.x. A replica logs
+`artifact fetched into the local cache` (with the version, the operating system and the architecture) when it has fetched the
+file, and `artifact fetch into the local cache failed` with the error when the fetch failed. The replica that created the record,
+usually the leader, logs `artifact ready` or `artifact download failed` instead, and a replica that finds a verified file logs
+nothing. Wait until every replica has logged `artifact ready` or `artifact fetched into the local cache` for each target version
+and platform; with the shared volume of `persistence.enabled`, one of the two lines on any replica is enough. The list of
+`GET /api/v1/artifacts` is shared by all replicas and does not show this.
+
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `ha.leaderSessionTimeout` | `30s` | Bound of the failover after a hard failure; see above. Environment variable `MYRIARCH_HA_LEADERSESSIONTIMEOUT`. |
+| `artifacts.coldServeWait` | `50s` | How long a download waits for a file that this replica first has to fetch; after it the answer is 503 with `Retry-After` while the fetch goes on. `0` answers 503 at once. Environment variable `MYRIARCH_ARTIFACTS_COLDSERVEWAIT`. |
 | `ha.heartbeatInterval` | `10s` | Interval of the replica registry heartbeat. |
 | `ha.leaderLockKey` | `7012024` | Advisory lock key; change it only if another application on the same database uses it. |
 | `server.shutdownTimeout` | `30s` | Time to drain on a planned stop. |

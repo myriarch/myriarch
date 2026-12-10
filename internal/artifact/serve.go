@@ -18,10 +18,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/myriarch/myriarch/internal/api"
 	"github.com/myriarch/myriarch/internal/brand"
@@ -392,10 +394,7 @@ func (c *Cache) ServeContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := c.path(rec)
-	if err := c.ensureLocal(ctx, rec, path); err != nil {
-		c.result("error")
-		c.log.Error("artifact not available locally", "artifact_id", id, "error", err)
-		api.WriteError(w, r, fmt.Errorf("%w: artifact could not be fetched from the source: %v", domain.ErrUnavailable, err))
+	if !c.serveCold(w, r, rec, path) {
 		return
 	}
 	f, err := openNoFollow(path)
@@ -534,53 +533,137 @@ func (c *Cache) verifyLocal(path string, rec *domain.Artifact) error {
 	return nil
 }
 
-// ensureLocal makes sure this replica has the file: it fetches it from the
-// source if missing or modified and verifies it against the pinned SHA-256
-// (upstream artifacts are mutable: the stored hash wins).
-func (c *Cache) ensureLocal(ctx context.Context, rec *domain.Artifact, path string) error {
-	if err := c.verifyLocal(path, rec); err == nil {
-		return nil
-	} else if !errors.Is(err, fs.ErrNotExist) {
-		c.log.Warn("cached artifact file failed verification, fetching it again", "artifact_id", rec.ID, "error", err)
-		_ = os.Remove(path)
+// coldRetryAfter is the Retry-After (seconds) of the 503 that a download gets when the fetch of a cold file outlasts
+// artifacts.coldServeWait.
+const coldRetryAfter = 10
+
+// Outcomes of myriarch_artifact_cold_serves_total.
+const (
+	coldServed   = "served"
+	coldDeferred = "deferred"
+	coldFailed   = "failed"
+)
+
+// serveCold makes sure that this replica has the file before it is served. A file that verifies is there at once.
+// Otherwise the request waits for the shared fetch for at most artifacts.coldServeWait; when the wait ends first, the
+// answer is 503 with Retry-After while the fetch goes on (it does not depend on the request). It reports whether the
+// file can be served now; when it cannot, the answer (or, for a client that left, no answer) is already dealt with.
+func (c *Cache) serveCold(w http.ResponseWriter, r *http.Request, rec *domain.Artifact, path string) bool {
+	ctx := r.Context()
+	ch := c.startFetch(ctx, rec, path)
+	if ch == nil {
+		return true
 	}
-	ch := c.fetchGroup.DoChan(rec.ID.String(), func() (any, error) {
-		wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ensureTimeout)
-		defer cancel()
-		// Re-check inside the singleflight.
-		if err := c.verifyLocal(path, rec); err == nil {
-			return nil, nil
+	// a wait of 0 is no hold: the channel is closed, and the answer follows at once
+	expired := make(chan time.Time)
+	timeout := (<-chan time.Time)(expired)
+	if wait := c.cfg.ColdServeWait; wait > 0 {
+		t := time.NewTimer(wait)
+		defer t.Stop()
+		timeout = t.C
+	} else {
+		close(expired)
+	}
+	var err error
+	select {
+	case res := <-ch:
+		if res.Err == nil {
+			c.coldServes.WithLabelValues(coldServed).Inc()
+			return true
 		}
-		// The URL is derived from the CURRENT source configuration, not from
-		// the stored record: a changed or tampered record cannot redirect fetches.
-		src, err := newSpec(rec.Distribution, rec.Version, rec.OS, rec.Arch)
-		if err != nil {
-			return nil, err
-		}
-		tmp, sum, size, err := c.download(wctx, c.sourceURL(src, ""))
-		if err != nil {
-			return nil, err
-		}
-		defer os.Remove(tmp)
-		if !equalBytes(sum, rec.SHA256) || size != rec.Size {
-			c.log.Error("upstream artifact changed: the pinned SHA-256 is kept and the file is rejected",
-				"artifact_id", rec.ID, "pinned", rec.SHA256.String(), "upstream", fmt.Sprintf("%x", sum), "source", redactURL(rec.SourceURL))
-			return nil, fmt.Errorf("upstream artifact changed (SHA-256 %x, pinned %s)", sum, rec.SHA256.Short())
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			return nil, err
-		}
-		if err := os.Chmod(tmp, 0o640); err != nil {
-			return nil, err
-		}
-		return nil, c.moveIntoPlace(tmp, path, rec.SHA256)
-	})
+		err = res.Err
+	case <-ctx.Done():
+		// the client left; the fetch goes on and the next request finds the file
+		c.result("error")
+		c.log.Debug("client left while the artifact is fetched", "artifact_id", rec.ID)
+		return false
+	case <-timeout:
+	}
+	c.result("error")
+	if err != nil {
+		c.coldServes.WithLabelValues(coldFailed).Inc()
+		c.log.Error("artifact not available locally", "artifact_id", rec.ID, "error", err)
+		api.WriteError(w, r, fmt.Errorf("%w: artifact could not be fetched from the source: %v", domain.ErrUnavailable, err))
+		return false
+	}
+	c.coldServes.WithLabelValues(coldDeferred).Inc()
+	w.Header().Set("Retry-After", strconv.Itoa(coldRetryAfter))
+	api.WriteError(w, r, fmt.Errorf("%w: the artifact is being fetched from the source, retry later", domain.ErrUnavailable))
+	return false
+}
+
+// ensureLocal makes sure this replica has the file and waits for the whole fetch (the warm job; a download request
+// limits the wait, see serveCold).
+func (c *Cache) ensureLocal(ctx context.Context, rec *domain.Artifact, path string) error {
+	ch := c.startFetch(ctx, rec, path)
+	if ch == nil {
+		return nil
+	}
 	select {
 	case r := <-ch:
 		return r.Err
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// startFetch checks the local file and, if it is missing or modified, starts the fetch from the source or joins the one
+// that runs (one per artifact; upstream artifacts are mutable: the stored SHA-256 wins). It returns nil when the local
+// file verifies, else the channel that delivers the result of the fetch. The fetch does not depend on ctx.
+func (c *Cache) startFetch(ctx context.Context, rec *domain.Artifact, path string) <-chan singleflight.Result {
+	if err := c.verifyLocal(path, rec); err == nil {
+		return nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		c.log.Warn("cached artifact file failed verification, fetching it again", "artifact_id", rec.ID, "error", err)
+		_ = os.Remove(path)
+	}
+	return c.fetchGroup.DoChan(rec.ID.String(), func() (any, error) {
+		fetched, err := c.fetchFile(ctx, rec, path)
+		attrs := []any{"artifact_id", rec.ID, "distribution", rec.Distribution, "version", rec.Version, "os", rec.OS, "arch", rec.Arch}
+		switch {
+		case err != nil:
+			c.log.Warn("artifact fetch into the local cache failed", append(attrs, "error", err)...)
+		case fetched:
+			c.log.Info("artifact fetched into the local cache", attrs...)
+		}
+		return nil, err
+	})
+}
+
+// fetchFile downloads the artifact of rec from the source into path. It reports false when the file verified already.
+func (c *Cache) fetchFile(ctx context.Context, rec *domain.Artifact, path string) (bool, error) {
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ensureTimeout)
+	defer cancel()
+	// Re-check inside the singleflight.
+	if err := c.verifyLocal(path, rec); err == nil {
+		return false, nil
+	}
+	// The URL is derived from the CURRENT source configuration, not from
+	// the stored record: a changed or tampered record cannot redirect fetches.
+	src, err := newSpec(rec.Distribution, rec.Version, rec.OS, rec.Arch)
+	if err != nil {
+		return false, err
+	}
+	tmp, sum, size, err := c.download(wctx, c.sourceURL(src, ""))
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(tmp)
+	if !equalBytes(sum, rec.SHA256) || size != rec.Size {
+		c.log.Error("upstream artifact changed: the pinned SHA-256 is kept and the file is rejected",
+			"artifact_id", rec.ID, "pinned", rec.SHA256.String(), "upstream", fmt.Sprintf("%x", sum), "source", redactURL(rec.SourceURL))
+		return false, fmt.Errorf("upstream artifact changed (SHA-256 %x, pinned %s)", sum, rec.SHA256.Short())
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return false, err
+	}
+	if err := os.Chmod(tmp, 0o640); err != nil {
+		return false, err
+	}
+	if err := c.moveIntoPlace(tmp, path, rec.SHA256); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // touch refreshes the modification time (LRU eviction order) at most every

@@ -567,6 +567,10 @@ type ArtifactsConfig struct {
 	// the artifact; the offer is re-sent with a fresh token once the token
 	// is older than half of the TTL.
 	DownloadTokenTTL time.Duration `yaml:"downloadTokenTtl"`
+	// ColdServeWait is how long a download waits for a file that this replica first has to fetch from the source
+	// (default 50s, below the 60 second header timeout of updaters of v0.4.x). After it the answer is 503 with
+	// `Retry-After` while the fetch goes on; the next request gets the file. 0 answers 503 at once.
+	ColdServeWait time.Duration `yaml:"coldServeWait"`
 	// SourceAuth are the credentials myriarchd sends to the artifact mirror
 	// (`artifacts.sourceBaseUrl`), e.g. an Artifactory access token or a Nexus user. They
 	// are sent ONLY to requests with the same origin (scheme, host, port) as
@@ -923,6 +927,7 @@ func Default() Config {
 			},
 			MaxCacheBytes:    20 << 30,
 			DownloadTokenTTL: 24 * time.Hour,
+			ColdServeWait:    50 * time.Second,
 		},
 		Install: InstallConfig{
 			Enabled:             true,

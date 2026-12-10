@@ -650,6 +650,11 @@
               "description": "`downloadTokenTtl` limits the age of updater download tokens (default 24h; 0 = no expiry). A token (bound to artifact id and updater agent id) is accepted only while that agent has a package offer referencing the artifact; the offer is re-sent with a fresh token once the token is older than half of the TTL.",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|ms|s|m|h))+)$"
             },
+            "coldServeWait": {
+              "type": "string",
+              "description": "`coldServeWait` is how long a download waits for a file that this replica first has to fetch from the source (default 50s, below the 60 second header timeout of updaters of v0.4.x). After it the answer is 503 with `Retry-After` while the fetch goes on; the next request gets the file. 0 answers 503 at once.",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|ms|s|m|h))+)$"
+            },
             "sourceAuth": {
               "type": "object",
               "description": "`sourceAuth` are the credentials myriarchd sends to the artifact mirror (`artifacts.sourceBaseUrl`), e.g. an Artifactory access token or a Nexus user. They are sent ONLY to requests with the same origin (scheme, host, port) as `artifacts.sourceBaseUrl`, never to redirect targets on other hosts. Hosts that download from the mirror themselves are not affected.",

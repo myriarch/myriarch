@@ -79,29 +79,34 @@ func CheckPlatform(p string) error {
 // target is a (distribution, version) a fleet wants.
 type target struct{ dist, version string }
 
-// PrefetchOnce downloads the artifacts of all fleets that update through the
-// updater executor (platforms of their members plus cfg.PrefetchPlatforms)
-// and evicts old files afterwards.
-func (c *Cache) PrefetchOnce(ctx context.Context) error {
-	defer metrics.CycleTimer(c.deps.Registerer)("artifact_prefetch")()
+// prefetchEntry is one artifact of the prefetch set: a (distribution, version) for a platform.
+type prefetchEntry struct {
+	dist, version string
+	plat          platform
+}
+
+// prefetchSet computes what the leader prefetches and every replica warms: one entry for every fleet with the updater
+// executor that has an effective target, times the platforms of its members plus cfg.PrefetchPlatforms. The protected
+// map holds the "<distribution>/<version>" pairs that eviction keeps (the effective targets and the Git versions of all
+// fleets). Errors of single fleets are returned in errs; the set then lacks those fleets.
+func (c *Cache) prefetchSet(ctx context.Context) (entries []prefetchEntry, protected map[string]bool, errs []error, err error) {
 	fleets, err := c.deps.Store.GitOps().ListFleets(ctx)
 	if err != nil {
-		return fmt.Errorf("list fleets: %w", err)
+		return nil, nil, nil, fmt.Errorf("list fleets: %w", err)
 	}
 	configured, err := parsePlatforms(c.cfg.PrefetchPlatforms)
 	if err != nil {
-		return err
+		return nil, nil, nil, err
 	}
 	selections, err := c.deps.Store.FleetVersions().List(ctx)
 	if err != nil {
-		return fmt.Errorf("list version selections: %w", err)
+		return nil, nil, nil, fmt.Errorf("list version selections: %w", err)
 	}
 	selByFleet := make(map[string]*domain.FleetVersionSelection, len(selections))
 	for i := range selections {
 		selByFleet[selections[i].Fleet] = &selections[i]
 	}
-	protected := map[string]bool{}
-	var errs []error
+	protected = map[string]bool{}
 	for _, f := range fleets {
 		dist := f.Collector.Distribution
 		if dist == "" {
@@ -134,12 +139,27 @@ func (c *Cache) PrefetchOnce(ctx context.Context) error {
 			}
 		}
 		for p := range plats {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if _, err := c.Ensure(ctx, dist, ver, p.os, p.arch); err != nil {
-				errs = append(errs, fmt.Errorf("%s %s %s/%s: %w", dist, ver, p.os, p.arch, err))
-			}
+			entries = append(entries, prefetchEntry{dist: dist, version: ver, plat: p})
+		}
+	}
+	return entries, protected, errs, nil
+}
+
+// PrefetchOnce downloads the artifacts of all fleets that update through the
+// updater executor (platforms of their members plus cfg.PrefetchPlatforms)
+// and evicts old files afterwards.
+func (c *Cache) PrefetchOnce(ctx context.Context) error {
+	defer metrics.CycleTimer(c.deps.Registerer)("artifact_prefetch")()
+	entries, protected, errs, err := c.prefetchSet(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := c.Ensure(ctx, e.dist, e.version, e.plat.os, e.plat.arch); err != nil {
+			errs = append(errs, fmt.Errorf("%s %s %s/%s: %w", e.dist, e.version, e.plat.os, e.plat.arch, err))
 		}
 	}
 	if err := c.Evict(ctx, protected); err != nil {
@@ -335,7 +355,14 @@ func (c *Cache) Run(ctx context.Context) error {
 				return nil
 			}
 			var p eventbus.ArtifactChangedPayload
-			if err := ev.Decode(&p); err != nil || p.Status != domain.ArtifactDeleted || len(p.SHA256) != 64 {
+			if err := ev.Decode(&p); err != nil {
+				continue
+			}
+			if p.Status == domain.ArtifactReady {
+				c.kickWarm() // an artifact became ready: the warm job fetches its file here as well
+				continue
+			}
+			if p.Status != domain.ArtifactDeleted || len(p.SHA256) != 64 {
 				continue
 			}
 			sum, err := hex.DecodeString(p.SHA256)

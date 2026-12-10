@@ -23,6 +23,7 @@ Every setting of the [server configuration](configuration.md) except lists of ob
 | `MYRIARCH_ARTIFACTS_ALLOWEDREDIRECTHOSTS` | [`artifacts.allowedRedirectHosts`](configuration.md#artifacts) | list of strings |
 | `MYRIARCH_ARTIFACTS_ALLOWINSECUREAGENTBASEURLS` | [`artifacts.allowInsecureAgentBaseUrls`](configuration.md#artifacts) | boolean |
 | `MYRIARCH_ARTIFACTS_ALLOWUNVERIFIED` | [`artifacts.allowUnverified`](configuration.md#artifacts) | boolean |
+| `MYRIARCH_ARTIFACTS_COLDSERVEWAIT` | [`artifacts.coldServeWait`](configuration.md#artifacts) | duration |
 | `MYRIARCH_ARTIFACTS_DIR` | [`artifacts.dir`](configuration.md#artifacts) | string |
 | `MYRIARCH_ARTIFACTS_DOWNLOADTOKENTTL` | [`artifacts.downloadTokenTtl`](configuration.md#artifacts) | duration |
 | `MYRIARCH_ARTIFACTS_MAXCACHEBYTES` | [`artifacts.maxCacheBytes`](configuration.md#artifacts) | integer |
