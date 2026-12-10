@@ -271,6 +271,7 @@ chart_set_args
 step "helm install of the server chart (namespace under Pod Security restricted)" \
   h install myriarch "${CHART_DIR}" -n "${NS_APP}" "${CHART_SET[@]}" -f "${VALUES_FILE}" --wait --timeout 6m || fatal
 check_eq "the server pods are Ready" "$(kn "${NS_APP}" get deploy myriarch -o jsonpath='{.spec.replicas}')" "$(kn "${NS_APP}" get deploy myriarch -o jsonpath='{.status.readyReplicas}')"
+step "the Service lists the ready server pods as endpoints" wait_service_endpoints "${NS_APP}" myriarch myriarch
 step "helm test: /readyz and the OpAMP WebSocket handshake with a test token" h test myriarch -n "${NS_APP}" --timeout 3m --logs
 check_eq "the test pod is gone after a successful test (hook-succeeded)" 0 "$(kn "${NS_APP}" get pods -l app.kubernetes.io/component=test --no-headers 2>/dev/null | wc -l | tr -d ' ')"
 
@@ -361,6 +362,7 @@ step "helm install of the production profile (namespace under Pod Security restr
   h install myriarch "${CHART_DIR}" -n "${NS_PROD}" "${CHART_SET[@]}" -f "${PROD_VALUES}" -f "${PROD_OVERLAY}" --wait --timeout 8m || fatal
 check_eq "two server pods" 2 "$(kn "${NS_PROD}" get deploy myriarch -o jsonpath='{.spec.replicas}')"
 check_eq "the server pods are Ready" 2 "$(kn "${NS_PROD}" get deploy myriarch -o jsonpath='{.status.readyReplicas}')"
+step "the Service lists the ready server pods as endpoints" wait_service_endpoints "${NS_PROD}" myriarch myriarch
 step "helm test: /readyz and the refused OpAMP WebSocket handshake" h test myriarch -n "${NS_PROD}" --timeout 3m --logs
 check_eq "PodDisruptionBudget keeps one pod available" 1 "$(kn "${NS_PROD}" get pdb myriarch -o jsonpath='{.spec.minAvailable}')"
 check_eq "NetworkPolicy admits the pod network only" 10.244.0.0/16 "$(kn "${NS_PROD}" get networkpolicy myriarch -o json | jq -r '[.spec.ingress[].from[]?.ipBlock.cidr] | first')"

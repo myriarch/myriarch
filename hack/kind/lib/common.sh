@@ -167,6 +167,23 @@ k() { kubectl --context "${KIND_CONTEXT}" "$@"; }
 kn() { local ns="$1"; shift; kubectl --context "${KIND_CONTEXT}" -n "${ns}" "$@"; }
 h() { helm --kube-context "${KIND_CONTEXT}" "$@"; }
 
+# service_endpoints_ready NS SERVICE DEPLOYMENT -> 0 when the EndpointSlices of the Service list as many ready endpoints as the
+# Deployment has ready replicas (at least one). Pods that are Ready are not yet endpoints that kube-proxy has programmed: a call to
+# the Service in between is refused.
+service_endpoints_ready() {
+  local want got
+  want="$(kn "$1" get deploy "$3" -o jsonpath='{.status.readyReplicas}')" || return 1
+  got="$(kn "$1" get endpointslices -l "kubernetes.io/service-name=$2" \
+    -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' | grep -c '^true$')" || got=0
+  [ -n "${want}" ] && [ "${want}" -ge 1 ] && [ "${got}" = "${want}" ]
+}
+
+# wait_service_endpoints NS SERVICE DEPLOYMENT [TIMEOUT]: bounded wait (default 60 s, poll 2 s) for service_endpoints_ready. It
+# returns 1 when the count is not reached in time; a Service that never gets its endpoints is a real failure.
+wait_service_endpoints() {
+  wait_until "${4:-60}" "service_endpoints_ready '$1' '$2' '$3'" 2
+}
+
 # ---- files and secrets -------------------------------------------------------------------------------------------
 SECRETS_DIR="${PROBE_WORK}/secrets"
 prepare_work_dirs() {
