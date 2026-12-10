@@ -1158,12 +1158,12 @@ as well, unless that subsection says otherwise.
 The scenario `manual` is the installation of [Connect a host](tasks/connect-a-host.md), step by step:
 
 1. `myriarchd` in dev mode with TLS (a throwaway CA, `outbound.caFile`), the GitOps fixture `scripts/host-e2e/gitops` (fleet
-   `host-e2e`, frame `>=0.161.0, <=0.162.0`, Git target 0.161.0) and a mirror of the **real** release files of the collector and the
+   `host-e2e`, frame `>=0.165.0, <=0.166.0`, Git target 0.165.0) and a mirror of the **real** release files of the collector and the
    supervisor in both versions as artifact source (`artifacts.sourceBaseUrl`, verified offline against the trusted root of the
    mirror). The mirror directory comes from `scripts/build-mirror-image-crane.sh` (`COMPONENTS="contrib supervisor"`) and is served
    by `scripts/host-e2e/httpsd.py`; the installer reads the same files as `--release-base-url`.
 2. An enrollment token through the REST API; the secret goes to a file with mode 0600 and is never printed.
-3. `install-linux.sh` as root without `--insecure`: collector 0.161.0, supervisor, and the `myriarch-updater` built from the checkout
+3. `install-linux.sh` as root without `--insecure`: collector 0.165.0, supervisor, and the `myriarch-updater` built from the checkout
    (`--updater-sha256`), the CA of `myriarchd` as `--ca-file`, offline Sigstore verification with `--trusted-root`. The installer
    reads its templates from a copy of `deploy/` in which the updater waits less (health timeout 40 s, check every 2 s, retry after a
    failed version after 15 s), so that the rollback and the retry take minutes.
@@ -1172,7 +1172,7 @@ The scenario `manual` is the installation of [Connect a host](tasks/connect-a-ho
 5. A second run of the installer changes nothing (no restart of the supervisor, the collector or the updater).
 6. A collector archive that the release did not sign (the checksum file fits the changed file, only the Sigstore bundle can tell) is
    refused with `sigstore_verification_failed`; the old version keeps running.
-7. The update to 0.162.0 as the UI starts it (`select-version`): a helper kills the new collector during the health check, the updater
+7. The update to 0.166.0 as the UI starts it (`select-version`): a helper kills the new collector during the health check, the updater
    rolls back by itself, the rollout pauses.
 8. `retry-failed`: the update succeeds (download, verification, installation, restart, health check, health wait).
 9. `install-linux.sh --uninstall --purge`, and nothing is left: no file, user, unit, process or listener of the installation.
@@ -1206,7 +1206,7 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    same `scripts/host-e2e/tune-updater.py`), so that the rollback and the retry take minutes.
 7. A configuration rollout: the blueprint of the GitOps fixture changes, `POST /gitops/actions/sync`, the configuration rollout
    completes, the collector is `in_sync` again and reports the changed configuration.
-8. The update to 0.162.0 with a failure, the rollback by the updater and the retry, as in steps 7 and 8 of `manual`
+8. The update to 0.166.0 with a failure, the rollback by the updater and the retry, as in steps 7 and 8 of `manual`
    (`he_update_with_rollback`).
 9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
 
