@@ -6,7 +6,8 @@
 
 It behaves like a static host (ADR-0031): directory index files, /404.html with the 404 status and gzip for text files, which the
 Python standard server does not compress. Lighthouse and the request check therefore measure what a visitor gets from a real host.
-It binds to a loopback address only.
+It answers HTTP/1.1, so that a browser reuses its connections as with a real host (every response has a Content-Length). It binds to a
+loopback address only.
 
 usage: python3 -I website/scripts/preview-server.py --directory website/public [--port 1313] [--bind 127.0.0.1]
 """
@@ -58,6 +59,8 @@ def compressible(content_type):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "myriarch-preview"
+    protocol_version = "HTTP/1.1"  # keep-alive: every response below, the 404 page and HEAD included, sends its Content-Length
+    timeout = 30  # an idle keep-alive connection ends after 30 s instead of holding its thread
 
     def __init__(self, *args, root, **kwargs):
         self.root = os.path.realpath(root)

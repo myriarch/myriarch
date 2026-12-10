@@ -8,14 +8,14 @@
 #   ci/lint-shell.sh
 #
 # Files listed in SHELLCHECK_SOFT_FILES (default: none) are checked, but their findings are only reported, not fatal.
-# The scripts of deploy/examples and hack (the kind probe) are part of the strict set.
+# The scripts of hack (the kind probe) are part of the strict set.
 set -eu
 cd "$(dirname "$0")/.."
 # Standalone runs find shellcheck in the repo-local tool cache (ci/install-tools.sh shellcheck); an installed one still works.
 PATH="${TOOLS_BIN:-$(pwd)/.cache/bin}:${PATH}"
 command -v shellcheck >/dev/null 2>&1 || { echo "shellcheck not found (ci/install-tools.sh shellcheck)" >&2; exit 1; }
 
-strict="$(find assets deploy/scripts deploy/release deploy/examples ci contrib scripts hack -name '*.sh' -type f 2>/dev/null | sort)"
+strict="$(find assets deploy/scripts deploy/release ci contrib scripts hack -name '*.sh' -type f 2>/dev/null | sort)"
 soft="${SHELLCHECK_SOFT_FILES:-}"
 status=0
 

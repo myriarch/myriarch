@@ -122,15 +122,15 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Cache the embedded PostgreSQL binaries
         if: runner.arch == 'ARM64' && github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Describe the runner
         run: |
           uname -srm
@@ -258,15 +258,15 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/AppData/Local/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Restore the embedded PostgreSQL binaries
         if: github.ref != 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/AppData/Local/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Describe the runner
         run: |
           $PSVersionTable.PSVersion.ToString()

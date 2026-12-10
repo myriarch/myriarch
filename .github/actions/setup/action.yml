@@ -84,7 +84,7 @@ runs:
       shell: bash
       # Why the finding is a false positive: the variable name is fixed and the value is a path below the temporary directory of the runner.
       run: | # zizmor: ignore[github-env]
-        corepack enable
+        ci/enable-pnpm.sh web
         echo "npm_config_store_dir=${RUNNER_TEMP}/pnpm-store" >> "${GITHUB_ENV}"
 
     - name: Cache the pnpm store

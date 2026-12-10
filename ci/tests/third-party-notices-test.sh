@@ -87,6 +87,7 @@ PY
 }
 printf '[{"name":"alpha","version":"1.0.0","identifier":"MIT","text":"Fake alpha license\\r\\n"},{"name":"beta","version":"2.0.0","identifier":"MIT AND ISC"}]\n' > "${F}/vite.json"
 printf '[{"name":"alpha","version":"1.0.0","identifier":"MIT","text":"Fake alpha license\\n"},{"name":"beta","version":"2.0.0","identifier":"MIT"}]\n' > "${F}/vite-beta-text.json"
+printf '[{"name":"alpha","version":"1.0.0","identifier":"MIT","text":"Fake alpha license\\n"},{"name":"beta","version":"2.0.0","identifier":"MIT","text":"Fake beta license that the package ships\\n"}]\n' > "${F}/vite-beta-shipped.json"
 mk_texts "${F}/texts.json"
 mk_texts "${F}/texts-beta-1.json" 1.0.0
 mk_texts "${F}/texts-stale.json" 2.0.0 gamma
@@ -157,6 +158,7 @@ expect_fail "fail: npm package without text and without entry" "beta 2.0.0 has n
 expect_fail "fail: npm version mismatch" "stored license text of beta is for version 1.0.0, but 2.0.0 is bundled" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts-beta-1.json overrides.txt
 expect_fail "fail: stale override" "license override for example.test/nothing .* matches no package" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts.json overrides-stale.txt
 expect_fail "fail: stale npm text entry" "stored license text of gamma is stale" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts-stale.json overrides.txt
+expect_fail "fail: stored npm text for a bundled package that ships its own text" "stored license text of beta is stale: the bundled package beta 2.0.0 ships its own license text" render "${F}/x.txt" reports.tsv packages.tsv vite-beta-shipped.json texts.json overrides.txt
 expect_fail "fail: stored text does not match its sha256" "does not match its sha256" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts-badsum.json overrides.txt
 expect_ok   "GOROOT texts equal to the stored texts (CRLF-insensitive)" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts.json overrides.txt goroot-ok
 expect_fail "fail: GOROOT text differs" "GOROOT/LICENSE differs from the stored Go LICENSE text" render "${F}/x.txt" reports.tsv packages.tsv vite.json texts.json overrides.txt goroot-bad

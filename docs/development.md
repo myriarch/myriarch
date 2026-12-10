@@ -163,10 +163,10 @@ extracts them into the user cache directory:
 
 `PGTEST_CACHE_DIR` overrides the cache directory (shared with the test helper `internal/testutil/pgtest`). The first start
 therefore needs network access; later starts work offline. In CI the jobs that start the embedded PostgreSQL restore the directory
-from the GitHub Actions cache (key `pgtest-<os>-<arch>-<hash of go.sum>`, with the prefix as fallback), so that a job with a cache
+from the GitHub Actions cache (key `pgtest-<major of PostgreSQL>-<os>-<arch>-<hash of go.sum>`, with the prefix as fallback), so that a job with a cache
 hit does not depend on Maven Central. Only runs on `main` save caches: pull requests restore the entries of `main` and write
-nothing, so they cannot evict them (the Go, pnpm and tool caches of the setup action work the same way). The Linux X64 entry is
-written by `db-matrix` alone; the e2e jobs and the Linux X64 leg of host-e2e restore it. The entries of macOS (job `go-test`),
+nothing, so they cannot evict them (the Go, pnpm and tool caches of the setup action work the same way). The Linux X64 entries (PostgreSQL 17 and 15) are
+written by `db-matrix` alone; the e2e jobs and the Linux X64 leg of host-e2e restore the entry of 17. The entries of macOS (job `go-test`),
 Linux ARM64 and Windows (jobs of host-e2e) are saved by the job that uses them. The data directory is `<data-dir>/postgres/data`
 (default `.dev/postgres/data`) and survives restarts.
 
@@ -420,7 +420,7 @@ is a collapsible log group; a failed job uploads `.cache/check-local/` (the gate
 | `go` | `go` | ubuntu-24.04 |
 | `go-test-linux` | `go-test` with `-race` against a PostgreSQL 17 service (`PGTEST_DSN`, `max_connections` 300), then the render budget test | ubuntu-24.04 and ubuntu-24.04-arm |
 | `go-test-native` | `go-test`: macOS with `-race`, the embedded PostgreSQL and the render budget test; Windows without `-race`, with `PGTEST_SKIP=1` and without the budget test (`GO_TEST_PERF=0`); on Windows a step runs `ci/tests/download-retry.ps1` under Windows PowerShell 5.1 and PowerShell 7 | macos-latest, windows-latest |
-| `db-matrix` | `go test -race` of the packages `internal/store`, `internal/leader`, `internal/eventbus`, `internal/pgsession` and `internal/testutil` on an embedded PostgreSQL, once with `PGTEST_TLS=1` and once with `PGTEST_COLLATION=en_US.UTF-8` | ubuntu-24.04 |
+| `db-matrix` | `go test -race` of the packages `internal/store`, `internal/leader`, `internal/eventbus`, `internal/pgsession` and `internal/testutil` on an embedded PostgreSQL, in three legs: with `PGTEST_TLS=1` and with `PGTEST_COLLATION=en_US.UTF-8` (both on PostgreSQL 17), and on PostgreSQL 15 (`PGTEST_PG_VERSION=15.13.0`, the documented minimum); the name of each leg names its version | ubuntu-24.04 |
 | `web` | `web` | ubuntu-24.04 |
 | `build` | `build`, `examples`, then `make release-rehearsal` (the full release matrix in stage collect, a signing pass with a throwaway test CA, stage apply, dist and reproducibility checks; nothing is published) | ubuntu-24.04 |
 | `shell-helm` | `shellcheck`, `helm` | ubuntu-24.04 |
@@ -1415,20 +1415,21 @@ least 300; the embedded server uses 100 per test program.
 
 ### Database environments (TLS, collation)
 
-Two environment variables put the embedded server (not an external one: there the DSN decides) into environments that the
+Three environment variables put the embedded server (not an external one: there the DSN decides) into environments that the
 default run does not cover; everything else is unchanged:
 
 | Variable | Effect |
 |---|---|
 | `PGTEST_TLS=1` | The server accepts TLS with a freshly generated certificate for `127.0.0.1` and the tests connect with `sslmode=verify-full`. |
 | `PGTEST_COLLATION=<locale>` | The template database, and with it every test database, is created with this collation, for example `en_US.UTF-8` (a locale of the operating system) or `icu:en-US` (needs a server with ICU). A locale the server does not know fails the run. |
+| `PGTEST_PG_VERSION=<version>` | The version of the embedded PostgreSQL, for example `15.13.0`; the default is 17. The test `TestServerRunsTheRequestedMajor` fails when the server runs another major. |
 
 ```bash
 PGTEST_TLS=1 go test -race -count=1 ./internal/store/... ./internal/leader/... ./internal/eventbus/...
 PGTEST_COLLATION=en_US.UTF-8 go test -race -count=1 ./internal/store/... ./internal/leader/... ./internal/eventbus/...
 ```
 
-CI runs both in the job `db-matrix` (ubuntu-24.04, embedded PostgreSQL). `TestDatabaseEnvironment` in
+CI runs them in the job `db-matrix` (ubuntu-24.04, embedded PostgreSQL): the TLS leg and the collation leg on PostgreSQL 17, a third leg on PostgreSQL 15. `TestDatabaseEnvironment` in
 `internal/store/migrations` fails when a variable is set but the tests do not run in that environment. The ports are
 random, there are no fixed ports. `pgtest.StartProxy` is a TCP proxy that can stop forwarding without closing the
 connection; the failover test of `internal/leader/pglock` uses it.
