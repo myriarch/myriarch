@@ -34,6 +34,7 @@ where it is going, how it is run, how to take part and how it is built. The prod
 
 {{< cardpane >}}
 {{< card title="[Security policy](/project/security/)" >}}Report a vulnerability privately; supported versions.{{< /card >}}
+{{< card title="[Code signing policy](/project/code-signing-policy/)" >}}Status and rules of the signing of the Windows release files.{{< /card >}}
 {{< card title="[Brand and trademark use](/project/brand/)" >}}The mark, colors and the rules for using the name.{{< /card >}}
 {{< card title="[Privacy of this website](/legal/privacy/)" >}}No cookies, no analytics, no third-party requests.{{< /card >}}
 {{< /cardpane >}}

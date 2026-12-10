@@ -23,11 +23,13 @@ site data of your browser removes it. The search runs in your browser against a 
 
 ## Server logs
 
-The site is a set of static files that a hosting provider delivers. Like every web server, the host receives the address of your
-device, the time, the requested path, the browser identification and the referring page with each request, and may keep this in
-access logs for operating the service and defending against abuse. The project does not receive these logs and does not use
-them to identify visitors. Which provider hosts the site, and how long it keeps logs, is stated in the repository documentation
-once the site is published.
+The site is a set of static files that [Vercel](https://vercel.com) delivers. Like every web server, the host receives the address
+of your device, the time, the requested path, the browser identification and the referring page with each request, and may keep
+this in access logs for operating the service and defending against abuse. The project does not use these logs to identify
+visitors. Vercel's own use of this data is described in its
+[Vercel Privacy Notice](https://vercel.com/legal/privacy-notice). Vercel keeps request data only as long as it needs it to run and
+protect its service and names no fixed period. The project can see request logs in the Vercel dashboard for a short time only and
+does not export them.
 
 ## Links to other sites
 

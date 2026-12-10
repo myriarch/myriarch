@@ -71,6 +71,8 @@ module:
       target: assets/repo/GOVERNANCE.md
     - source: ../SECURITY.md
       target: assets/repo/SECURITY.md
+    - source: ../CODE_SIGNING_POLICY.md
+      target: assets/repo/CODE_SIGNING_POLICY.md
     - source: ../CODE_OF_CONDUCT.md
       target: assets/repo/CODE_OF_CONDUCT.md
     - source: ../MAINTAINERS.md

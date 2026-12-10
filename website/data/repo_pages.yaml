@@ -28,6 +28,11 @@ project:
     title: Security policy
     weight: 50
     description: How to report a vulnerability privately and which versions receive fixes.
+  - source: CODE_SIGNING_POLICY.md
+    slug: code-signing-policy
+    title: Code signing policy
+    weight: 55
+    description: Status and rules of the Authenticode signing of the Windows files of myriarch releases through the SignPath Foundation, and the roles.
   - source: CODE_OF_CONDUCT.md
     slug: code-of-conduct
     title: Code of conduct

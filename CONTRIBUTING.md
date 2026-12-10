@@ -76,7 +76,7 @@ Please also make sure that:
    requests for changes. Push follow-up commits to the same branch.
 5. The required checks must pass: the DCO check and `ci-ok`, the aggregate of all CI jobs (it includes `provenance`, see Sign-off below). CI runs automatically for
    maintainers; the first workflow run of a pull request from a new contributor starts after a maintainer approves it.
-6. A maintainer merges, by squash or rebase; a pull request of the project's machine account and a Dependabot pull request are merged by squash only, because a rebase merge puts commits on `main` that GitHub does not show as verified, and the release guard refuses them. [CODEOWNERS](.github/CODEOWNERS) lists who is requested for review.
+6. A maintainer merges, by squash or rebase; a pull request of the project's machine account and a Dependabot pull request are merged by squash only, because a rebase merge puts commits on `main` that GitHub does not show as verified, and the release guard refuses them. A Dependabot pull request is reviewed and approved like any other, especially when it changes a workflow or a build script, and is not merged on green checks alone. [CODEOWNERS](.github/CODEOWNERS) lists who is requested for review.
 
 ## Commit messages
 
