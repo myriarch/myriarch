@@ -188,7 +188,7 @@ type AgentAssignmentUpdate struct {
 // SetUpdaterLink, with Online from the linked row) and Agent.PackageStatus.
 //
 // Desired-state writes (SetAssignment, SetDesiredConfig*, SetFailedConfig,
-// ClearFailedConfig, PackageOfferStore.SetOffers/ClearOffers) must be followed
+// ClearFailedConfig, ClearFailedConfigOnApplied, PackageOfferStore.SetOffers/ClearOffers) must be followed
 // by control.AgentControl.DesiredStateChanged for the affected agents by the
 // caller (the OpAMP layer caches desired state per connection).
 type AgentStore interface {
@@ -298,6 +298,15 @@ type AgentStore interface {
 	// (operator "resync" and "retry failed"): an explicit retry starts with a
 	// fresh budget for the one retry after a supervisor restart.
 	ClearFailedConfig(ctx context.Context, id domain.AgentID) error
+	// ClearFailedConfigOnApplied ends the failed marker of an agent that runs the
+	// marked configuration: it clears failed_config_hash only while the stored
+	// desired_config_hash, failed_config_hash and remote_config_hash equal hash and
+	// the stored remote config status is applied. It reports whether it cleared the
+	// marker; a row that does not match, an empty hash and a missing agent give
+	// (false, nil). restart_retry_config_hash is kept (docs/design/opamp-server.md,
+	// "APPLIED ends the failed marker"). The caller publishes AgentDesiredChanged
+	// when it cleared, as for SetFailedConfig.
+	ClearFailedConfigOnApplied(ctx context.Context, id domain.AgentID, hash domain.Hash) (bool, error)
 
 	AppendEvents(ctx context.Context, events []domain.AgentEvent) error
 	// ListEvents returns events newest first; beforeID > 0 pages backwards.

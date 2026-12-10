@@ -52,7 +52,23 @@ The specification still describes `run_as` and `access_dirs`; the code has neith
   `APPLIED` is reported. A server must never send an empty map.
 - The status sequence: an unchanged result is `APPLIED` at once. Otherwise `APPLYING`, then after
   `config_apply_timeout` either `APPLIED` (collector healthy) or `FAILED` (timeout, or a crash while applying). With
-  `automatic_config_rollback` the supervisor reports `FAILED` for the new hash and then `APPLIED` for the old hash.
+  `automatic_config_rollback` the supervisor reports `FAILED` for the new hash and then `APPLIED` for the old hash. That
+  `APPLIED` is not stored in `persistent_state.yaml` (`reportActiveConfigStatus`, `shouldReportLastWorkingRemoteConfigStatus`).
+  When the last working configuration has the same hash as the one that failed (the failure did not come from the
+  configuration, for example a crash of a new collector version), the `APPLIED` is for that hash and is stored.
+- A collector that exits while the apply timer runs ends the apply at once. The supervisor logs "Agent crashed during config
+  application, reporting FAILED status", reports `FAILED` with "Agent exited unexpectedly with exit code N while applying
+  configuration", followed by a line `Collector log tail:` and the tail when it has one (`runAgentProcess`,
+  `appendCollectorCrashDetails`), and restores the last working configuration, unless the supervisor already runs the restored one
+  (`usingLastWorkingRemoteConfig`); a last working configuration with the same hash as the one that crashed is restored
+  once and crashes again.
+- With `automatic_config_rollback`, every start composes the configuration through `loadAndWriteInitialMergedConfig` and
+  `remoteConfigForStartup`: a stored `FAILED` for the last received hash makes the supervisor start with the last working
+  configuration, and only when one exists. With `startup_fallback_configs`, the first connection after every start also arms
+  the apply timer: `onConnect` composes the configuration, signals a new configuration and restarts the collector. After
+  `config_apply_timeout` the supervisor reports `APPLIED` or `FAILED` for the active configuration. Without
+  `startup_fallback_configs`, no apply timer is armed at start. The templates of this project set it. Checked on 2026-12-10 in
+  the sources of v0.162.0, v0.165.0 and v0.166.0, not run; the three versions agree.
 - The result is written to `effective.yaml` and the collector is restarted (or reloaded with SIGHUP when configured).
 - The effective configuration that the collector reports is expanded (environment references resolved), includes default
   values and shows opaque values as `[REDACTED]`. "In sync" must therefore be decided by hash and not by text comparison.
@@ -95,13 +111,15 @@ a reboot or the supervisor restart of a version update.
   [receivedprocessor.go](https://github.com/open-telemetry/opamp-go/blob/v0.25.0/client/internal/receivedprocessor.go), `rcvFlags`).
   Apart from those two cases the client sends the status only when it changes (`SetRemoteConfigStatus`); heartbeats do not
   repeat it.
-- **Nothing ends the apply after a restart.** The timer that turns `APPLYING` into `APPLIED` or `FAILED` after
+- **Without `startup_fallback_configs`, nothing ends the apply after a restart.** The timer that turns `APPLYING` into `APPLIED` or `FAILED` after
   `config_apply_timeout` lives in memory and is armed only when a configuration change is signalled while the supervisor
   runs, for example by a remote config that changes the merged configuration (`runAgentProcess`, `onMessage`). After a
   restart the supervisor loads the last received remote config from its storage directory
   (`loadAndWriteInitialMergedConfig`, `loadRemoteConfig`), composes the merged configuration and starts the collector with
   it, but it arms no timer for the stored status. The status stays `APPLYING` until the next remote config message arrives
-  or the collector cannot be started (then `FAILED`).
+  or the collector cannot be started (then `FAILED`). With `startup_fallback_configs`, as in the templates of this project, the
+  timer of the first connection ends it after `config_apply_timeout` (see
+  [Remote configuration handling](#remote-configuration-handling)).
 - **The same hash ends it at once.** A remote config with a hash the supervisor has stored is processed like any other
   message (`processRemoteConfigMessage`, no deduplication in the client either). The supervisor composes the merged
   configuration; when the text equals the one composed at start (`composeMergedConfig`), it reports `APPLIED` immediately,
@@ -117,8 +135,8 @@ a reboot or the supervisor restart of a version update.
   seconds (`heartbeatIntervalSeconds` in `supervisor.go`). A server that wants to act on a stale `APPLYING` therefore
   sees its chance with the next message of the connection, usually within 30 seconds.
 
-Consequence for the design: a server that waits for `APPLIED` after an offer can see a supervisor that restarted in between
-report `APPLYING` for the same hash, unchanged, for as long as nobody offers a configuration again. Offering the same
+Consequence for the design: a server that waits for `APPLIED` after an offer can see a supervisor without
+`startup_fallback_configs` that restarted in between report `APPLYING` for the same hash, unchanged, for as long as nobody offers a configuration again. Offering the same
 configuration once more is safe for the supervisor. The rule that the server applies is in
 [Server behaviour](opamp-server.md).
 

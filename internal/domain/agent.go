@@ -188,12 +188,14 @@ type RemoteConfigState struct {
 //   - FailedConfigHash: a desired hash the agent reported FAILED for. The
 //     OpAMP layer MUST NOT re-offer this hash automatically (prevents
 //     apply/rollback loops with supervisor automatic_config_rollback). Cleared
-//     when DesiredConfigHash changes or by a "resync" action.
+//     when DesiredConfigHash changes, by "resync" and "retry failed", and when
+//     the agent reports this hash APPLIED (docs/design/opamp-server.md,
+//     "APPLIED ends the failed marker").
 //   - RestartRetryConfigHash: the desired hash for which the one retry after a
 //     supervisor restart during an apply was used (docs/design/opamp-server.md,
 //     "Supervisor restart during an apply"). Cleared when DesiredConfigHash
-//     changes, like FailedConfigHash, and by "resync" and "retry failed". Never
-//     shown in the API.
+//     changes, like FailedConfigHash, and by "resync" and "retry failed". Kept
+//     when an APPLIED ends the failed marker. Never shown in the API.
 //   - TargetVersion: collector version the fleet wants (from GitOps).
 type AgentAssignment struct {
 	FleetName              string     `json:"fleetName,omitempty"`

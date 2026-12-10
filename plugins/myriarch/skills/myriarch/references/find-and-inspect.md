@@ -28,7 +28,8 @@ Saving a filter with *Share with all users* (every user sees it), deleting a sav
    (what the collector reports, with credentials redacted on the server for every role; `redacted: true` when a value was replaced; 404 for an OpAMP Bridge);
    `GET /api/v1/agents/<id>/components`; `GET /api/v1/agents/<id>/events?limit=50` (newest first, `before` pages back).
    `configSync` is `in_sync`, `pending` (offered, applying or offline), `failed` (the collector reported FAILED; the hash is
-   not offered again until a resync, see [hosts-and-agents.md](hosts-and-agents.md)), `drift` (desired differs from
+   not offered again until a resync, see [hosts-and-agents.md](hosts-and-agents.md); a later `applied` for it ends the mark
+   (Available from v0.5.0)), `drift` (desired differs from
    assigned: a rollout has not reached the host, or it was rolled back, see [operate-rollouts.md](operate-rollouts.md)) or
    `none`.
 4. **Preview a configuration.** *Blueprints*, the blueprint, *Render preview*: *Attributes* or *Agent*, *Override

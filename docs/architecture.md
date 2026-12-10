@@ -99,7 +99,7 @@ See `internal/domain` and the migrations in `internal/store/migrations`.
 |---|---|---|
 | `fleet_name`, `assigned_config_hash`, `target_version` | Assignment, and the leader after a change of the UI selection | What Git declares for this agent. `target_version` is the **effective target** of the fleet: the Git target or the UI selection |
 | `desired_config_hash` | Assignment (bootstrap), rollout engine | What `myriarchd` currently offers to the agent |
-| `failed_config_hash` | OpAMP server | The hash the agent reported as `FAILED`; it is not offered again automatically |
+| `failed_config_hash` | OpAMP server | The hash the agent reported as `FAILED`; it is not offered again automatically, and a later `APPLIED` for it ends the mark |
 | `package_offers` (updaters) | Updater executor | The complete set of offered packages |
 
 The **target version** has two sources: the Git target `spec.collector.version`, and, if Git allows it within `spec.update.selection`, the choice of an operator in the UI (`fleet_version_selections`: version, who, when, why, and the Git state at the time of the choice). A single resolver (`domain.ResolveVersionTarget`) turns both into the effective target (`git`, `ui`, `hold` or `none`). The planner, assignment, statistics, release pages, dashboard and artifact prefetch use only this resolver ([ADR-0013](adr/0013-target-version-from-the-ui-within-the-git-frame.md), [Version selection](design/version-selection.md)).

@@ -112,7 +112,7 @@ difference between bootstrap and rollout described in [Fleets](fleets.md#when-do
 |---|---|
 | assigned | What the current GitOps revision renders for this agent. |
 | desired | What the server currently offers to the agent as remote configuration. |
-| failed | A desired hash for which the agent reported `FAILED`. It is not offered again automatically. |
+| failed | A desired hash for which the agent reported `FAILED`. It is not offered again automatically. From v0.5.0 a later `APPLIED` for the same hash ends the mark, because the agent then runs it. |
 
 The agent reports back which hash it runs (`last_remote_config_hash`) and a status (`unset`, `applying`, `applied` or
 `failed`). The server derives a **config sync state** for the agent:
@@ -122,7 +122,7 @@ The agent reports back which hash it runs (`last_remote_config_hash`) and a stat
 | `none` | The agent has no fleet or no assigned configuration yet. A render error on an agent that already has an assigned configuration keeps the previous hash and does not produce `none`. |
 | `in_sync` | The reported hash equals the desired hash and the status is `applied`. |
 | `pending` | The desired configuration differs from the reported one and nothing failed yet: it is offered, being applied, or the agent is offline. |
-| `failed` | The agent reported `FAILED` for the desired hash. |
+| `failed` | The agent reported `FAILED` for the desired hash, and no later `APPLIED` for it, *Resync* or *Retry failed* has ended the mark. |
 | `drift` | The desired hash differs from the assigned hash: a rollout has not reached the agent yet, or it was rolled back. |
 
 The states are evaluated in this order: `none`, `failed`, `drift`, `in_sync`, then `pending`.

@@ -348,7 +348,8 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 	} else if prev.Status == st.Status && prev.LastHash.Equal(st.LastHash) && prev.ErrorMessage == st.ErrorMessage {
 		// An identical FAILED report after the marker was cleared (retry-failed,
 		// resync) is a new failure of the retry: mark the hash again, or it would
-		// be offered forever.
+		// be offered forever. An identical APPLIED of a marked desired hash, as
+		// after a reconnect, ends the marker (endFailedMarker).
 		if st.Status == domain.RemoteConfigFailed {
 			d := a.Assignment.DesiredConfigHash
 			if !d.IsZero() && st.LastHash.Equal(d) && !a.Assignment.FailedConfigHash.Equal(d) {
@@ -357,6 +358,16 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 				}
 				a.Assignment.FailedConfigHash = d
 				pr.change("remote_config")
+				s.publish(eventbus.AgentDesiredChanged, eventbus.AgentIDsPayload{AgentIDs: []domain.AgentID{sess.id}})
+			}
+		}
+		if st.Status == domain.RemoteConfigApplied {
+			cleared, err := s.endFailedMarker(ctx, sess, st, true, pr)
+			if err != nil {
+				return err
+			}
+			if cleared {
+				s.emitMarkerCleared(sess, st)
 			}
 		}
 		// A status the server stored already, reported again: the agent
@@ -387,6 +398,7 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 				return fmt.Errorf("set failed config: %w", err)
 			}
 			a.Assignment.FailedConfigHash = desired
+			s.publish(eventbus.AgentDesiredChanged, eventbus.AgentIDsPayload{AgentIDs: []domain.AgentID{sess.id}})
 			s.log.Debug("failed config is not offered again", "agent_id", sess.id, "hash", st.LastHash.String())
 		}
 		if outcome == store.RestartReportGranted {
@@ -398,12 +410,61 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 		s.emit(sess.id, domain.AgentEventConfigFailed, "error", fmt.Sprintf("config %s failed: %s", st.LastHash.Short(), st.ErrorMessage),
 			map[string]any{"hash": st.LastHash.String(), "error": st.ErrorMessage, "wasDesired": wasDesired || outcome == store.RestartReportExhausted})
 	case domain.RemoteConfigApplied:
-		if prev.Status != domain.RemoteConfigApplied || !prev.LastHash.Equal(st.LastHash) {
+		cleared, err := s.endFailedMarker(ctx, sess, st, false, pr)
+		if err != nil {
+			return err
+		}
+		switch {
+		case cleared:
+			s.emitMarkerCleared(sess, st) // replaces the usual event
+		case prev.Status != domain.RemoteConfigApplied || !prev.LastHash.Equal(st.LastHash):
 			s.emit(sess.id, domain.AgentEventConfigApplied, "info", fmt.Sprintf("config %s applied", st.LastHash.Short()),
 				map[string]any{"hash": st.LastHash.String()})
 		}
 	}
 	return nil
+}
+
+func (s *Server) emitMarkerCleared(sess *session, st domain.RemoteConfigState) {
+	s.emit(sess.id, domain.AgentEventConfigApplied, "info",
+		fmt.Sprintf("config %s applied; it is no longer marked failed", st.LastHash.Short()),
+		map[string]any{"hash": st.LastHash.String(), "failedHashCleared": true})
+}
+
+// endFailedMarker ends the failed marker of the desired hash when the agent
+// reports that hash APPLIED: the agent runs the configuration
+// (docs/design/opamp-server.md, "APPLIED ends the failed marker"). The store
+// decides on the stored row. A status stored anew always asks the store, because
+// the cache of a pooled HTTP session can lack a marker that another replica set;
+// a repeated status asks only when the cache shows the marker, so that reconnects
+// and repeated reports cost no statement. It reports whether the marker was
+// cleared. The caller holds sess.mu.
+func (s *Server) endFailedMarker(ctx context.Context, sess *session, st domain.RemoteConfigState, repeated bool, pr *processResult) (bool, error) {
+	a := sess.agent
+	d := a.Assignment.DesiredConfigHash
+	if st.Status != domain.RemoteConfigApplied || d.IsZero() || !st.LastHash.Equal(d) {
+		return false, nil
+	}
+	marked := a.Assignment.FailedConfigHash.Equal(d)
+	if repeated && !marked {
+		return false, nil
+	}
+	cleared, err := s.deps.Store.Agents().ClearFailedConfigOnApplied(ctx, sess.id, d)
+	if err != nil {
+		return false, fmt.Errorf("clear failed config on applied: %w", err)
+	}
+	if !cleared {
+		if marked {
+			sess.stale.Store(true) // the row differs from the cache: re-read it with the next message
+		}
+		return false, nil
+	}
+	a.Assignment.FailedConfigHash = nil
+	pr.change("remote_config")
+	// the pooled sessions of the other replicas re-read the row on their next poll
+	s.publish(eventbus.AgentDesiredChanged, eventbus.AgentIDsPayload{AgentIDs: []domain.AgentID{sess.id}})
+	s.log.Debug("failed config marker cleared: the agent reports the config as applied", "agent_id", sess.id, "hash", d.String())
+	return true, nil
 }
 
 func (s *Server) processComponents(ctx context.Context, sess *session, ac *protobufs.AvailableComponents, pr *processResult) error {

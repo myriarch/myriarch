@@ -1062,6 +1062,20 @@ func (s *agentStore) ClearFailedConfig(ctx context.Context, id domain.AgentID) e
 	return rowsAffectedOrNotFound("agents.clearFailedConfig", tag)
 }
 
+// ClearFailedConfigOnApplied implements store.AgentStore.
+func (s *agentStore) ClearFailedConfigOnApplied(ctx context.Context, id domain.AgentID, hash domain.Hash) (bool, error) {
+	if hash.IsZero() {
+		return false, nil
+	}
+	tag, err := s.db.q.Exec(ctx, `UPDATE agents SET failed_config_hash = NULL, updated_at = now()
+    WHERE id = $1 AND failed_config_hash = $2 AND desired_config_hash = $2 AND remote_config_hash = $2
+      AND remote_config_status = $3`, id, []byte(hash), string(domain.RemoteConfigApplied))
+	if err != nil {
+		return false, dbErr("agents.clearFailedConfigOnApplied", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 // AppendEvents implements store.AgentStore (one statement for the batch;
 // events of agents that no longer exist are skipped).
 func (s *agentStore) AppendEvents(ctx context.Context, events []domain.AgentEvent) error {
