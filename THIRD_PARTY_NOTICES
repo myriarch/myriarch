@@ -1499,7 +1499,7 @@ Used by: myriarchd (web UI)
 License text: [T77]
 
 --------------------------------------------------------------------------------
-Component: @reduxjs/toolkit 2.15.0
+Component: @reduxjs/toolkit 2.16.0
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1507,7 +1507,7 @@ Used by: myriarchd (web UI)
 License text: [T78]
 
 --------------------------------------------------------------------------------
-Component: @tabler/icons-react 3.53.0
+Component: @tabler/icons-react 3.55.0
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1531,21 +1531,21 @@ Used by: myriarchd (web UI)
 License text: [T80]
 
 --------------------------------------------------------------------------------
-Component: @uiw/codemirror-extensions-basic-setup 4.25.13
+Component: @uiw/codemirror-extensions-basic-setup 4.25.14
 License: MIT
 Used by: myriarchd (web UI)
-Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.13, the repository that contains this package.
-Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.13/LICENSE
+Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.14, the repository that contains this package.
+Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.14/LICENSE
 
 --- LICENSE ---
 License text: [T81]
 
 --------------------------------------------------------------------------------
-Component: @uiw/react-codemirror 4.25.13
+Component: @uiw/react-codemirror 4.25.14
 License: MIT
 Used by: myriarchd (web UI)
-Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.13, the repository that contains this package.
-Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.13/LICENSE
+Note: The package ships no license file. The text is the LICENSE of the uiwjs/react-codemirror repository at tag v4.25.14, the repository that contains this package.
+Note: Source of the text: https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.14/LICENSE
 
 --- LICENSE ---
 License text: [T81]
@@ -1695,7 +1695,7 @@ Used by: myriarchd (web UI)
 License text: [T92]
 
 --------------------------------------------------------------------------------
-Component: immer 11.2.13
+Component: immer 11.2.14
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -1801,7 +1801,7 @@ Used by: myriarchd (web UI)
 License text: [T102]
 
 --------------------------------------------------------------------------------
-Component: recharts 3.11.2
+Component: recharts 3.11.3
 License: MIT
 Used by: myriarchd (web UI)
 
@@ -7657,7 +7657,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==== [T78] ====
-First used by: @reduxjs/toolkit 2.15.0 (LICENSE)
+First used by: @reduxjs/toolkit 2.16.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7684,7 +7684,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T79] ====
-First used by: @tabler/icons-react 3.53.0 (LICENSE)
+First used by: @tabler/icons-react 3.55.0 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -7738,7 +7738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T81] ====
-First used by: @uiw/codemirror-extensions-basic-setup 4.25.13 (LICENSE)
+First used by: @uiw/codemirror-extensions-basic-setup 4.25.14 (LICENSE)
 Begins with: MIT License
 Referenced by 2 component entries.
 
@@ -8033,7 +8033,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T93] ====
-First used by: immer 11.2.13 (LICENSE)
+First used by: immer 11.2.14 (LICENSE)
 Begins with: MIT License
 Referenced by 1 component entry.
 
@@ -8314,7 +8314,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==== [T103] ====
-First used by: recharts 3.11.2 (LICENSE)
+First used by: recharts 3.11.3 (LICENSE)
 Begins with: The MIT License (MIT)
 Referenced by 1 component entry.
 
