@@ -85,7 +85,7 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in PowerShell 7 | Experimental |
 
 What the CI hosts cannot show: every run starts on a fresh runner VM, so no host lives through several versions or a reboot; the
-vendor settings are those of the Ubuntu 24.04 and Windows Server 2025 runners, not SELinux enforcing as on the RHEL family; other distributions are not run; and the network has no proxy and no private CA beyond the throwaway CA of the test. The
+vendor settings are those of the Ubuntu 24.04 and Windows Server 2025 runners, not SELinux enforcing as on the RHEL family; other distributions are not run; and hosts behind a proxy or with a private CA other than the throwaway CA of the test are not tested. The
 [protocol for real hosts](#real-hosts) covers these gaps for Linux.
 
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
