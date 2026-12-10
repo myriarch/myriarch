@@ -120,10 +120,13 @@ next request gets the file.
 
 The counter `myriarch_artifact_cold_serves_total` counts these downloads by `outcome` (`served`, `deferred`, `failed`).
 
-When you upgrade, upgrade the servers before the hosts, and let the warm job fetch the target versions before you start a version rollout with updaters of v0.4.x. Each replica logs
-`artifact fetched into the local cache` (with the version, the operating system and the architecture) when it has the file, and
-`artifact fetch into the local cache failed` with the error when it has not; wait for the first line on every replica. The list
-of `GET /api/v1/artifacts` is shared by all replicas and does not show this.
+When you upgrade, upgrade the servers before the hosts, and let the warm job fetch the target versions before you start a version rollout with updaters of v0.4.x. A replica logs
+`artifact fetched into the local cache` (with the version, the operating system and the architecture) when it has fetched the
+file, and `artifact fetch into the local cache failed` with the error when the fetch failed. The replica that created the record,
+usually the leader, logs `artifact ready` or `artifact download failed` instead, and a replica that finds a verified file logs
+nothing. Wait until every replica has logged `artifact ready` or `artifact fetched into the local cache` for each target version
+and platform; with the shared volume of `persistence.enabled`, one of the two lines on any replica is enough. The list of
+`GET /api/v1/artifacts` is shared by all replicas and does not show this.
 
 ## Settings
 
