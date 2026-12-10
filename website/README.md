@@ -393,7 +393,7 @@ A new check is a file `scripts/check-<name>.py` that takes the built site as its
   a click and typing in a box: each must start exactly one request, and a query that is submitted at once must be rendered when the
   index arrives), a search that does not recover from an index that cannot be loaded (the check answers the request with a network error
   or with the 404 page: the next query must request the index again and find results, and a query that waited for the failed load must
-  get a hint), a search that finds nothing for an operation or a heading, a diagram that does not render, an API page without its
+  get a hint), a search that finds nothing for an operation or a heading, a diagram that does not render or shows the error image of Mermaid (a syntax error), an API page without its
   tables, and the mark on the landing page (about a minute, in light and dark): its rollout must play and end on identity transforms,
   the unchanged mark must be held for 6 to 8.5 s, the dots must retract and a second cycle must start; the mark is its own pause control
   (no visible button: `role="button"`, `tabindex="0"`, a name, `aria-pressed`, a pointer cursor): a click, or Enter or Space on the

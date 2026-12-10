@@ -1031,6 +1031,7 @@ cat > "${NT}/links-changelog.md" <<'CHG'
 - A file with a query ([x](docs/releasing.md?plain=1)) and a link in angle brackets ([y](<docs/releasing.md>)).
 - A link in a code span `[no](docs/releasing.md)` stays, and so does an absolute one ([site](https://example.com/docs/x.md)) and an anchor ([here](#changed)).
 - A reference link [ref] stays a reference.
+- An image ![d](docs/releasing.md) points to the raw file.
 
 [ref]: docs/releasing.md
 
@@ -1045,6 +1046,7 @@ contains "notes links: a file with an anchor" "[releasing](${LNK}/blob/v0.1.0-rc
 contains "notes links: a directory" "[operations](${LNK}/tree/v0.1.0-rc.1/docs/operations)" "${n}"
 contains "notes links: a query is kept" "[x](${LNK}/blob/v0.1.0-rc.1/docs/releasing.md?plain=1)" "${n}"
 contains "notes links: angle brackets are kept" "[y](<${LNK}/blob/v0.1.0-rc.1/docs/releasing.md>)" "${n}"
+contains "notes links: an image" "![d](${LNK}/raw/v0.1.0-rc.1/docs/releasing.md)" "${n}"
 contains "notes links: a reference definition" "[ref]: ${LNK}/blob/v0.1.0-rc.1/docs/releasing.md" "${n}"
 contains "notes links: a link in a code span stays" '`[no](docs/releasing.md)`' "${n}"
 contains "notes links: a link in a fenced block stays" '[in a fence](docs/releasing.md)' "${n}"

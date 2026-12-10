@@ -158,14 +158,15 @@ jobs:
       TARGET: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
       VERCEL_TELEMETRY_DISABLED: '1'
     steps:
-      # Only the manifest, the lockfile and .node-version are needed to install the Vercel CLI; .git stays, so that the CLI can send
-      # commit metadata.
+      # Only the manifest, the lockfile, .node-version and the pnpm helper are needed to install the Vercel CLI; .git stays, so that
+      # the CLI can send commit metadata.
       - name: Check out the Node manifest and lockfile
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
             .node-version
+            ci/enable-pnpm.sh
             website/package.json
             website/pnpm-lock.yaml
           sparse-checkout-cone-mode: false
