@@ -10,12 +10,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,14 +42,36 @@ func TestMain(m *testing.M) {
 	os.Exit(pgtest.RunWithMigratedTemplate(m))
 }
 
+// The probed ports come from a range below the ephemeral ranges of Linux, macOS
+// and Windows. The kernel hands out ephemeral ports to every outgoing connection
+// and every bind to port 0 of every process, and run binds the port only after
+// its database and GitOps setup, so a port from that range can be taken in the
+// meantime.
+const (
+	probePortFirst = 20000
+	probePortCount = 3000
+)
+
+var probePortCursor atomic.Uint64
+
+func init() { probePortCursor.Store(rand.Uint64N(probePortCount)) }
+
+// freeAddr returns a free address on 127.0.0.1. One process never gets the same
+// port twice before the range wraps.
 func freeAddr(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for i := 0; i < probePortCount; i++ {
+		port := probePortFirst + int(probePortCursor.Add(1)%probePortCount)
+		l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err != nil {
+			continue // in use or excluded
+		}
+		addr := l.Addr().String()
+		l.Close()
+		return addr
 	}
-	defer l.Close()
-	return l.Addr().String()
+	t.Fatalf("no free port in %d-%d", probePortFirst, probePortFirst+probePortCount-1)
+	return ""
 }
 
 func devConfig(t *testing.T) (config.Config, string) {
@@ -83,6 +107,8 @@ func startRun(t *testing.T, cfg config.Config, addr string) *runningServer {
 	return startRunWith(t, cfg, addr, runOptions{dev: true})
 }
 
+var readyClient = &http.Client{Timeout: 5 * time.Second}
+
 func startRunWith(t *testing.T, cfg config.Config, addr string, opts runOptions) *runningServer {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -100,10 +126,11 @@ func startRunWith(t *testing.T, cfg config.Config, addr string, opts runOptions)
 	for {
 		select {
 		case err := <-rs.done:
+			rs.done <- err // for the cleanup, which then returns at once
 			t.Fatalf("myriarchd exited during startup: %v", err)
 		default:
 		}
-		resp, err := http.Get("http://" + addr + "/readyz")
+		resp, err := readyClient.Get("http://" + addr + "/readyz")
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode == 200 {
