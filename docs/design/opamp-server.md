@@ -494,7 +494,9 @@ fail until an operator retries it. The server therefore offers the hash once mor
   used), next to the failed marker. It is not kept per connection: the restarted supervisor always reports on a new
   connection, so a budget per connection would be renewed by every restart. It is cleared when the desired hash changes (a
   new hash gets a new budget) and by *Retry failed* and *Resync*, so that an explicit retry starts with a fresh budget. It is
-  not part of the API. No offer decision reads it, so writing it needs no `DesiredStateChanged`.
+  not part of the API. A grant and the second failure publish `AgentDesiredChanged` for the agent, so that the pooled HTTP
+  sessions of the other replicas re-read the row on their next poll; the delay of the bus is a short window in which such a
+  session still holds the older state.
 - **The first restart report** for the desired hash, when the hash is not marked failed, is *granted*: the status is stored
   and the budget is set to the hash, in one write. The failed marker is not set. The reply to the same message offers the
   hash again (the reconcile step offers a hash that is not marked failed and that the agent reports with the status
@@ -506,13 +508,13 @@ fail until an operator retries it. The server therefore offers the hash once mor
 - **The second failure.** A restart report that differs from the stored status (typically after `APPLYING` for the hash,
   which the supervisor reports after the offer) while the budget equals the hash marks the hash failed, as the base rule does.
   *Retry failed* or *Resync* recovers it.
-- **Every other `FAILED`** keeps the base rule and marks the hash failed at once: another message, a hash that is not the
-  desired one, a hash that is marked failed already. The server logs that at debug level with the agent ID and the hash,
-  never with the message text.
+- **Every other `FAILED`** keeps the base rule. Another message for the desired hash marks it failed at once; the server logs
+  that at debug level with the agent ID and the hash, never with the message text. A `FAILED` for a hash that is not the
+  desired one is only stored, and a restart report for a hash that is marked failed already only updates the status.
 - **The decision is made on the stored row, not on the cache**, in one transaction (`SELECT ... FOR UPDATE`, then
   `UPDATE`). The polls of one agent over HTTP are spread over the replicas, and the cache of a pooled session can be older
   than a status that another replica stored; a cached decision could take the repeat on one replica for a new status and
-  count it as the second failure, or take the real second report for a repeat. The store method returns one of four outcomes:
+  count it as the second failure, or take the real second report for a repeat. The store method returns the stored desired, failed and budget hashes with one of four outcomes, and the session cache takes the hashes over for every outcome:
   *repeat* (nothing is written), *granted*, *exhausted* (the status is written and the failed marker is set) or *stored*
   (only the status is written, as for any other status; for example when the desired hash changed in between). The status
   and the budget are written together, so the rollout engine never sees the granted `FAILED` without its marker. A reconnect,
@@ -521,7 +523,8 @@ fail until an operator retries it. The server therefore offers the hash once mor
   the failed marker does not. The target waits for `APPLIED` (then `verifying`), for the failed marker (then it fails with the
   usual message) or for the `applyTimeout` of its policy. Any later `FAILED` for the hash sets the failed marker.
 - **A rolling update** from v0.4.x: a replica of the previous version marks the hash failed at the first restart report, and
-  it neither reads nor writes the column. A replica of this version then sees a hash that is marked failed, and the base rule
+  it neither reads nor writes the column. While the leader that runs the rollout engine is still a replica of the previous
+  version, the target fails at the first restart report, even when a replica of this version granted the retry. A replica of this version then sees a hash that is marked failed, and the base rule
   applies: *Retry failed* recovers it.
 
 ### Push path

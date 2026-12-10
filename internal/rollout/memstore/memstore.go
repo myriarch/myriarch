@@ -550,19 +550,24 @@ func (a *agentStore) ClearFailedConfig(ctx context.Context, id domain.AgentID) e
 }
 
 // SetRestartReport follows the rules of the postgres store under the lock.
-func (a *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportOutcome, error) {
+func (a *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportResult, error) {
 	a.s.mu.Lock()
 	defer a.s.mu.Unlock()
 	ag, ok := a.s.agents[id]
 	if !ok {
-		return "", domain.ErrNotFound
+		return store.RestartReportResult{}, domain.ErrNotFound
 	}
 	cur := ag.RemoteConfig
+	as := &ag.Assignment
+	result := func(out store.RestartReportOutcome) store.RestartReportResult {
+		return store.RestartReportResult{Outcome: out,
+			Desired: append(domain.Hash(nil), as.DesiredConfigHash...), Failed: append(domain.Hash(nil), as.FailedConfigHash...),
+			Retry: append(domain.Hash(nil), as.RestartRetryConfigHash...)}
+	}
 	if cur.Status == st.Status && cur.LastHash.Equal(st.LastHash) && cur.ErrorMessage == st.ErrorMessage {
-		return store.RestartReportRepeat, nil
+		return result(store.RestartReportRepeat), nil
 	}
 	out := store.RestartReportStored
-	as := &ag.Assignment
 	if !st.LastHash.IsZero() && as.DesiredConfigHash.Equal(st.LastHash) && !as.FailedConfigHash.Equal(st.LastHash) {
 		if as.RestartRetryConfigHash.Equal(st.LastHash) {
 			out = store.RestartReportExhausted
@@ -579,7 +584,7 @@ func (a *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st
 		ag.RemoteConfig.UpdatedAt = &now
 	}
 	ag.UpdatedAt = a.s.now()
-	return out, nil
+	return result(out), nil
 }
 
 func (a *agentStore) AppendEvents(ctx context.Context, events []domain.AgentEvent) error {

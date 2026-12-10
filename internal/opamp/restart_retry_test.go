@@ -247,3 +247,58 @@ func TestClearFailedConfigGivesAFreshRestartBudget(t *testing.T) {
 		t.Fatal("an explicit retry starts with a fresh budget")
 	}
 }
+
+// busDelay is the time that the bus needs to tell the other replica that the row of an agent changed.
+const busDelay = time.Second
+
+// After a granted retry the pooled session of another replica re-reads the row: the APPLYING of the retry then reaches the store, and the
+// second restart report is a second failure.
+func TestSecondRestartAfterAPooledSessionHeldTheOldApplyingFails(t *testing.T) {
+	pool := pgtest.NewPool(t)
+	a := newRig(t, rigOpts{pool: pool, replica: "replica-a"})
+	b := newRig(t, rigOpts{pool: pool, replica: "replica-b"})
+	ag, h1 := staleHTTPRegister(t, a, "http-agent")
+	staleNoOffer(t, ag.report(b, rcsApplying, h1), "APPLYING reaches b")
+
+	report := func(r *rig) *protobufs.ServerToAgent { return ag.poll(r, statusMsg(h1, rcsFailed, restartMsg)) }
+	if m := report(a); m.RemoteConfig == nil {
+		t.Fatal("the first report on a is offered once more")
+	}
+	time.Sleep(busDelay)
+	ag.report(b, rcsApplying, h1)
+	if m := report(a); m.RemoteConfig != nil {
+		t.Fatal("the second failure is not offered again")
+	}
+	if !a.agent(ag.id).Assignment.FailedConfigHash.Equal(h1) {
+		t.Fatalf("the second restart during an apply of the same hash marks it failed: failed=%x", a.agent(ag.id).Assignment.FailedConfigHash)
+	}
+}
+
+// A repeat of the report that reaches a pooled session with an older cache teaches it the failed marker that another replica stored.
+func TestRepeatOnAPooledSessionLearnsTheFailedMarker(t *testing.T) {
+	clk := newStaleClock()
+	pool := pgtest.NewPool(t)
+	a := staleRig(t, clk, staleAfter, rigOpts{pool: pool, replica: "replica-a"})
+	b := staleRig(t, clk, staleAfter, rigOpts{pool: pool, replica: "replica-b"})
+	ag, h1 := staleHTTPRegister(t, a, "http-agent")
+	clk.Advance(2 * time.Second)
+	staleNoOffer(t, ag.report(b, rcsApplying, h1), "APPLYING reaches b")
+
+	// another replica stores the report and marks the hash failed
+	ctx := context.Background()
+	now := clk.Now()
+	if err := a.db.Agents().SetRemoteConfigState(ctx, ag.id, domain.RemoteConfigState{Status: domain.RemoteConfigFailed, LastHash: domain.Hash(h1), ErrorMessage: restartMsg, UpdatedAt: &now}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.db.Agents().SetFailedConfig(ctx, ag.id, domain.Hash(h1)); err != nil {
+		t.Fatal(err)
+	}
+	clk.Advance(2 * time.Second)
+	if m := ag.poll(b, statusMsg(h1, rcsFailed, restartMsg)); m.RemoteConfig != nil {
+		t.Fatalf("b offers the hash that is marked failed: %x", m.RemoteConfig.ConfigHash)
+	}
+	clk.Advance(2 * staleAfter)
+	if m := ag.beat(b); m.RemoteConfig != nil {
+		t.Fatalf("b offers the failed hash again with a heartbeat: %x", m.RemoteConfig.ConfigHash)
+	}
+}

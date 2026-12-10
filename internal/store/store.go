@@ -286,10 +286,12 @@ type AgentStore interface {
 	//     SetRemoteConfigState does (the hash is not the desired one, or is
 	//     marked failed already).
 	//
-	// The column is not desired state: no offer decision reads it, so the write
-	// needs no DesiredStateChanged. A write of failed_config_hash does, as for
+	// The result carries the stored desired, failed and retry hashes after the
+	// call, whatever the outcome, so that a caller with an older cache learns
+	// them. A write of the retry column or of failed_config_hash changes what a
+	// replica offers: the caller publishes AgentDesiredChanged for it, as for
 	// SetFailedConfig. A missing agent is ErrNotFound.
-	SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (RestartReportOutcome, error)
+	SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (RestartReportResult, error)
 	// SetFailedConfig records that the agent reported FAILED for hash.
 	SetFailedConfig(ctx context.Context, id domain.AgentID, hash domain.Hash) error
 	// ClearFailedConfig clears failed_config_hash and restart_retry_config_hash
@@ -303,7 +305,16 @@ type AgentStore interface {
 	DeleteEventsBefore(ctx context.Context, before time.Time) (int64, error)
 }
 
-// RestartReportOutcome is the result of AgentStore.SetRestartReport.
+// RestartReportResult is the result of AgentStore.SetRestartReport: the outcome
+// and the assignment hashes as stored after the call.
+type RestartReportResult struct {
+	Outcome RestartReportOutcome
+	Desired domain.Hash
+	Failed  domain.Hash
+	Retry   domain.Hash
+}
+
+// RestartReportOutcome is the outcome of AgentStore.SetRestartReport.
 type RestartReportOutcome string
 
 // The outcomes of AgentStore.SetRestartReport.

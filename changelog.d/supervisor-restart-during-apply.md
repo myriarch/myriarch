@@ -2,7 +2,7 @@
 
 ### Upgrade notes
 
-- During the rolling update to this version, a replica of v0.4.x that receives the report of a supervisor restart during an apply still marks the configuration failed; *Retry failed* offers it again ([troubleshooting](docs/operations/troubleshooting.md#rollouts)).
+- During the rolling update to this version, a replica of v0.4.x that receives the report (or that is the leader running the rollouts) of a supervisor restart during an apply still marks the configuration failed; *Retry failed* offers it again ([troubleshooting](docs/operations/troubleshooting.md#rollouts)).
 
 ### Fixed
 

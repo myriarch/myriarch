@@ -15,6 +15,7 @@ import (
 	"github.com/open-telemetry/opamp-go/protobufs"
 
 	"github.com/myriarch/myriarch/internal/domain"
+	"github.com/myriarch/myriarch/internal/eventbus"
 	"github.com/myriarch/myriarch/internal/store"
 )
 
@@ -319,10 +320,15 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 		// The store decides on the stored row, not on the cache: on a pooled HTTP
 		// session the cache can be older than a status that another replica stored.
 		st.UpdatedAt = &now
-		var err error
-		if outcome, err = s.deps.Store.Agents().SetRestartReport(ctx, sess.id, st); err != nil {
+		res, err := s.deps.Store.Agents().SetRestartReport(ctx, sess.id, st)
+		if err != nil {
 			return fmt.Errorf("set restart report: %w", err)
 		}
+		outcome = res.Outcome
+		// the cache learns the stored hashes whatever the outcome
+		a.Assignment.DesiredConfigHash = append(domain.Hash(nil), res.Desired...)
+		a.Assignment.FailedConfigHash = append(domain.Hash(nil), res.Failed...)
+		a.Assignment.RestartRetryConfigHash = append(domain.Hash(nil), res.Retry...)
 		if outcome == store.RestartReportRepeat {
 			// The same report again (the first message of a connection, the
 			// full-state reply): never a new failure. The stored status equals the
@@ -335,11 +341,9 @@ func (s *Server) processRemoteConfigStatus(ctx context.Context, sess *session, r
 			sess.trackApplying(st, true, now)
 			return nil
 		}
-		switch outcome {
-		case store.RestartReportGranted:
-			a.Assignment.RestartRetryConfigHash = append(domain.Hash(nil), st.LastHash...)
-		case store.RestartReportExhausted:
-			a.Assignment.FailedConfigHash = append(domain.Hash(nil), st.LastHash...)
+		if outcome == store.RestartReportGranted || outcome == store.RestartReportExhausted {
+			// the pooled sessions of the other replicas re-read the row on their next poll
+			s.publish(eventbus.AgentDesiredChanged, eventbus.AgentIDsPayload{AgentIDs: []domain.AgentID{sess.id}})
 		}
 	} else if prev.Status == st.Status && prev.LastHash.Equal(st.LastHash) && prev.ErrorMessage == st.ErrorMessage {
 		// An identical FAILED report after the marker was cleared (retry-failed,

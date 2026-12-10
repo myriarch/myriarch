@@ -987,14 +987,14 @@ WHERE id = ANY($1) AND desired_config_hash IS NULL RETURNING id`, ids, hashArg(h
 }
 
 // SetRestartReport implements store.AgentStore.
-func (s *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportOutcome, error) {
+func (s *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportResult, error) {
 	status := string(st.Status)
 	if status == "" {
 		status = string(domain.RemoteConfigUnset)
 	}
 	msg := cleanText(st.ErrorMessage)
 	hash := []byte(st.LastHash)
-	var out store.RestartReportOutcome
+	var res store.RestartReportResult
 	err := s.db.withTx(ctx, func(q querier) error {
 		var curStatus, curErr string
 		var curHash, desired, failed, retry []byte
@@ -1008,10 +1008,10 @@ func (s *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st
 			return dbErr("agents.setRestartReport", err)
 		}
 		if curStatus == status && bytes.Equal(curHash, hash) && curErr == msg {
-			out = store.RestartReportRepeat
+			res = store.RestartReportResult{Outcome: store.RestartReportRepeat, Desired: desired, Failed: failed, Retry: retry}
 			return nil
 		}
-		out = store.RestartReportStored
+		out := store.RestartReportStored
 		var setRetry, setFailed bool
 		if len(hash) > 0 && bytes.Equal(desired, hash) && !bytes.Equal(failed, hash) {
 			if bytes.Equal(retry, hash) {
@@ -1026,12 +1026,22 @@ func (s *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st
     failed_config_hash = CASE WHEN $7 THEN $3 ELSE failed_config_hash END,
     updated_at = now() WHERE id = $1`,
 			id, status, hash, msg, timePtrArg(st.UpdatedAt), setRetry, setFailed)
-		return dbErr("agents.setRestartReport", err)
+		if err != nil {
+			return dbErr("agents.setRestartReport", err)
+		}
+		if setRetry {
+			retry = hash
+		}
+		if setFailed {
+			failed = hash
+		}
+		res = store.RestartReportResult{Outcome: out, Desired: desired, Failed: failed, Retry: retry}
+		return nil
 	})
 	if err != nil {
-		return "", err
+		return store.RestartReportResult{}, err
 	}
-	return out, nil
+	return res, nil
 }
 
 // SetFailedConfig implements store.AgentStore.

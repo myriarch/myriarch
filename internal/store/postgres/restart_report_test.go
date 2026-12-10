@@ -31,9 +31,14 @@ func restartSequence(t *testing.T, ag store.AgentStore, id domain.AgentID) []str
 		out = append(out, fmt.Sprintf("%s: %s status=%s failed=%s retry=%s", step, oc, a.RemoteConfig.Status, a.Assignment.FailedConfigHash.Short(), a.Assignment.RestartRetryConfigHash.Short()))
 	}
 	report := func(step string, h domain.Hash, msg string) {
-		oc, err := ag.SetRestartReport(ctx, id, domain.RemoteConfigState{Status: domain.RemoteConfigFailed, LastHash: h, ErrorMessage: msg})
+		res, err := ag.SetRestartReport(ctx, id, domain.RemoteConfigState{Status: domain.RemoteConfigFailed, LastHash: h, ErrorMessage: msg})
 		mustNoErr(t, err)
-		snap(step, oc)
+		a, err := ag.Get(ctx, id)
+		mustNoErr(t, err)
+		if !res.Desired.Equal(a.Assignment.DesiredConfigHash) || !res.Failed.Equal(a.Assignment.FailedConfigHash) || !res.Retry.Equal(a.Assignment.RestartRetryConfigHash) {
+			t.Errorf("%s: the result carries other hashes than the stored row", step)
+		}
+		snap(step, res.Outcome)
 	}
 	mustNoErr(t, ag.SetDesiredConfig(ctx, []domain.AgentID{id}, h1))
 	report("grant", h1, restartReportMsg)
