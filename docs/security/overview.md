@@ -12,7 +12,7 @@ there.
 
 Users sign in with OpenID Connect, or with the bootstrap admin until single sign-on is set up. A role limits what a user and an API
 token can do. The details are in [Sign-in](model.md#sign-in) and [Roles](model.md#roles) of the security model, and the operator
-guide is [Authentication](../operations/authentication.md). The list of roles is in the security model and nowhere else.
+guide is [Authentication](../operations/authentication.md). The roles and their rights are listed under Roles in the security model.
 
 ## The audit log
 
@@ -27,15 +27,17 @@ choice is audited. See [ADR-0003](../adr/0003-gitops-as-source-of-truth.md).
 
 ## Signed artifacts and offline verification
 
-Release files, container images and Helm charts are signed with a keyless Sigstore signature, and you can check them without
-network access to the project. [Verify releases](verify-releases.md) shows how. The server and the host agent verify the
-collector packages that they install: [Artifact verification](model.md#artifact-verification) and
+Release files, container images and Helm charts are signed with a keyless Sigstore signature. You can verify release files
+offline with a trusted root file; images and charts are verified by digest against the registry or a mirror that carries their
+signatures. [Verify releases](verify-releases.md) shows how. The server verifies the collector packages before it caches and
+offers them, and the host agent verifies them again before it installs them: [Artifact verification](model.md#artifact-verification) and
 [Host-side checks of the updater](model.md#host-side-checks-of-the-updater).
 
 ## Outbound connections
 
-Every connection that the server opens itself goes through one checked set of HTTP clients. It refuses loopback, private and
-other internal addresses unless you list them as allowed, so a target such as your Git server, mirror or identity provider is
+Every outbound connection of the server (identity provider, Git, the GitHub API, the artifact and release sources, Sigstore,
+executors and notifications; not the database) goes through one checked set of clients. It refuses loopback, private and
+other internal addresses unless you list them as allowed (development mode turns the check off), so a target such as your Git server, mirror or identity provider is
 opened explicitly. See [Outbound connections](model.md#outbound-connections).
 
 ## Secrets

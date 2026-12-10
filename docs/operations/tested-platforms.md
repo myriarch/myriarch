@@ -63,7 +63,8 @@ These rules say what a release may change. They are normative ([ADR-0056](../adr
   are covered by the rule without a test on a host.
 - **Outside these rules:** the web UI, log lines, the database schema (it has its own rule, see
   [ADR-0036](../adr/0036-database-schema-compatibility-and-rollback.md) and [Upgrade myriarch](upgrade.md)), development mode and
-  experimental components: the executor `gitops-pr` and every component that [Support levels](#support-levels) marks experimental.
+  experimental components: the executor `gitops-pr` and every component that [Support levels](#support-levels) marks experimental
+  (the pairing of server and updater above still applies to Windows hosts).
 - **Fixes.** Which versions get fixes is in the [security policy](../../SECURITY.md#supported-versions).
 - **The first entries under these rules:** `myriarch.dev/v1alpha1` is renamed to `myriarch.dev/v1beta1` in v0.6.0 without field
   changes, and the manifests in `contrib/legacy-kubernetes-collector` are removed in v0.6.0. Both are announced under "Deprecated"
@@ -84,9 +85,9 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in Windows PowerShell 5.1 | Experimental |
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in PowerShell 7 | Experimental |
 
-What the CI hosts cannot show: every run starts on a fresh runner VM, so no host lives through several versions or a reboot; the
+What the CI hosts cannot show: every run starts on a fresh runner VM, so no host is kept across releases or through a reboot; the
 vendor settings are those of the Ubuntu 24.04 and Windows Server 2025 runners, not SELinux enforcing as on the RHEL family; other distributions are not run; and hosts behind a proxy or with a private CA other than the throwaway CA of the test are not tested. The
-[protocol for real hosts](#real-hosts) covers these gaps for Linux.
+[protocol for real hosts](#real-hosts) covers the reboot, SELinux enforcing, other distributions and a host kept across releases for Linux; proxies and private CAs are not covered yet.
 
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
 explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1, v0.3.0, v0.4.0 and v0.4.1 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).

@@ -432,7 +432,7 @@ read as part of the release as well.
    test installation of the candidate (for example `make dev` on the merge commit). Each step that it gets wrong is fixed in the skill
    or in the page before the tag.
 8. **Interfaces.** Compare the interfaces between the previous tag and the candidate, for example
-   `git diff v<previous>..HEAD -- api/openapi.yaml docs/reference/configuration.md docs/reference/gitops-schema.md deploy/helm/myriarch/values.schema.json docs/reference/cli/`.
+   `git diff v<previous>..HEAD -- api/openapi.yaml docs/reference/configuration.md docs/reference/gitops-schema.md docs/reference/environment-variables.md docs/reference/metrics.md deploy/helm/myriarch/values.schema.json deploy/helm/myriarch-collector/values.schema.json docs/reference/cli/`.
    Every removal or rename needs a "Deprecated" entry one minor release earlier (from beta on; in 0.x at least an entry under
    "Upgrade notes"), and every change a line in its section of the changelog
    ([rules](operations/tested-platforms.md#compatibility-and-deprecation)).

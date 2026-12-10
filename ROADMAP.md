@@ -66,7 +66,7 @@ The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-
 
 ## Next
 
-The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
+The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) and [ADR-0057](docs/adr/0057-runtime-branding-after-beta.md), which moves runtime branding out of v0.6.0. It names no dates: what is not finished when a version is cut moves to the next one.
 
 ### v0.5.0, "Run it in your organization"
 
