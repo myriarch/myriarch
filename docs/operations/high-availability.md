@@ -101,8 +101,8 @@ the operating system closes its connections, so PostgreSQL releases the lock at 
 
 ## Artifacts on every replica
 
-Each replica has its own artifact cache, and an updater downloads from the replica that its connection reaches. Only the leader
-creates the artifact records, but **every replica** runs the warm job: 15 seconds after the start, every 10 minutes and when an
+Each replica has its own artifact cache, and an updater downloads from the replica that its connection reaches. The prefetch of the leader
+creates the artifact records of the target versions, but **every replica** runs the warm job: 15 seconds after the start, every 10 minutes and when an
 artifact becomes ready, it fetches the files of the leader's prefetch set (the target versions of the fleets with the updater
 executor, for the platforms of their members and `artifacts.prefetchPlatforms`) and evicts old files down to
 `artifacts.maxCacheBytes`. After a failover the new leader and every other replica therefore already have the files. The set and
@@ -120,8 +120,10 @@ next request gets the file.
 
 The counter `myriarch_artifact_cold_serves_total` counts these downloads by `outcome` (`served`, `deferred`, `failed`).
 
-When you upgrade, upgrade the servers before the hosts, and let the warm job fetch the target versions (the log of the replica and
-`GET /api/v1/artifacts` show them) before you start a version rollout with updaters of v0.4.x.
+When you upgrade, upgrade the servers before the hosts, and let the warm job fetch the target versions before you start a version rollout with updaters of v0.4.x. Each replica logs
+`artifact fetched into the local cache` (with the version, the operating system and the architecture) when it has the file, and
+`artifact fetch into the local cache failed` with the error when it has not; wait for the first line on every replica. The list
+of `GET /api/v1/artifacts` is shared by all replicas and does not show this.
 
 ## Settings
 

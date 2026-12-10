@@ -618,36 +618,52 @@ func (c *Cache) startFetch(ctx context.Context, rec *domain.Artifact, path strin
 		_ = os.Remove(path)
 	}
 	return c.fetchGroup.DoChan(rec.ID.String(), func() (any, error) {
-		wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ensureTimeout)
-		defer cancel()
-		// Re-check inside the singleflight.
-		if err := c.verifyLocal(path, rec); err == nil {
-			return nil, nil
+		fetched, err := c.fetchFile(ctx, rec, path)
+		attrs := []any{"artifact_id", rec.ID, "distribution", rec.Distribution, "version", rec.Version, "os", rec.OS, "arch", rec.Arch}
+		switch {
+		case err != nil:
+			c.log.Warn("artifact fetch into the local cache failed", append(attrs, "error", err)...)
+		case fetched:
+			c.log.Info("artifact fetched into the local cache", attrs...)
 		}
-		// The URL is derived from the CURRENT source configuration, not from
-		// the stored record: a changed or tampered record cannot redirect fetches.
-		src, err := newSpec(rec.Distribution, rec.Version, rec.OS, rec.Arch)
-		if err != nil {
-			return nil, err
-		}
-		tmp, sum, size, err := c.download(wctx, c.sourceURL(src, ""))
-		if err != nil {
-			return nil, err
-		}
-		defer os.Remove(tmp)
-		if !equalBytes(sum, rec.SHA256) || size != rec.Size {
-			c.log.Error("upstream artifact changed: the pinned SHA-256 is kept and the file is rejected",
-				"artifact_id", rec.ID, "pinned", rec.SHA256.String(), "upstream", fmt.Sprintf("%x", sum), "source", redactURL(rec.SourceURL))
-			return nil, fmt.Errorf("upstream artifact changed (SHA-256 %x, pinned %s)", sum, rec.SHA256.Short())
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			return nil, err
-		}
-		if err := os.Chmod(tmp, 0o640); err != nil {
-			return nil, err
-		}
-		return nil, c.moveIntoPlace(tmp, path, rec.SHA256)
+		return nil, err
 	})
+}
+
+// fetchFile downloads the artifact of rec from the source into path. It reports false when the file verified already.
+func (c *Cache) fetchFile(ctx context.Context, rec *domain.Artifact, path string) (bool, error) {
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ensureTimeout)
+	defer cancel()
+	// Re-check inside the singleflight.
+	if err := c.verifyLocal(path, rec); err == nil {
+		return false, nil
+	}
+	// The URL is derived from the CURRENT source configuration, not from
+	// the stored record: a changed or tampered record cannot redirect fetches.
+	src, err := newSpec(rec.Distribution, rec.Version, rec.OS, rec.Arch)
+	if err != nil {
+		return false, err
+	}
+	tmp, sum, size, err := c.download(wctx, c.sourceURL(src, ""))
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(tmp)
+	if !equalBytes(sum, rec.SHA256) || size != rec.Size {
+		c.log.Error("upstream artifact changed: the pinned SHA-256 is kept and the file is rejected",
+			"artifact_id", rec.ID, "pinned", rec.SHA256.String(), "upstream", fmt.Sprintf("%x", sum), "source", redactURL(rec.SourceURL))
+		return false, fmt.Errorf("upstream artifact changed (SHA-256 %x, pinned %s)", sum, rec.SHA256.Short())
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return false, err
+	}
+	if err := os.Chmod(tmp, 0o640); err != nil {
+		return false, err
+	}
+	if err := c.moveIntoPlace(tmp, path, rec.SHA256); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // touch refreshes the modification time (LRU eviction order) at most every

@@ -5,7 +5,10 @@ package artifact
 
 import (
 	"context"
+	"log/slog"
 	"os"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -152,4 +155,44 @@ func TestRunWarmStopsOnCancel(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("RunWarm did not stop")
 	}
+}
+
+// lockedLog is a log destination that the goroutine of a fetch and the test can use together.
+type lockedLog struct {
+	mu sync.Mutex
+	sb strings.Builder
+}
+
+func (l *lockedLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.sb.Write(p)
+}
+
+func (l *lockedLog) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.sb.String()
+}
+
+// A replica logs when its fetch of a file ends, and logs nothing when it has the file already: the operator waits for that line.
+func TestFetchIntoTheLocalCacheIsLogged(t *testing.T) {
+	f := newFixture(t, func(cfg *config.ArtifactsConfig) { cfg.PrefetchPlatforms = []string{"linux/amd64"} })
+	ctx := context.Background()
+	f.up.release("0.162.0", "linux", "amd64", fakeArchive(1000), []byte("b"))
+	_, err := f.st.GitOps().ApplySnapshot(ctx, domain.GitOpsSnapshot{Commit: "c", Fleets: []domain.Fleet{edgeFleet("0.162.0")}}, domain.GitOpsSync{})
+	require.NoError(t, err)
+	require.NoError(t, f.cache.PrefetchOnce(ctx))
+
+	logs := &lockedLog{}
+	b := f.replica2()
+	b.log = slog.New(slog.NewTextHandler(logs, nil))
+	require.NoError(t, b.WarmOnce(ctx))
+	assert.Contains(t, logs.String(), "artifact fetched into the local cache")
+	assert.Contains(t, logs.String(), "version=0.162.0")
+
+	again := &lockedLog{}
+	b.log = slog.New(slog.NewTextHandler(again, nil))
+	require.NoError(t, b.WarmOnce(ctx))
+	assert.NotContains(t, again.String(), "fetched into the local cache")
 }
