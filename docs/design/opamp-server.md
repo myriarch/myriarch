@@ -199,8 +199,9 @@ The store interfaces define the semantics; the PostgreSQL implementation follows
   - Facets are disjunctive: the count of one facet ignores the filter on its own dimension. Facets exist for status,
     health, kind, version, fleet (empty means unassigned), OS, site type, country and config sync state, sorted by count.
   - `last_seen` is written in batches. Setting the desired config clears the failed marker and the
-    [restart retry marker](#supervisor-restart-during-an-apply) when the hash changes. A
-    conditional variant sets the desired config only if none is set (bootstrap).
+    [restart retry marker](#supervisor-restart-during-an-apply) when the hash changes. A conditional clear ends the failed marker
+    only while the stored row shows `APPLIED` for the marked desired hash ([`APPLIED` ends the failed marker](#applied-ends-the-failed-marker)).
+    A conditional variant sets the desired config only if none is set (bootstrap).
 - GitOps state. Applying a snapshot is one transaction: upsert every object as JSON (including its source), delete the
   ones that disappeared, detect changes by content hash, record the sync, and return the changed object keys
   (`<Kind>/<name>`, sorted). The active snapshot is the one of the last sync with result `applied`; before any sync the
@@ -350,7 +351,8 @@ For each agent message, in this order:
 9. The effective configuration is stored by hash when it changed and is within the size limit (1 MiB default); an empty
    content type means YAML.
 10. A remote config status is stored. `FAILED` for the desired hash marks that hash as failed, with one exception: the
-    report of a [supervisor restart during an apply](#supervisor-restart-during-an-apply) gets one retry first. Events
+    report of a [supervisor restart during an apply](#supervisor-restart-during-an-apply) gets one retry first. `APPLIED` for a
+    desired hash that is marked failed [ends the mark](#applied-ends-the-failed-marker). Events
     `config_applied` and `config_failed`. A report of `APPLYING` also feeds the rule for a
     [stale `APPLYING`](#stale-applying-after-a-reconnect).
 11. Available components are stored by hash. If only the hash arrives and the set is unknown, the server asks for the
@@ -364,13 +366,14 @@ For each agent message, in this order:
 - The server capabilities are always set (accepts status, offers remote config, accepts effective config, offers
   packages, accepts package status). The library does not set them.
 - Remote config is offered when the agent accepts it, a desired hash exists, the agent has not reported that hash as
-  applied, and the hash is not marked failed (a resync clears the mark). The same hash is not offered twice within 60
+  applied, and the hash is not marked failed (a resync clears the mark, and so does `APPLIED` for the hash, see [`APPLIED` ends the failed marker](#applied-ends-the-failed-marker)). The same hash is not offered twice within 60
   seconds on one connection. A hash that the agent reports as `APPLYING` is not offered again, except under the rule for a
   [stale `APPLYING`](#stale-applying-after-a-reconnect). The message carries exactly one entry, key `myriarch.yaml`,
   content type `text/yaml`, and the hash. An empty configuration map is never sent, because the supervisor would start its
   no-op pipeline.
 - A supervisor that rolls back reports `APPLIED` for the old hash, so the failed marker must be respected or the
-  offer would loop. A repeated failure of the same hash sets the marker again.
+  offer would loop. A repeated failure of the same hash sets the marker again. `APPLIED` for the marked hash itself ends the
+  marker: the agent runs that configuration.
 - Package offers go only to updaters that accept packages, only when offers exist and the reported package hash
   differs. An empty offer set is never sent because the client would delete its local packages. Download tokens are
   minted when the offer is sent (see [updater-protocol.md](updater-protocol.md#package-offers)).
@@ -382,7 +385,8 @@ For each agent message, in this order:
 - For performance, heartbeats must not query the database. Each connection caches the desired and failed hashes, the
   reported hash, the offer hash and the capabilities. The cache is refreshed on own writes, on desired-state,
   assignment and command events, after a bus reconnect and at least every five minutes. Every write that changes
-  desired state, failed marker or offers must call `DesiredStateChanged`. A status that another replica stores is none of
+  desired state, failed marker or offers must call `DesiredStateChanged`. The OpAMP layer publishes `AgentDesiredChanged`
+  itself after it sets or clears a failed marker. A status that another replica stores is none of
   these events. The one decision that rests on the stored status is the offer for a stale `APPLYING` of a pooled HTTP
   session (see [Stale APPLYING after a reconnect](#stale-applying-after-a-reconnect)).
 
@@ -429,8 +433,9 @@ Bridge and holds back every action that changes something. All of it fails close
 
 ### Stale APPLYING after a reconnect
 
-A supervisor that restarts while it applies a config has stored the status `APPLYING`, reports it again after it
-reconnects, and has no timer that ends it
+A supervisor that restarts while it applies a config has stored the status `APPLYING` and reports it again after it
+reconnects. Without `startup_fallback_configs` it has no timer that ends it; with them (all shipped templates) the apply
+timer of its first connection after the start ends it with `APPLIED` or `FAILED` within `config_apply_timeout`
 ([upstream notes](upstream-notes.md#restart-while-a-remote-config-is-applying)). The base rule never offers a hash again
 that the agent reports as `APPLYING`, so the target of a configuration rollout would wait for the `applyTimeout` of its
 policy (10 minutes for configuration by default). The server therefore offers the desired config once more under this
@@ -493,7 +498,7 @@ fail until an operator retries it. The server therefore offers the hash once mor
 - **The budget is stored with the agent**, in the column `restart_retry_config_hash` (the hash for which the retry has been
   used), next to the failed marker. It is not kept per connection: the restarted supervisor always reports on a new
   connection, so a budget per connection would be renewed by every restart. It is cleared when the desired hash changes (a
-  new hash gets a new budget) and by *Retry failed* and *Resync*, so that an explicit retry starts with a fresh budget. It is
+  new hash gets a new budget) and by *Retry failed* and *Resync*, so that an explicit retry starts with a fresh budget. An `APPLIED` that [ends the failed marker](#applied-ends-the-failed-marker) keeps it. It is
   not part of the API. A grant and the second failure publish `AgentDesiredChanged` for the agent, so that the pooled HTTP
   sessions of the other replicas re-read the row on their next poll; the delay of the bus is a short window in which such a
   session still holds the older state.
@@ -526,6 +531,42 @@ fail until an operator retries it. The server therefore offers the hash once mor
   it neither reads nor writes the column. While the leader that runs the rollout engine is still a replica of the previous
   version, the target fails at the first restart report, even when a replica of this version granted the retry. A replica of this version then sees a hash that is marked failed, and the base rule
   applies: *Retry failed* recovers it.
+
+### `APPLIED` ends the failed marker
+
+A collector that exits while the supervisor applies a configuration makes the supervisor report `FAILED` for the hash, with
+"Agent exited unexpectedly with exit code N while applying configuration" and the tail of the collector log
+([upstream notes](upstream-notes.md#remote-configuration-handling)). The base rule marks the hash failed at once. The crash
+need not come from the configuration: when a new collector version crashes and the updater rolls it back, the old collector
+runs the same configuration again. A supervisor with `startup_fallback_configs` (all shipped templates) arms its apply timer
+on the first connection after every start and reports `APPLIED` for the hash once the collector is healthy after
+`config_apply_timeout`.
+
+- **The rule.** `APPLIED` for the desired hash, while that hash is marked failed, clears the marker. Nothing is offered,
+  because the agent already runs the hash, and the agent is `in_sync` again. The restart retry budget is kept: it belongs
+  to the hash until the desired hash changes or an operator retries.
+- **The decision is made on the stored row.** The store clears the marker in one conditional statement, only while the
+  stored desired, failed and reported hashes equal the hash and the stored status is `APPLIED`. A status that the server
+  stores anew asks the store for every `APPLIED` of the desired hash, so that a pooled HTTP session that has not learned a
+  marker of another replica yet still ends it. A repeated status asks only when the cache shows the marker, so that
+  reconnects and repeated reports stay free of statements. An agent that a server of an earlier version left `failed`
+  therefore heals when it reports its status after a reconnect.
+- **Store first, then the event.** After a clear the session publishes `AgentDesiredChanged`. The base rule publishes it
+  after it sets the marker as well, so that the pooled HTTP sessions of the other replicas re-read the row with their next
+  poll and do not take the next status for a repeat. The delay of the bus is a short window in which such a session still
+  holds the older state.
+- **Visible** as one agent event `config_applied` whose message says that the configuration is no longer marked failed,
+  with `details.failedHashCleared` `true`, and as a debug log line with the agent ID and the hash.
+- **No loop.** The rule never offers a configuration. Any later `FAILED` for the desired hash marks it again at once.
+  `APPLIED` for another hash (the last working configuration after the rollback of a bad configuration) leaves the marker
+  alone.
+- **Without `startup_fallback_configs`** a restarted supervisor reports the stored `FAILED` and arms no timer, so the marker
+  stays until *Resync* or *Retry failed*, as the agent itself still reports the failure.
+- **The rollout engine** is unchanged. A target that failed stays failed; after *Retry failed* it sees `APPLIED` for its
+  hash and moves to `verifying` without a new offer. When `FAILED` and `APPLIED` both arrive between two ticks of the engine
+  (5 seconds), a configuration target verifies instead of failing, because the agent runs the configuration.
+- **A rolling update** from v0.4.x: a replica of the previous version stores the `APPLIED` without clearing the marker and
+  publishes nothing after a marker. The agent heals when it next reports its status to a replica of this version.
 
 ### Push path
 
