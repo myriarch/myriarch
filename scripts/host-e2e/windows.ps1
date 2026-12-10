@@ -22,7 +22,7 @@
     1. the installer bundle (zip): built from this checkout in the layout of the release archive, or, with HOST_E2E_RELEASE_TAG, the
        published archive of that release after the keyless check of its checksums.txt
     2. myriarchd (dev mode, https with a throwaway CA, the GitOps fixture with the fleet windows-hosts, a mirror of the real release
-       files of the collector and supervisor in 0.161.0 and 0.162.0 as artifact source, verified offline) serving that bundle
+       files of the collector and supervisor in 0.165.0 and 0.166.0 as artifact source, verified offline) serving that bundle
     3. an enrollment token created through the API at run time (a file; masked in the log, never printed)
     4. the command rendered through POST /api/v1/install/commands, as the dialog does; the response holds no token
     5. that command run unchanged in an administrator session of this PowerShell (Windows PowerShell 5.1 or PowerShell 7, whichever
@@ -71,8 +71,8 @@ $script:Base = "https://127.0.0.1:$($script:PortServer)"
 # The two collector versions of the update. They are tied to the GitOps fixture (the frame of gitops-windows/fleets/windows-hosts.yaml),
 # to the component list of examples/sim and to the release fixtures of internal/release/testdata; ci/tests/host-e2e-test.sh keeps
 # them in step with OTELCOL_VERSION of ci/versions.env.
-$script:VersionOld = '0.161.0'
-$script:VersionNew = '0.162.0'
+$script:VersionOld = '0.165.0'
+$script:VersionNew = '0.166.0'
 
 $script:ProgramFiles = $(if ($env:ProgramFiles) { $env:ProgramFiles } else { 'C:\Program Files' })
 $script:ProgramData = $(if ($env:ProgramData) { $env:ProgramData } else { 'C:\ProgramData' })
@@ -587,7 +587,7 @@ function Start-Server {
   Copy-Item -LiteralPath ([IO.Path]::Combine($script:Lib, 'gitops-windows', 'fleets')) -Destination (Join-Path $gitops 'fleets') -Recurse
   Copy-Item -LiteralPath ([IO.Path]::Combine($script:Root, 'internal', 'release', 'testdata', 'fixtures')) -Destination $fixtures -Recurse
   $ctl = Join-Path $script:Bin "$(Get-Brand CLIBinary).exe"
-  $r = Invoke-Native -File $ctl -Arguments @('validate', '--strict', '--components', ([IO.Path]::Combine($script:Root, 'examples', 'sim', 'components-otelcol-contrib-0.162.0.json')), $gitops)
+  $r = Invoke-Native -File $ctl -Arguments @('validate', '--strict', '--components', ([IO.Path]::Combine($script:Root, 'examples', 'sim', 'components-otelcol-contrib-0.166.0.json')), $gitops)
   Write-Utf8 -Path (Join-Path $script:Dir 'validate.log') -Text $r.Output
   if ($r.ExitCode -eq 0) {
     Add-Pass 'myrctl validate --strict of the GitOps fixture' (($r.Output -split "`r?`n") | Select-Object -Last 1)

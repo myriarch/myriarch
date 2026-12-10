@@ -5,7 +5,7 @@
 # Short durations make config rollouts and updates visible within seconds. The fixed site IDs hit the canary wave
 # of examples/quickstart/inventory/waves.yaml (edge-001, dc-01).
 seed: 1
-components: components-otelcol-contrib-0.162.0.json
+components: components-otelcol-contrib-0.166.0.json
 groups:
   - name: windows-edge
     weight: 3

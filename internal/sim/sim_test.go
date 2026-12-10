@@ -26,7 +26,7 @@ import (
 
 const fastProfileYAML = `
 seed: 7
-components: ../../examples/sim/components-otelcol-contrib-0.162.0.json
+components: ../../examples/sim/components-otelcol-contrib-0.166.0.json
 groups:
   - name: windows-edge
     weight: 3

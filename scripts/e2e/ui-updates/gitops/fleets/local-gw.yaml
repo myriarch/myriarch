@@ -1,4 +1,4 @@
-# Fleet of the local E2E test: Git sets the frame (>=0.161.0, <=0.162.0), the test picks the target version like an operator in the UI.
+# Fleet of the local E2E test: Git sets the frame (>=0.165.0, <=0.166.0), the test picks the target version like an operator in the UI.
 apiVersion: myriarch.dev/v1alpha1
 kind: Fleet
 metadata:
@@ -12,12 +12,12 @@ spec:
       site.id: e2e-gw
   blueprint: local-gw
   collector:
-    version: 0.161.0              # Git target; the UI selection overrides it with 0.162.0
+    version: 0.165.0              # Git target; the UI selection overrides it with 0.166.0
   update:
     executor: updater
     selection:
       enabled: true
-      versionRange: ">=0.161.0, <=0.162.0"
+      versionRange: ">=0.165.0, <=0.166.0"
       allowDowngrade: false
       requireReason: false
   rollout:

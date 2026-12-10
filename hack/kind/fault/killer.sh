@@ -8,7 +8,7 @@
 # check and the myriarch-updater rolls back automatically; the old collector (another versions/ directory) and the staging
 # directory of the preflight validate (versions/<VERSION>.tmp-*) are not touched.
 #
-#   kubectl exec -i kind-gw-0 -- sh -s -- 0.162.0 < hack/kind/fault/killer.sh
+#   kubectl exec -i kind-gw-0 -- sh -s -- 0.166.0 < hack/kind/fault/killer.sh
 #
 # Runs for at most 300 seconds, or until /tmp/killer.stop exists; every kill is logged to /tmp/killer.log.
 set -u

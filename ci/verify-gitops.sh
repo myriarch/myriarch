@@ -12,7 +12,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "${ROOT}"
 myrctl="${MYRCTL_BIN:-$(dist_binary myrctl)}"
-components=examples/sim/components-otelcol-contrib-0.162.0.json
+components=examples/sim/components-otelcol-contrib-0.166.0.json
 [ -f "${components}" ] || die "${components} is missing"
 for dir in examples/quickstart gitops-template/config; do
   [ -d "${dir}" ] || die "${dir} is missing"

@@ -51,7 +51,7 @@ spec:
   blueprint: linux-host            # required
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0               # the Git target, without "v"
+    version: 0.166.0               # the Git target, without "v"
   update:
     executor: updater
   rollout:
@@ -69,7 +69,7 @@ can overlap different priorities; two fleets with the same priority leave an age
 Run `myrctl validate` on merge requests. It runs the same validation as the server, so a change that passes is accepted by it:
 
 ```bash
-myrctl validate --strict --components ci/components-otelcol-contrib-0.162.0.json config
+myrctl validate --strict --components ci/components-otelcol-contrib-0.166.0.json config
 ```
 
 Render the configuration of a sample agent to review what a host would receive, not only the blueprint source. See

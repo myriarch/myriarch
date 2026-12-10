@@ -364,7 +364,7 @@ func TestComponentSetOfTheAgentIsChecked(t *testing.T) {
 	assert.Empty(t, e.st.Agent(id).Assignment.DesiredConfigHash)
 
 	// An agent that reports all components of the contrib build is fine.
-	raw, err := os.ReadFile("../../examples/sim/components-otelcol-contrib-0.162.0.json")
+	raw, err := os.ReadFile("../../examples/sim/components-otelcol-contrib-0.166.0.json")
 	require.NoError(t, err)
 	var f struct {
 		Components map[string]map[string]domain.ComponentDetails `json:"components"`

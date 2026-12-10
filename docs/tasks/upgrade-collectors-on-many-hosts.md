@@ -47,7 +47,7 @@ may name its policies differently:
 spec:
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0
+    version: 0.166.0
   update:
     executor: updater
   rollout:

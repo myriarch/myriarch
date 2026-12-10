@@ -44,12 +44,12 @@ spec:
   parameters:
     gatewayEndpoint: gateway.example.com:4317
   collector:
-    version: 0.162.0
+    version: 0.166.0
   update:
     executor: updater
     selection:
       enabled: true
-      versionRange: ">=0.161.0, <=0.162.0"
+      versionRange: ">=0.165.0, <=0.166.0"
       requireReason: true
   rollout:
     configPolicy: canary-then-all

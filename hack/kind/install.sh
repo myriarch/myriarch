@@ -28,7 +28,7 @@ log "installing PostgreSQL and the Git server"
 install_infra
 wait_infra
 gitops_prepare
-"${ROOT}/bin/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${GITOPS_WORK}" >&2
+"${ROOT}/bin/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${GITOPS_WORK}" >&2
 gitops_publish "seed"
 log "GitOps fixture pushed (${GITOPS_SHA})"
 

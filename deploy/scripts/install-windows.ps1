@@ -83,7 +83,7 @@
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\deploy\scripts\install-windows.ps1 `
       -OpampEndpoint wss://fleet.example.com/v1/opamp -TokenFile 'C:\Program Files\myriarch-setup\enrollment-token.txt' `
       -SiteType datacenter -SiteId dc-01 -SiteName "Data center 1" -SiteCountry NL -SiteRegion north `
-      -SiteTimezone Europe/Amsterdam -CollectorVersion 0.162.0 -Verifier 'C:\Program Files\cosign\cosign.exe' -WithUpdater `
+      -SiteTimezone Europe/Amsterdam -CollectorVersion 0.166.0 -Verifier 'C:\Program Files\cosign\cosign.exe' -WithUpdater `
       -UpdaterUrl "$Base/myriarch-updater_${Version}_windows_${Arch}.exe" -UpdaterChecksumsUrl "$Base/checksums.txt"
   Remove-Item 'C:\Program Files\myriarch-setup\enrollment-token.txt'
 

@@ -315,7 +315,7 @@ wait_until 60 '[ "$(a /gitops/status | jq -r .state)" = ok ]'
 check_eq "GitOps status" "ok/0" "$(a /gitops/status | jq -r '"\(.state)/\(.issues|length)"')"
 check_eq "5 fleets" "datacenter,edge-be,edge-nl,k8s-gateway,office" "$(a /fleets | jq -r '[.items[].fleet.name]|sort|join(",")')"
 check_eq "blueprints / policies / executors" "5/4/2" "$(echo "$(a /blueprints | jq '.items|length')/$(a /rollout-policies | jq '.items|length')/$(a /executors | jq '.items|length')")"
-check_eq "releases from fixtures (latest)" "0.162.0" "$(a /releases/latest | jq -r .release.version)"
+check_eq "releases from fixtures (latest)" "0.166.0" "$(a /releases/latest | jq -r .release.version)"
 check_ge "latest release breaking changes" 1 "$(a /releases/latest | jq '.release.breakingChanges|length')"
 check_eq "UI served (embedded)" "200 text/html; charset=utf-8" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' $BASE_A/)"
 # The exact .ico type depends on the host's mime.types, so only the image/ prefix is checked.
@@ -450,15 +450,15 @@ import copy, json, pathlib, shutil, sys
 base = pathlib.Path(sys.argv[1])
 p = base / 'github/repos/open-telemetry/opentelemetry-collector-releases/releases.json'
 d = json.load(open(p))
-n = json.loads(json.dumps(copy.deepcopy(d[0])).replace('0.162.0', '0.163.0').replace('2026-09-29', '2026-10-06'))
+n = json.loads(json.dumps(copy.deepcopy(d[0])).replace('0.166.0', '0.167.0').replace('2026-11-24', '2026-12-10'))
 n['id'] += 1
 d.insert(0, n); json.dump(d, open(p, 'w'), indent=1)
 for repo in ('opentelemetry-collector', 'opentelemetry-collector-contrib'):
-    shutil.copytree(base / f'raw/open-telemetry/{repo}/v0.162.0', base / f'raw/open-telemetry/{repo}/v0.163.0')
+    shutil.copytree(base / f'raw/open-telemetry/{repo}/v0.166.0', base / f'raw/open-telemetry/{repo}/v0.167.0')
 EOF
 ap /releases/actions/refresh >/dev/null
-wait_until 60 '[ "$(a /releases/latest | jq -r .release.version)" = 0.163.0 ]'
-check_eq "new release detected" 0.163.0 "$(a /releases/latest | jq -r .release.version)"
+wait_until 60 '[ "$(a /releases/latest | jq -r .release.version)" = 0.167.0 ]'
+check_eq "new release detected" 0.167.0 "$(a /releases/latest | jq -r .release.version)"
 wait_until 30 "grep -q '\"event\": \"release.new\"' $E2E_DIR/mock.log"
 check_eq "release.new notification (signed)" 1 "$(grep '"event": "release.new"' "$E2E_DIR/mock.log" | head -1 | grep -c 'signature_ok=True' | awk '{print ($1>=1)?1:0}')"
 check_ge "compare releases" 3 "$(a '/releases/compare?from=0.158.0&to=0.162.0' | jq '.versions|length')"
@@ -550,6 +550,18 @@ EOF
   check_eq "real collector: version" "$REAL_V" "$(a /agents/$MAC | jq -r .agent.version)"
   check_eq "real collector: healthy" true "$(a /agents/$MAC | jq -r .agent.health.healthy)"
   check_ge "available components (receivers)" 100 "$(a /agents/$MAC/components | jq '.components.receivers|keys|length')"
+  # Save the components of the real collector in the format of the component lists (examples/sim/components-otelcol-contrib-*.json),
+  # so that moving to a new collector version needs no manual `otelcol-contrib components` run. The answer holds component types
+  # and modules only. The CI job uploads this file as an artifact; the deprecated aliases that the opamp extension reports are
+  # part of it.
+  a "/agents/$MAC/components" | jq --arg v "$REAL_V" --arg plat "${REAL_PLAT:-$(uname -s)/$(uname -m)}" --arg day "$(date -u +%F)" '
+    { collectorVersion: $v,
+      components: ( .components | with_entries(select(.key|IN("receivers","processors","exporters","connectors","extensions")))
+                    | map_values(map_values({module: .module})) ),
+      source: ("GET /api/v1/agents/<id>/components of otelcol-contrib " + $v + " under the OpAMP Supervisor " + $v
+               + " (scripts/e2e.sh, " + $plat + ", " + $day + "); lists the current names and the deprecated aliases that the opamp extension reports") }' \
+    > "$E2E_DIR/components-otelcol-contrib-$REAL_V.json"
+  check_ge "components file saved" 100 "$(jq '.components.receivers|keys|length' "$E2E_DIR/components-otelcol-contrib-$REAL_V.json")"
   check_ge "effective config contains the rendered exporter" 1 "$(a /agents/$MAC/effective-config | jq -r .body | grep -c 'otlp_grpc/gateway')"
   check_ge "effective config contains the injected opamp extension" 1 "$(a /agents/$MAC/effective-config | jq -r .body | grep -c '^    opamp:')"
   check_eq "capabilities reported" true "$(a /agents/$MAC | jq -r '.capabilityNames|index("AcceptsRemoteConfig")!=null and index("ReportsHealth")!=null')"

@@ -3,16 +3,25 @@
 
 package blueprint
 
-// Code generated from testdata/component-aliases-0.162.0.json
+// Code generated from testdata/component-aliases-0.166.0.json
 // (docs/design/opamp-server.md, Blueprint rendering > Validation); the unit
 // test TestAliasTableMatchesFixture keeps both in sync.
 
 // builtinAliases maps kind -> deprecated type name -> current type name for
-// otelcol-contrib 0.162.0. The collector still accepts the old names
+// otelcol-contrib 0.166.0. The collector still accepts the old names
 // (deprecated, logged as warning).
 var builtinAliases = map[string]map[string]string{
+	"connectors": {
+		"grafanacloud":    "grafana_cloud",
+		"otlpjson":        "otlp_json",
+		"roundrobin":      "round_robin",
+		"servicegraph":    "service_graph",
+		"signaltometrics": "signal_to_metrics",
+		"spanmetrics":     "span_metrics",
+	},
 	"exporters": {
 		"azureblob":             "azure_blob",
+		"azuredataexplorer":     "azure_data_explorer",
 		"azuremonitor":          "azure_monitor",
 		"bmchelix":              "bmc_helix",
 		"googlecloudstorage":    "google_cloud_storage",
@@ -23,8 +32,12 @@ var builtinAliases = map[string]map[string]string{
 		"prometheusremotewrite": "prometheus_remote_write",
 	},
 	"extensions": {
-		"azureauth":     "azure_auth",
-		"cgroupruntime": "cgroup_runtime",
+		"awslogs_encoding":             "aws_logs_encoding",
+		"azureauth":                    "azure_auth",
+		"basicauth":                    "basic_auth",
+		"cgroupruntime":                "cgroup_runtime",
+		"googleclientauth":             "google_client_auth",
+		"googlecloudlogentry_encoding": "google_cloud_logentry_encoding",
 	},
 	"processors": {
 		"cumulativetodelta": "cumulative_to_delta",
@@ -54,6 +67,7 @@ var builtinAliases = map[string]map[string]string{
 		"googlecloudspanner":    "google_cloud_spanner",
 		"hostmetrics":           "host_metrics",
 		"httpcheck":             "http_check",
+		"icmpcheckreceiver":     "icmp_check",
 		"k8sobjects":            "k8s_objects",
 		"kafkametrics":          "kafka_metrics",
 		"kubeletstats":          "kubelet_stats",
@@ -64,6 +78,7 @@ var builtinAliases = map[string]map[string]string{
 		"prometheusremotewrite": "prometheus_remote_write",
 		"splunkenterprise":      "splunk_enterprise",
 		"sqlquery":              "sql_query",
+		"sqlserver":             "sql_server",
 		"sshcheck":              "ssh_check",
 		"tcpcheck":              "tcp_check",
 		"tcplog":                "tcp_log",

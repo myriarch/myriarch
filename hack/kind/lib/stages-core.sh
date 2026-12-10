@@ -107,7 +107,7 @@ stage_3() {
   install_infra
   if wait_infra; then pass "postgres and git are Ready"; else fatal "postgres and git are Ready" "see kubectl -n ${NS_INFRA} get pods"; fi
   gitops_prepare
-  if "${ROOT}/bin/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${GITOPS_WORK}" >"${PROBE_WORK}/logs/validate-gitops.log" 2>&1; then
+  if "${ROOT}/bin/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${GITOPS_WORK}" >"${PROBE_WORK}/logs/validate-gitops.log" 2>&1; then
     pass "myrctl validate --strict of the fixture" "$(tail -n 1 "${PROBE_WORK}/logs/validate-gitops.log")"
   else fatal "myrctl validate --strict of the fixture" "$(tail -n 3 "${PROBE_WORK}/logs/validate-gitops.log" | tr '\n' ' ')"; fi
   if gitops_publish "probe: seed"; then pass "seed commit pushed to the Git server" "${GITOPS_SHA}"; else fatal "seed commit pushed to the Git server"; fi
@@ -270,7 +270,7 @@ stage_7() {
   wait_until 120 "[ -n \"\$(updater_id_of ${gw})\" ]" 2
   local ag upd
   ag="$(a "/agents/${gw}")"
-  check_eq "real collector: fleet / version / configSync" "kind-gw/0.161.0/in_sync" "$(printf '%s' "${ag}" | jq -r '"\(.agent.assignment.fleetName)/\(.agent.version)/\(.configSync)"')"
+  check_eq "real collector: fleet / version / configSync" "kind-gw/0.165.0/in_sync" "$(printf '%s' "${ag}" | jq -r '"\(.agent.assignment.fleetName)/\(.agent.version)/\(.configSync)"')"
   check_eq "real collector: remoteConfig.status" applied "$(printf '%s' "${ag}" | jq -r .agent.remoteConfig.status)"
   check_eq "real collector: labels.source" kind-gw "$(printf '%s' "${ag}" | jq -r .agent.labels.source)"
   upd="$(updater_id_of "${gw}")"
@@ -280,11 +280,11 @@ stage_7() {
   ua="$(a "/agents/${upd}" | jq -c '.agent.nonIdentifyingAttributes')"
   check_eq "updater install_method" container "$(printf '%s' "${ua}" | jq -r '."dev.myriarch.updater.install_method"')"
   check_eq "updater server_endpoint" "ws://myriarch:8080" "$(printf '%s' "${ua}" | jq -r '."dev.myriarch.updater.server_endpoint"')"
-  check_eq "updater image_collector_version" 0.161.0 "$(printf '%s' "${ua}" | jq -r '."dev.myriarch.updater.image_collector_version"')"
+  check_eq "updater image_collector_version" 0.165.0 "$(printf '%s' "${ua}" | jq -r '."dev.myriarch.updater.image_collector_version"')"
   local seed
   seed="$(kn "${NS_APP}" logs kind-gw-0 2>/dev/null | grep -m1 '"msg":"seed decision"' | jq -r '"\(.decision)/\(.imageVersion)/\(.active)"')"
-  check_eq "updater log: seed decision" activate-image/0.161.0/0.161.0 "${seed}"
-  check_eq "current -> versions/0.161.0 on the volume" versions/0.161.0 "$(kn "${NS_APP}" exec kind-gw-0 -- readlink /var/lib/myriarch/collector/current 2>/dev/null)"
+  check_eq "updater log: seed decision" activate-image/0.165.0/0.165.0 "${seed}"
+  check_eq "current -> versions/0.165.0 on the volume" versions/0.165.0 "$(kn "${NS_APP}" exec kind-gw-0 -- readlink /var/lib/myriarch/collector/current 2>/dev/null)"
   if kn "${NS_APP}" exec kind-gw-0 -- sh -c 'command -v pgrep >/dev/null && command -v readlink >/dev/null' >/dev/null 2>&1; then
     pass "pgrep and readlink exist in the collector container (needed by the fault injection)"
   else fail "pgrep and readlink exist in the collector container" "the image has no pgrep"; fi

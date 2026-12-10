@@ -13,14 +13,14 @@
 #
 # Scenario "manual" (every step prints PASS, FAIL or SKIP with evidence; the exit status is 0 only without a FAIL):
 #   1. myriarchd (dev mode, https with a throwaway CA, the GitOps fixture of scripts/host-e2e/gitops, a mirror of the real release
-#      files of the collector and supervisor in 0.161.0 and 0.162.0 as artifact source, verified offline)
+#      files of the collector and supervisor in 0.165.0 and 0.166.0 as artifact source, verified offline)
 #   2. an enrollment token through the API (a file with mode 0600; never printed)
-#   3. install-linux.sh as root without --insecure: collector 0.161.0, supervisor, myriarch-updater (built from this checkout,
+#   3. install-linux.sh as root without --insecure: collector 0.165.0, supervisor, myriarch-updater (built from this checkout,
 #      checked by its SHA-256), the CA of myriarchd for the supervisor and the updater, offline Sigstore verification
 #   4. the host registers: collector and updater are agents, the fleet host-e2e matches, the configuration is in_sync, healthy
 #   5. a second run of the installer changes nothing (no restart)
 #   6. a collector archive that is not what the release signed is refused (sigstore_verification_failed), the old version runs on
-#   7. the update to 0.162.0 as an operator starts it (select-version): the new collector is killed during the health check, the
+#   7. the update to 0.166.0 as an operator starts it (select-version): the new collector is killed during the health check, the
 #      updater rolls back by itself, the rollout pauses
 #   8. retry-failed: the update succeeds (download, verification, installation, restart, health check, health wait)
 #   9. install-linux.sh --uninstall --purge, and nothing is left (files, user, units, processes, ports)

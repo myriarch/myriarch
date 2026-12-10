@@ -152,9 +152,17 @@ SPDX-License-Identifier = "CC-BY-4.0"
 #  - raw/open-telemetry/opentelemetry-collector-contrib/v0.162.0/CHANGELOG.md: the first 176815 bytes of CHANGELOG.md at
 #    tag v0.162.0 of https://github.com/open-telemetry/opentelemetry-collector-contrib (tag object
 #    0cea0d4f24220e2e54bf89b6ace0416cf6fdd593), truncated, otherwise unchanged.
-#  - github/repos/open-telemetry/opentelemetry-collector-releases/releases.json: a recording of the GitHub REST call
-#    GET /repos/open-telemetry/opentelemetry-collector-releases/releases (9 releases, up to v0.162.0, tag object
-#    45939e7d1878272f17b52dd40728663de7ef7eae), reduced to 12 fields per release; no user objects are included.
+#  - raw/open-telemetry/opentelemetry-collector/v0.166.0/CHANGELOG.md: the first 32691 bytes of CHANGELOG.md at tag
+#    v0.166.0 of https://github.com/open-telemetry/opentelemetry-collector (tag object
+#    6cea477649b12bc92aa9467a12118fdbef277609), cut after the section of v0.157.0, otherwise unchanged.
+#  - raw/open-telemetry/opentelemetry-collector-contrib/v0.166.0/CHANGELOG.md: the first 308018 bytes of CHANGELOG.md at
+#    tag v0.166.0 of https://github.com/open-telemetry/opentelemetry-collector-contrib (tag object
+#    b22c575d5ee541cfa439fa49a0d2e7da392697b6), cut after the section of v0.157.0, otherwise unchanged.
+#  - github/repos/open-telemetry/opentelemetry-collector-releases/releases.json: a recording of the GitHub REST calls
+#    GET /repos/open-telemetry/opentelemetry-collector-releases/releases (the 9 releases up to v0.162.0, tag object
+#    45939e7d1878272f17b52dd40728663de7ef7eae) and GET .../releases/tags/<tag> for v0.165.0, v0.166.0 and their
+#    cmd/opampsupervisor tags (tag object of v0.166.0 b5fee7725a19cb736fccb27aa20f1fb79162fa53), 13 releases in all, reduced
+#    to 12 fields per release and to the assets that the tracker uses; no user objects are included.
 [[annotations]]
 path = "internal/release/testdata/fixtures/**"
 precedence = "override"
@@ -205,8 +213,10 @@ precedence = "override"
 SPDX-FileCopyrightText = "Copyright The Myriarch Authors"
 SPDX-License-Identifier = "Apache-2.0"
 
-# k) Component lists: the output of `otelcol-contrib components` for 0.162.0. All 242 modules are listed in
-# distributions/otelcol-contrib/manifest.yaml at tag v0.162.0 of
+# k) Component lists: the answer of GET /api/v1/agents/<id>/components for a real otelcol-contrib 0.166.0 under the OpAMP
+# Supervisor 0.166.0 (current type names and the deprecated aliases that the opamp extension reports; the earlier lists were
+# the output of `otelcol-contrib components`). All 246 modules of the 0.166.0 list are listed in
+# distributions/otelcol-contrib/manifest.yaml at tag v0.166.0 of
 # https://github.com/open-telemetry/opentelemetry-collector-releases (Apache-2.0). The data is derived from
 # OpenTelemetry; the JSON layout and the note are by The Myriarch Authors, so both holders are named.
 [[annotations]]

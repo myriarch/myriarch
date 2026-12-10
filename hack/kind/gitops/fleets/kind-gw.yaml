@@ -14,12 +14,12 @@ spec:
   blueprint: kind-gw
   collector:
     distribution: otelcol-contrib
-    version: 0.161.0
+    version: 0.165.0
   update:
     executor: updater
     selection:
       enabled: true
-      versions: ["0.161.0", "0.162.0"]
+      versions: ["0.165.0", "0.166.0"]
       allowDowngrade: false
       requireReason: false
   rollout:

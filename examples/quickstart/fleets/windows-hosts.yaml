@@ -20,13 +20,13 @@ spec:
     gatewayEndpoint: gateway.example.com:4317
   collector:
     distribution: otelcol-contrib
-    version: 0.162.0
+    version: 0.166.0
   update:
     executor: updater
     # Frame for the version choice in the UI: the repository defines which versions are selectable.
     selection:
       enabled: true
-      versionRange: ">=0.161.0, <=0.162.0"
+      versionRange: ">=0.165.0, <=0.166.0"
   rollout:
     configPolicy: config-canary
     versionPolicy: canary-then-all

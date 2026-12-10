@@ -52,8 +52,8 @@ QS_NODES_DS="${QS_NODES_RELEASE}-myriarch-collector"
 QS_SUMMARY="${PROBE_WORK}/quickstart-summary.md"
 QS_TIMINGS="${PROBE_WORK}/quickstart-timings.txt"
 # the collector the gateway starts on and the one the first version rollout goes to (the frame in Git offers both)
-QS_FROM_VERSION=0.161.0
-QS_TO_VERSION=0.162.0
+QS_FROM_VERSION=0.165.0
+QS_TO_VERSION=0.166.0
 # upper bounds of the rollout checks (seconds); the measured values are far below them
 QS_CONFIG_TIMEOUT=300
 QS_VERSION_TIMEOUT=900
@@ -139,7 +139,7 @@ EOF
 EOF
   fi
   ensure_bins
-  bin/myrctl validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${GITOPS_WORK}" >&2
+  bin/myrctl validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${GITOPS_WORK}" >&2
 }
 
 # check_canary_entries: the gateway pods report k8s.node.name as well, so an entry that matches a node must name the node site too

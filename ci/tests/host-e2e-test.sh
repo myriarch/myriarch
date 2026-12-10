@@ -700,7 +700,7 @@ BIN="${W}/bin"
 if have go; then
   mkdir -p "${BIN}"
   if ( cd "${ROOT}" && go build -o "${BIN}/myrctl" ./cmd/myrctl && go build -o "${BIN}/myriarch-updater" ./cmd/myriarch-updater ) >"${W}/go-build.log" 2>&1; then
-    t_fixture() { "${BIN}/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${HE}/gitops"; }
+    t_fixture() { "${BIN}/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${HE}/gitops"; }
     expect_ok "the GitOps fixture of the host test passes myrctl validate --strict" t_fixture
     # the template with shorter waits is still a configuration the updater accepts
     TPL="$(bash -c ". '${LIB}'; HE_DIR='${W}/tpl'; HE_DEPLOY='${ROOT}/deploy'; mkdir -p '${W}/tpl'; he_prepare_templates")"
@@ -725,6 +725,28 @@ NEW="$(bash -c ". '${LIB}'; echo \${HE_VERSION_NEW}")"; OLD="$(bash -c ". '${LIB
 grep -q "versionRange: \">=${OLD}, <=${NEW}\"" "${HE}/gitops/fleets/host-e2e.yaml" && grep -q "^    version: ${OLD} " "${HE}/gitops/fleets/host-e2e.yaml" \
   && ok "the frame and the Git target of the fixture fleet are the two versions of the test" || fail "the fleet of the fixture does not match ${OLD} and ${NEW}"
 [ -d "${ROOT}/internal/release/testdata/fixtures" ] && [ -f "${ROOT}/examples/sim/components-otelcol-contrib-${NEW}.json" ] && ok "the release fixtures and the component list for ${NEW} exist" || fail "release fixtures or component list for ${NEW} are missing"
+# The tracker does not know a version that the recording lacks, and the install plan refuses it (412): releases.json holds the contrib
+# and the supervisor release of both versions of the test.
+RELEASES_JSON="${ROOT}/internal/release/testdata/fixtures/github/repos/open-telemetry/opentelemetry-collector-releases/releases.json"
+t_release_tags() {
+  python3 - "$1" "${OLD}" "${NEW}" <<'PY'
+import json, sys
+path, old, new = sys.argv[1:4]
+have = {r["tag_name"] for r in json.load(open(path))}
+want = [f"v{old}", f"v{new}", f"cmd/opampsupervisor/v{old}", f"cmd/opampsupervisor/v{new}"]
+missing = [t for t in want if t not in have]
+if missing:
+    print("releases.json lacks the tags: " + ", ".join(missing))
+    sys.exit(1)
+PY
+}
+expect_ok "the release fixtures hold the contrib and supervisor releases of ${OLD} and ${NEW}" t_release_tags "${RELEASES_JSON}"
+python3 - "${RELEASES_JSON}" "${W}/releases-without-supervisor-new.json" "cmd/opampsupervisor/v${NEW}" <<'PY'
+import json, sys
+src, dst, drop = sys.argv[1:4]
+json.dump([r for r in json.load(open(src)) if r["tag_name"] != drop], open(dst, "w"))
+PY
+expect_fail "a releases.json without a tag of the test fails the fixture check" "releases.json lacks the tags: cmd/opampsupervisor/v${NEW}" t_release_tags "${W}/releases-without-supervisor-new.json"
 
 # ---- the scripts and the workflow agree --------------------------------------------------------------------------------------------
 grep -q 'COMPONENTS="contrib supervisor"' "${LIB}" && grep -q 'VERIFIER_BIN=' "${LIB}" && ok "the mirror is built with the supervisor and the updater of this checkout" || fail "he_mirror_build does not pass COMPONENTS and VERIFIER_BIN"
@@ -746,7 +768,7 @@ if [ -x "${BIN}/myrctl" ]; then
   mkdir -p "${W}/wfixture"
   cp -R "${HE}/gitops/blueprints" "${HE}/gitops/policies" "${W}/wfixture/"
   cp -R "${HE}/gitops-windows/fleets" "${W}/wfixture/"
-  t_wfixture() { "${BIN}/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.162.0.json" "${W}/wfixture"; }
+  t_wfixture() { "${BIN}/myrctl" validate --strict --components "${ROOT}/examples/sim/components-otelcol-contrib-0.166.0.json" "${W}/wfixture"; }
   expect_ok "the GitOps fixture of the Windows host test passes myrctl validate --strict" t_wfixture
 fi
 if have pwsh; then

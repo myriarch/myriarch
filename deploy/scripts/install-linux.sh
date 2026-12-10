@@ -28,7 +28,7 @@
 #   ./deploy/scripts/install-linux.sh --opamp-endpoint wss://fleet.example.com/v1/opamp \
 #       --token-file ./enrollment-token --site-type datacenter --site-id dc-01 --site-name 'Data center 1' \
 #       --site-country NL --site-timezone Europe/Amsterdam --environment production \
-#       --collector-version 0.162.0 --verifier /usr/local/bin/cosign --with-updater \
+#       --collector-version 0.166.0 --verifier /usr/local/bin/cosign --with-updater \
 #       --updater-url "${BASE}/myriarch-updater_${VERSION}_linux_${ARCH}" \
 #       --updater-checksums-url "${BASE}/checksums.txt"
 #   rm -f enrollment-token
@@ -171,7 +171,7 @@ readonly SERVICE_USER="otelcol"
 readonly UPDATER_BINARY_NAME="myriarch-updater"
 # The collector version that this release was tested with: the OTELCOL_VERSION of ci/versions.env. The default of an installation
 # without --server and without --collector-version; TestWithoutServerTheTestedVersionIsTheDefault in internal/install keeps both in step.
-readonly DEFAULT_COLLECTOR_VERSION="0.162.0"
+readonly DEFAULT_COLLECTOR_VERSION="0.166.0"
 # Where --collector-version latest asks: the redirect of this page names the newest release (no API, no rate limit).
 readonly LATEST_RELEASE_URL="https://github.com/open-telemetry/opentelemetry-collector-releases/releases/latest"
 # Limits of the plan of the server (ADR-0046, "Interface sketch"; internal/install/grammar.go).

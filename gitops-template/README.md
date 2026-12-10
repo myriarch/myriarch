@@ -12,7 +12,7 @@ the fleets, selectors, gateway endpoints and site IDs with your own; keep the st
 
 ```text
 .gitlab-ci.yml                 pipeline: validate -> render -> notify-myriarchd (GitLab variant; GitHub: native webhook)
-ci/components-otelcol-contrib-0.162.0.json   component list (check "unknown_component")
+ci/components-otelcol-contrib-0.166.0.json   component list (check "unknown_component")
 config/                        <- gitops.path of the myriarchd configuration
   blueprints/                  base, linux-host, windows-host, k8s-gateway
   fleets/                      linux-hosts, linux-hosts-awx (optional), windows-hosts, k8s-gateway
@@ -31,10 +31,10 @@ config/                        <- gitops.path of the myriarchd configuration
 
 | Fleet | Matches | Blueprint | Collector | Update path |
 |---|---|---|---|---|
-| `linux-hosts` | `os.type=linux`, `site.type` datacenter or office | `linux-host` | 0.161.0 | myriarch-updater |
-| `linux-hosts-awx` (optional) | like above + `labels.update-via=awx` | `linux-host` | 0.161.0 | Ansible AWX |
-| `windows-hosts` | `os.type=windows` | `windows-host` | 0.161.0 | myriarch-updater |
-| `k8s-gateway` | `site.type=k8s-gateway` | `k8s-gateway` | 0.162.0 | none (image digest) |
+| `linux-hosts` | `os.type=linux`, `site.type` datacenter or office | `linux-host` | 0.166.0 | myriarch-updater |
+| `linux-hosts-awx` (optional) | like above + `labels.update-via=awx` | `linux-host` | 0.166.0 | Ansible AWX |
+| `windows-hosts` | `os.type=windows` | `windows-host` | 0.166.0 | myriarch-updater |
+| `k8s-gateway` | `site.type=k8s-gateway` | `k8s-gateway` | 0.166.0 | none (image digest) |
 
 * **Server labels** (for example `update-via` or a staging label) are set by the **enrollment token**
   (UI *Settings -> Tokens -> Enrollment tokens*) or by the inventory; a host cannot claim them for itself. Self-reported
@@ -118,7 +118,7 @@ branch -> change in config/ -> merge request -> pipeline (validate, render) -> r
 | Change the gateway address | `fleets/*.yaml` | `parameters.gatewayEndpoint` |
 | Host metric interval | `fleets/linux-hosts.yaml` | `parameters.hostMetricsInterval: 60s` |
 | Enable journald/log files | `fleets/linux-hosts.yaml` | `parameters.collectJournald: true`, `logPaths: [...]` (host preparation: see the header of `blueprints/linux-host.yaml`) |
-| Collector version | `fleets/*.yaml` | `collector.version: 0.162.0` (a version rollout only, no config change in the same merge request) |
+| Collector version | `fleets/*.yaml` | `collector.version: 0.166.0` (a version rollout only, no config change in the same merge request) |
 | Backend at the gateway | `fleets/k8s-gateway.yaml` | `parameters.backendEndpoint: https://...` |
 | Put a host into the canary wave | `inventory/waves.yaml` | entry with `labels: {wave: canary}` |
 | New fleet | `fleets/` | own name, **own priority**, a matching sample agent in `config/samples/agents/` |
@@ -142,7 +142,7 @@ branch -> change in config/ -> merge request -> pipeline (validate, render) -> r
 With the `myrctl` of a release (archive `myrctl_<version>_<os>_<arch>`), from the repository root:
 
 ```bash
-myrctl validate --strict --components ci/components-otelcol-contrib-0.162.0.json config      # exit 0 = valid
+myrctl validate --strict --components ci/components-otelcol-contrib-0.166.0.json config      # exit 0 = valid
 myrctl render --dir config --sample linux-01                                                  # rendered config
 myrctl render --dir config --sample linux-01 --param collectJournald=true --param 'logPaths=[/var/log/syslog]'
 myrctl render --dir config --sample windows-01 -o json | head                                 # fleet, layers, hash, issues
@@ -156,9 +156,14 @@ matching sample agent, and every sample agent must match a fleet (otherwise `sam
 
 ## Switch the collector version
 
-The component list belongs to one collector version. When you change the target version:
+The component list belongs to one collector version, and a collector that runs the new version is the source of its list.
+Follow the order of the frame workflow of the agent skill (`version-frame.md`, "The component list"):
 
-1. Export the list of the new version from an agent (`GET /api/v1/agents/<id>/components`) or take it from the code
-   project (`examples/sim/components-otelcol-contrib-<version>.json`).
-2. Update `ci/components-...json` and the variable `COMPONENTS` in `.gitlab-ci.yml`.
-3. Only then set the fleets to the new version.
+1. Widen the frame: uncomment the `selection` block of the fleet (the `updater` fleets carry it commented out), name the new
+   version in it and keep `collector.version` inside it. Change nothing else in this merge request.
+2. Choose the new version in the UI (*Update to version*).
+3. Let the canary wave run.
+4. Save the list of the new version from a canary collector (`GET /api/v1/agents/<id>/components`), or take it from the code
+   project (`examples/sim/components-otelcol-contrib-<version>.json`), as `ci/components-otelcol-contrib-<version>.json`.
+5. Point `COMPONENTS` in `.gitlab-ci.yml` at it and validate.
+6. Then approve the next wave, or set `collector.version` in Git to the new version.

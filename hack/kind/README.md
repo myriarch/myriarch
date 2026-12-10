@@ -83,7 +83,7 @@ the registry container and the work directory), `make kind-probe`.
 | Dex and a second release | `dex`, `myriarch-dex` | `examples/quickstart-dex.yaml` with `examples/dex/dex.yaml`, a test CA and a CoreDNS rewrite. |
 | NetworkPolicy tests | `probe-outside` | A self-test proves that the CNI enforces policies before the chart policy is checked. |
 
-The collector image carries 0.161.0 and the probe updates it to 0.162.0 and back: the artifact comes from GitHub and is
+The collector image carries 0.165.0 and the probe updates it to 0.166.0 and back: the artifact comes from GitHub and is
 verified with its SHA-256 and the Sigstore bundle by the server, the updater verifies it again offline.
 
 ## Stages

@@ -22,7 +22,7 @@ type Options struct {
 	// "extensions", "connectors") -> deprecated type name -> current name,
 	// e.g. "exporters" -> "otlp" -> "otlp_grpc" (while receiver "otlp" is
 	// current). nil = built-in table for the supported collector versions
-	// (testdata/component-aliases-0.162.0.json is the reference).
+	// (testdata/component-aliases-0.166.0.json is the reference).
 	ComponentAliases map[string]map[string]string
 }
 
