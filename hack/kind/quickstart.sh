@@ -332,6 +332,7 @@ cmd_smoke() {
   SMOKE_FAILED=0
   smoke_check "all nodes are Ready" k wait --for=condition=Ready node --all --timeout=60s
   smoke_check "the server pods are Ready" ready_all deploy myriarch spec.replicas status.readyReplicas
+  smoke_check "the Service lists the ready server pods as endpoints" wait_service_endpoints "${NS_APP}" myriarch myriarch
   smoke_check "helm test: /readyz and the OpAMP handshake" h test myriarch -n "${NS_APP}" --timeout 3m
   smoke_check "the gateway pods are Ready (StatefulSet)" ready_all statefulset "${QS_GW_STS}" spec.replicas status.readyReplicas
   smoke_check "every node agent is Ready (DaemonSet)" ready_all daemonset "${QS_NODES_DS}" status.desiredNumberScheduled status.numberReady
