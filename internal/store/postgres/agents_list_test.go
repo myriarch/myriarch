@@ -6,6 +6,7 @@ package postgres_test
 import (
 	"context"
 	"fmt"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -381,9 +382,16 @@ func TestAgentFacets(t *testing.T) {
 
 // TestAgentQueryPerformance5000 documents and guards the acceptance criterion
 // (list with filter + sort + pagination < 50 ms, facets < 100 ms for 5,000
-// agents). The bounds here are 3x looser than the target to stay robust on
-// loaded CI machines; the benchmarks report the real numbers. A query counts as fast enough when one of up to 25 runs stays within the
-// bound: a shared runner can stall a single run for far longer than the bound, and the best run is the one that measures the query.
+// agents). The bounds here are 3x looser than the target; the benchmarks report
+// the real numbers. A wall-clock bound needs an idle machine and a build without
+// -race (ADR-0032): the race detector slows the decoding of the rows down by about
+// 7x, and in `go test ./...` other packages run in parallel. The test therefore
+// always seeds the agents, runs the three calls and checks their results, but it
+// holds the durations against the bounds only with PERFTEST=1 in a build without
+// -race (the go-test gate of ci/check-local.sh runs it that way, alone). A query
+// counts as fast enough when one of up to 25 runs stays within the bound: a shared
+// runner can stall a single run for far longer than the bound, and the best run is
+// the one that measures the query.
 func TestAgentQueryPerformance5000(t *testing.T) {
 	if testing.Short() {
 		t.Skip("short mode")
@@ -396,6 +404,7 @@ func TestAgentQueryPerformance5000(t *testing.T) {
 			Attributes: map[string][]string{"site.type": {"edge", "datacenter"}}, OutdatedBelow: "0.162.0"},
 		Sort: "-lastSeenAt", Limit: 100, Offset: 200,
 	}
+	checkBounds := os.Getenv("PERFTEST") == "1" && !raceEnabled
 	measure := func(name string, limit time.Duration, fn func()) {
 		fn() // warm up (plan cache)
 		best := time.Hour
@@ -409,8 +418,13 @@ func TestAgentQueryPerformance5000(t *testing.T) {
 			}
 		}
 		t.Logf("%s: best of %d = %v", name, runs, best)
-		if best > limit {
+		if best <= limit {
+			return
+		}
+		if checkBounds {
 			t.Errorf("%s took %v, limit %v", name, best, limit)
+		} else {
+			t.Logf("%s: the limit of %v was not checked (PERFTEST=1, run alone and without -race, checks it)", name, limit)
 		}
 	}
 	measure("list filter+sort+page", 150*time.Millisecond, func() {

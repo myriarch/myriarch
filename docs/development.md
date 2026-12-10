@@ -283,7 +283,7 @@ make docs-check                                   # when you touched documentati
 | Gate | What it runs |
 |---|---|
 | `go` | `go build ./...` with and without the `devpg` tag, vet for Windows and macOS, `ci/lint-go.sh` (go mod verify, vet, gofmt), the version check (`ci/check-versions.sh`: `VERSION` and its copies agree, and no text promises a version that `VERSION` has reached, see [Releasing](releasing.md#one-version-source)), the release dependency check and the license check |
-| `go-test` | `go test -race -count=1 ./...`, the tagged tests of `internal/devpg` and the render budget test of `internal/blueprint` in a run of its own without `-race` (`GO_TEST_RACE=0` drops `-race`, `GO_TEST_DEVPG=0` leaves out the `devpg` tests, `GO_TEST_PERF=0` leaves out the budget test) |
+| `go-test` | `go test -race -count=1 ./...`, the tagged tests of `internal/devpg` and the render budget test of `internal/blueprint` and the query bounds test of `internal/store/postgres` in runs of their own without `-race` (`GO_TEST_RACE=0` drops `-race`, `GO_TEST_DEVPG=0` leaves out the `devpg` tests, `GO_TEST_PERF=0` leaves out the budget tests) |
 | `web` | `pnpm install --frozen-lockfile`, a check that `web/src/api/schema.d.ts` matches `pnpm gen:api`, typecheck, lint, the formatting check (`pnpm format:check`; `pnpm format` fixes it), tests and the production build |
 | `build` | `make build` |
 | `examples` | `make validate-examples` (`myrctl validate --strict` on `examples/quickstart`, `gitops-template/config` and `hack/kind/gitops`) |
@@ -311,7 +311,7 @@ The gates run in the order `go go-test web build examples shellcheck workflows h
 | `LANGUAGE_GUARD_PATHS="..."` | space-separated pathspecs of the strict scope |
 | `GO_TEST_RACE=0\|1` | `go-test`: `-race` on (default) or off |
 | `GO_TEST_DEVPG=0\|1` | `go-test`: run the tagged `devpg` tests (default) or leave them out |
-| `GO_TEST_PERF=0\|1` | `go-test`: run the render budget test alone and without `-race` (default) or leave it out; see [Render budget](#render-budget) |
+| `GO_TEST_PERF=0\|1` | `go-test`: run the render budget test and the query bounds test alone and without `-race` (default) or leave them out; see [Render budget](#render-budget) |
 | `HELM_KUBERNETES_VERSIONS="1.30.0 1.34.12"` | `helm`: Kubernetes versions of the schemas that the rendered manifests are validated against |
 | `CHECK_LOCAL_STREAM=0\|1` | print every gate to the console in a `::group::` block as well as to its log (default 1 in GitHub Actions, 0 elsewhere) |
 | `E2E_*` | passed through to `scripts/e2e.sh` |
@@ -339,12 +339,26 @@ parallel, so the wall clock measures the machine as much as the renderer, and th
 PERFTEST=1 go test -count=1 -v -run '^TestRenderFleet5000UnderFiveSeconds$' ./internal/blueprint
 ```
 
-With `PERFTEST=1` the test renders the fleet three times, logs every duration and holds the median against the budget. A shared
+With `PERFTEST=1` the test renders the fleet three times with `GOGC=400` (the heap of the test is about 2 MB, so the default
+`GOGC=100` adds about 1,100 collections per pass that a server with real live data does not have; 400 still collects more often
+than such a server), logs every duration and holds the median against the budget. A shared
 CI runner stalls now and then; one stall does not move the median, while a slower renderer is slower in every render. The
 `-v` log of a green run shows how much margin the budget has.
 
-`GO_TEST_PERF=0` leaves that run out; the Windows job does, because the budget belongs to the server, which does not ship for
-Windows. In a `-race` build the test skips the budget check even with `PERFTEST=1` and says so.
+`TestAgentQueryPerformance5000` in `internal/store/postgres` follows the same rule for the list and facet queries of 5,000
+agents (bounds of 150, 150 and 300 ms). Without `PERFTEST=1`, or in a `-race` build, it seeds the agents, runs the three calls,
+checks the results and logs the durations. The `go-test` gate runs it a second time, alone and without `-race`:
+
+```bash
+PERFTEST=1 go test -count=1 -v -run '^TestAgentQueryPerformance5000$' ./internal/store/postgres
+```
+
+Every leg of the `db-matrix` job in CI runs the same command after its `-race` run, so the bounds are also checked with TLS, with
+a collation other than C and on PostgreSQL 15, the documented minimum.
+
+`GO_TEST_PERF=0` leaves both runs out; the Windows job does, because the budget belongs to the server, which does not ship for
+Windows. In a `-race` build, even with `PERFTEST=1`, the render test skips its budget check and says so, and the query
+test logs its durations without checking the bounds.
 
 ### Language guard
 

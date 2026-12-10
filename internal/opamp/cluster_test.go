@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/open-telemetry/opamp-go/protobufs"
 
+	"github.com/myriarch/myriarch/internal/config"
 	"github.com/myriarch/myriarch/internal/domain"
 	"github.com/myriarch/myriarch/internal/eventbus"
 	"github.com/myriarch/myriarch/internal/testutil/pgtest"
@@ -150,7 +151,11 @@ func TestDeadReplicaIsReapedAndItsAgentsMarkedOffline(t *testing.T) {
 }
 
 func TestOfflineSweeperMarksSilentAgentsOffline(t *testing.T) {
-	r := newRig(t, rigOpts{}) // OfflineAfter = 2s
+	// The silence passes on the server clock (Deps.Now). The idle read deadline
+	// (twice OfflineAfter, real clock) is then 60s away, so a slow runner cannot
+	// close the connection before the heartbeat below.
+	clk := newStaleClock()
+	r := newRig(t, rigOpts{now: clk.Now, cfg: func(c *config.OpAMPConfig) { c.OfflineAfter = 30 * time.Second }})
 	ctx := context.Background()
 	id := newAgentID()
 	a := r.connect("", id, capsCollector)
@@ -162,7 +167,7 @@ func TestOfflineSweeperMarksSilentAgentsOffline(t *testing.T) {
 		t.Fatal("fresh agent must stay online")
 	}
 	// keep the TCP connection (half-open scenario) but send nothing for > OfflineAfter
-	time.Sleep(2500 * time.Millisecond)
+	clk.Advance(31 * time.Second)
 	// the last_seen flush for the earlier messages happened long ago
 	r.srv.SweepOffline(ctx)
 	ag := r.agent(id)

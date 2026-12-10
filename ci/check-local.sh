@@ -20,8 +20,9 @@
 #                            scripts/check-language.exclude apply)
 #   GO_TEST_RACE             go-test: 1 (default) runs go test with -race, 0 without (Windows CI)
 #   GO_TEST_DEVPG            go-test: 1 (default) also runs the devpg tests (embedded PostgreSQL), 0 leaves them out
-#   GO_TEST_PERF             go-test: 1 (default) also runs the render budget test (5000 agents in under 5 s) alone and without
-#                            -race with PERFTEST=1, 0 leaves it out (Windows CI); the other runs never check the budget
+#   GO_TEST_PERF             go-test: 1 (default) also runs the render budget test (5000 agents in under 5 s) and the query
+#                            bounds test alone and without -race with PERFTEST=1, 0 leaves them out (Windows CI); the other
+#                            runs never check the budgets
 #   HELM_KUBERNETES_VERSIONS helm: Kubernetes versions of the kubeconform schemas (default: 1.30.0 1.34.12)
 #   CHECK_LOCAL_STREAM       1 streams every gate to the console in a ::group:: block (the default when GITHUB_ACTIONS=true,
 #                            the log file is written as well), 0 writes the log file only (the default elsewhere)
@@ -122,18 +123,20 @@ gate_go_test() {
   ulimit -n 10240 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
   local race="-race"
   [ "${GO_TEST_RACE:-1}" = 0 ] && race=""
-  # A wall-clock budget needs an idle machine and go test ./... runs packages in parallel: only the last run below asserts
-  # the render budget (TestRenderFleet5000UnderFiveSeconds, PERFTEST=1), so a PERFTEST of the caller must not reach the others.
+  # A wall-clock budget needs an idle machine and go test ./... runs packages in parallel: only the last runs below assert
+  # the render budget and the query bounds (TestRenderFleet5000UnderFiveSeconds, TestAgentQueryPerformance5000, PERFTEST=1), so a PERFTEST of the caller must not reach the others.
   unset PERFTEST
   # untagged: covers the devpg stub and TestDevCommandAgainstExternalPostgres (myriarchd dev --dsn without the tag)
   # shellcheck disable=SC2086  # race is empty or one flag
   go test ${race} -count=1 ./...
   # shellcheck disable=SC2086
   if [ "${GO_TEST_DEVPG:-1}" != 0 ]; then go test ${race} -count=1 -tags devpg ./internal/devpg/...; fi
-  # the budget test alone and without -race (the race detector slows the renderer down by 5-10x); -v logs the measured time
+  # the budget tests alone and without -race (the race detector slows the renderer and the row decoding down by 5-10x); -v logs the measured time
   if [ "${GO_TEST_PERF:-1}" != 0 ]; then
     echo "== go-test: render budget of internal/blueprint (PERFTEST=1, run alone, without -race)"
     PERFTEST=1 go test -count=1 -v -run '^TestRenderFleet5000UnderFiveSeconds$' ./internal/blueprint
+    echo "== go-test: query bounds of internal/store/postgres (PERFTEST=1, run alone, without -race)"
+    PERFTEST=1 go test -count=1 -v -run '^TestAgentQueryPerformance5000$' ./internal/store/postgres
   fi
 }
 
