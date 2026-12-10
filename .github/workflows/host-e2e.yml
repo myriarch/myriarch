@@ -16,8 +16,9 @@
 # release in release_tag (for example v0.2.0-rc.1): the scenario then installs from the published installer bundle of that release,
 # after it verified the checksums.txt of the release keyless, and "manual" does not run. It is how the board accepts a release
 # candidate on real runners. "upgrade" installs a host with the published bundle of the previous release (hack/kind/versions.env)
-# against the server of the commit and upgrades it by running the command again with the bundle of the commit (with release_tag: of
-# that release), then updates the collector through the new updater. The token is masked in the log; the upload takes files of an allow-list, never the token file or the
+# against the server of the commit; the updater of that release updates the collector through a cold artifact cache (with a rollback
+# and a retry), then the command runs again with the bundle of the commit (with release_tag: of that release), and the updater of the
+# commit takes the one step back when the selection is cleared. The token is masked in the log; the upload takes files of an allow-list, never the token file or the
 # rendered command.
 #
 # The job windows runs the scenario one-command (scripts/host-e2e/windows.ps1) on two runners at the same time: in Windows PowerShell

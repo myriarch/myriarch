@@ -87,7 +87,8 @@ Going back to v0.1.0 is not supported: it does not check the schema. Restore the
   and audited actions, upgrades to the chart and image of the commit with the same values, and compares fleets, assignments and the
   audit log and checks that the agents connect again ([hack/kind/README.md](../../hack/kind/README.md#upgrade-test)).
 - The scenario `upgrade` of the workflow `host-e2e` installs a Linux host with the installer bundle of the previous release against
-  the server of the commit and empties the artifact cache of the server. The updater of the previous release then updates the
+  the server of the commit and removes the cached file of the new collector archive (the record stays ready), so that the first
+  download is a cold serve. The updater of the previous release then updates the
   collector (with a rollback and a retry), the install command runs again with the bundle of the commit, and the updater of the
   commit takes the step back to the Git target.
 - The job `charts` of the workflow `e2e-kind` installs both charts and the production profile on two Kubernetes versions; it does not upgrade.

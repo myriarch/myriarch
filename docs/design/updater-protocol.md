@@ -305,7 +305,10 @@ that the project supports is therefore a rule of the contract.
 - **Server N supports updater N and updater N-1.** The updater of its own minor version and the updater of every patch of the
   previous minor version perform version updates with server N: the package offer, the download from the server, the
   verification, the installation, the rollback, the update health component and the step back. This holds on hosts (systemd
-  and the Windows service) and in container mode.
+  and the Windows service) and in container mode. One exception: an updater of the previous minor does not retry a download. On a
+  replica that is still fetching the file (`artifacts.coldServeWait`; 0 answers at once) it gets the 503 and its target fails;
+  *Retry failed* recovers it once the file is there
+  ([troubleshooting](../operations/troubleshooting.md#rollouts), [high availability](../operations/high-availability.md#artifacts-on-every-replica)).
 - **A host that is installed or run again from server N gets updater N.** A server serves the installer bundles of its own
   release only, so the command of server N never installs an older updater. Upgrade the server first, then the hosts.
 - **A patch release never breaks this pairing.** A change that an updater of the previous minor cannot handle is a change of
