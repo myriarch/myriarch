@@ -32,7 +32,7 @@ every change of the chart and installs it on kind.
 
 ### Version and role
 
-The server needs PostgreSQL 15 or newer; the tests run against PostgreSQL 17. Give it a role that owns its database and
+The server needs PostgreSQL 15 or newer; the tests run against PostgreSQL 15 and 17. Give it a role that owns its database and
 nothing more: no superuser, no `CREATEDB` and no `CREATEROLE`. The migrations create their tables in the schema `public`, and
 from PostgreSQL 15 on only the owner of the database may create objects there. As an administrator of the database server,
 in `psql`:
