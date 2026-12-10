@@ -1140,7 +1140,8 @@ updater in container mode. Nothing of that starts a service under systemd, repla
 back to nothing. `scripts/host-e2e/linux.sh` does: on a fresh Ubuntu runner VM of GitHub Actions (amd64 and arm64) it runs
 `install-linux.sh` as root, lets the services run under systemd, updates the collector with a real rollback, and removes everything
 again. It runs in CI only, in `.github/workflows/host-e2e.yml`: every night, for pull requests that touch the installer, the updater,
-the templates of a host or the harness, and on a manual run. It is not part of `ci-ok`.
+the templates of a host, the harness, the OpAMP endpoint of the server, the updater executor, the progress of a version rollout or the
+product identifiers (`internal/brand`), and on a manual run. It is not part of `ci-ok`.
 
 The job `first-host` is the test of the start page [First host in 15 minutes](getting-started/first-host.md) and of the production
 Compose setup. `scripts/host-e2e/first-host.sh` extracts the code blocks that follow a marker `<!-- first-host: NAME -->` in the page and
@@ -1148,7 +1149,12 @@ runs them unchanged, with the variables that the page documents (`MYRIARCH_VERSI
 `GITOPS_URL`, `GITOPS_BRANCH` and `GITOPS_PATH`). The steps that need a person are replaced by the calls of the web UI: the sign-in of the
 bootstrap admin, an enrollment token and `POST /api/v1/install/commands`, whose command the script runs as it stands. The Git source is the
 public repository of the project (`gitops-template/config`, read anonymously). The job tests the newest published release, or the release
-in `release_tag`, and skips while the newest release has no `deploy/compose/production`; it downloads the Compose files of that release, so it does not test the files of a pull request, and a change of `deploy/compose/` does not start the workflow. Its summary shows the time to the healthy host. When
+in `release_tag`, and skips while the newest release has no `deploy/compose/production`; it downloads the Compose files of that release, so it does not test the files of a pull request, and a change of `deploy/compose/` does not start the workflow. Its summary shows the time to the healthy host. A shared runner address exhausts the anonymous limit of the GitHub API, and the release tracker
+of the server then answers `unknown_version` at *Add host*, so the one step of the job passes the read-only token of the job to the script
+(`HOST_E2E_GITHUB_TOKEN`). Between the blocks `secrets` and `start` the script writes it to `secrets/github-token` (owner 65532, mode 0400)
+and enables `releases.tokenFile` as the [installation guide](operations/install-compose.md#optional-a-github-token-for-the-release-tracker)
+describes it; the token is masked, the file is outside the upload and checked for its content, and without the variable the script runs
+as before. When
 you change a marked block, change the page and nothing else: `ci/tests/host-e2e-test.sh` keeps the markers, the script and the variables in step.
 
 The job `windows` of the same workflow does the same for Windows with `scripts/host-e2e/windows.ps1`; it has its own subsection
@@ -1206,14 +1212,17 @@ host](tasks/connect-a-host.md#one-command-install-a-linux-host-from-the-server))
    same `scripts/host-e2e/tune-updater.py`), so that the rollback and the retry take minutes.
 7. A configuration rollout: the blueprint of the GitOps fixture changes, `POST /gitops/actions/sync`, the configuration rollout
    completes, the collector is `in_sync` again and reports the changed configuration.
-8. The update to 0.166.0 with a failure, the rollback by the updater and the retry, as in steps 7 and 8 of `manual`
-   (`he_update_with_rollback`).
-9. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
+8. The update to 0.166.0 with a failure and the rollback by the updater, as in step 7 of `manual` (`he_update_with_rollback`).
+9. `retry-failed`: the update succeeds, as in step 8 of `manual`.
+10. `install-linux.sh --uninstall --purge`, nothing is left (also no working directory of the command below `/root`).
 
-The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) upgrades a Linux host from the release pinned in
-`hack/kind/versions.env`. It upgrades the host side only (the installer, `myriarch-updater` and the units); the supervisor binary
-follows the collector version of the fleet and is not replaced by the second run, only its configuration comes from the new
-templates. `myriarchd` is not a host service, and the upgrade test on kind covers the upgrade of the server.
+The scenario `upgrade` ([ADR-0048](adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md)) tests a Linux host of the release pinned in
+`hack/kind/versions.env` against the server of the commit: the updater of the previous release updates the collector through a cold
+artifact cache, the host is upgraded, and the updater of the commit takes the step back. It covers the host side only (the installer,
+`myriarch-updater` and the units); the supervisor binary follows the collector version of the fleet and is not replaced by the second
+run, only its configuration comes from the new templates. `myriarchd` is not a host service, and the upgrade test on kind covers the
+upgrade of the server. The pairing is the rule of the [compatibility](design/updater-protocol.md#compatibility) section of the updater
+protocol.
 
 1. The published installer bundle of the release in `UPGRADE_PREVIOUS_VERSION` of `hack/kind/versions.env`, downloaded and verified
    keyless as with `HOST_E2E_RELEASE_TAG` in `one-command` (`he_bundle_fetch_release`).
@@ -1222,15 +1231,38 @@ templates. `myriarchd` is not a host service, and the upgrade test on kind cover
 3. The host registers. The harness records the IDs of the collector and updater agents, the fleet, the collector version, `in_sync`,
    health and the version and binary of the updater. After the first install the harness shortens the waits of the updater in
    `/etc/myriarch/updater.yaml` (`he_tune_installed_updater`), as in `one-command`.
-4. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
+4. The cold cache. The harness prefetches the archive of the new collector version
+   (`POST /api/v1/artifacts/actions/prefetch`), waits until the record is `ready`, reads its SHA-256 and removes the cached file
+   `<data dir>/artifacts/sha256/<sha256>` (`he_cold_cache`). The record stays `ready`, so the rollout offers the package at once and
+   the download takes the path of a missing file: the server fetches the archive from the mirror and checks it against the pinned
+   SHA-256. The next step checks that the file is back, with the SHA-256 of the record, and that the server counted the download as a cold
+   serve (`myriarch_artifact_cold_serves_total` rose; if the warm job of the server refilled the file first, the check fails). The harness has one server, which stands in for
+   a replica with a cold cache; the second replica stays covered by `scripts/e2e.sh`.
+5. The update through the updater of the previous release, as the UI starts it (`he_update_with_rollback`): the new collector is
+   killed during the health check, the old updater rolls back, the rollout pauses.
+6. `retry-failed`: the old updater succeeds.
+7. The bundle of the commit (or, with `HOST_E2E_RELEASE_TAG`, the published bundle of that release) replaces the old one in the
    directory, the command is rendered again and run, as an operator does who copies it again.
-5. The same two agents and no extra agent; the collector keeps its version and fleet and is `in_sync` and healthy; both units are
-   active and enabled; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
+8. The same two agents and no extra agent; the collector keeps its fleet and the version that the update chose and is `in_sync` and
+   healthy; both units are active and enabled; the version directory of the previous version is still there and the marker of the
+   new one names it; the updater is the binary of the new bundle (and reports a new version when the version strings differ);
    `/etc/myriarch/updater.yaml` is written from the new template again, so the shortened waits are gone; `myriarch.env` and the
    token file are unchanged.
-6. The harness shortens the waits again, because the second run wrote the file from the new template. A version update through the
-   new updater with the rollback and the retry (`he_update_with_rollback`), then
-   `install-linux.sh --uninstall --purge` and the proof that nothing is left.
+9. Back to the Git target through the updater of the commit. The harness shortens the waits again, waits until the updater is online
+   and clears the selection (`POST /api/v1/fleets/<fleet>/actions/clear-version-selection`). The Git target is lower than the running
+   version and the frame of the fleet has `allowDowngrade: false`: the return is no selection, and the updater allows exactly this
+   step back because the marker of the active version names the target as its previous version
+   ([Conflict rules](design/version-selection.md#conflict-rules)). The test checks the answer (`git/<version>`), the new rollout and
+   its completion, the collector version, `current`, the running binary, the package status and the audit entry `fleet.version.clear`.
+10. `install-linux.sh --uninstall --purge` and the proof that nothing is left.
+
+The scenario adds about three minutes to the job. With `HOST_E2E_RELEASE_TAG` the flow is the same; step 7 uses the published bundle of
+that release, and a tag that is not newer than the pinned release (or a pre-release of it) is a SKIP with the reason, because there is
+nothing to upgrade to.
+
+Each scenario has one numbering of its steps: the list in the header of its script, the numbers that it prints and the list in this
+guide agree, and `ci/tests/host-e2e-test.sh` compares them. The workflow runs the scenarios `one-command` and `upgrade` also after a
+failed earlier scenario, so one failure does not hide the next one; only a failed build or a cancelled run stops them.
 
 Nothing in the log or the upload may hold the token: the harness masks it, the installer and the command never print it, and the
 upload takes the allow-list of files only, never the token file, `command.sh` or `commands-response.json`. The test of the script
@@ -1279,8 +1311,10 @@ and a host without a trace of an installation (no `Myriarch` directory, no servi
 registry key, process or listener). Windows has no `sudo`, so the single gate of the Linux script does not exist here; every call that
 runs the installer goes through `Invoke-HostScript`, which checks the guard again. A failed run uploads `host-e2e-windows-<shell>`:
 `results.txt`, the logs of `myriarchd` and the installer runs, `diag\status-*.txt` (`sc.exe query`, `qc`, `qfailure`),
-`diag\events-*.txt` (the Application event log of both services), `diag\files.txt`, `diag\acl.txt` (never the registry value of the
-service environment), `diag\updater-log.txt` and the snapshots of the API; the scrubber and the allow-list are those of the Linux
+`diag\events-*.txt` (the Application log under the name of each service, and the entries of the Service Control Manager in the System
+log that name it: start, stop, crash and timeout; the services write no events of their own), `diag\files.txt`, `diag\acl.txt` (never the
+registry value of the service environment), `diag\updater-log.txt` (the log file of the updater) and the snapshots of the API, among them
+`api\agents.json` with the package status of the updater agents; the scrubber and the allow-list are those of the Linux
 scenario, written in PowerShell (`Invoke-Scrub`, `Export-Artifacts`).
 
 `ci/tests/host-e2e-test.sh` runs what needs no Windows host, under `pwsh` (`ci/install-tools.sh pwsh`): the parse of both files, the
@@ -1327,7 +1361,11 @@ the journal and the state of both services, `supervisor.yaml` and `updater.yaml`
 bearer credentials, DSNs, session cookies and private keys, and removes the directory if the token or a key of the run, or anything
 shaped like one, is still in it. `myriarch.env` and the token file of the host are never copied. After a failure the harness collects
 them twice, right after the diagnostics and again at the end, because a runner that cancels a step kills the script a few seconds
-later. The step that runs the scenario has a timeout of its own, below that of the job: a job that runs out of time is cancelled, and
+later. A scenario with a failed check collects the diagnostics before its own uninstall step (`he_diag_before_uninstall`, on Windows
+`Save-DiagnosticsBeforeUninstall`): diagnostics, artifacts, uninstall, in this order, because the uninstall removes the services, the files
+and the log of the updater, and a run that stopped early has them anyway. The end of the scenario then collects only the artifacts again.
+When the updater reports `install_failed`, or the package status is not the wanted one, `results.txt` has a line `NOTE` with the status
+and the error text of the updater (`errorMessage`); a note is no check and counts nowhere. The step that runs the scenario has a timeout of its own, below that of the job: a job that runs out of time is cancelled, and
 the upload, which runs only for a failed job, is skipped for a cancelled one, whereas a step that runs out of time counts as failed.
 `ci/tests/workflow-artifacts-test.sh` holds the patterns of the upload step to this, and the timeouts of the steps that run a scenario
 to at least five minutes below that of the job, with copies of the workflow that are broken on purpose.
@@ -1338,7 +1376,7 @@ to at least five minutes below that of the job, with copies of the workflow that
 | `HOST_E2E_DIR` | work directory (default `.cache/host-e2e`) |
 | `HOST_E2E_BIN_DIR` | the directory with `myriarchd`, `myriarch-updater` and `myrctl` (default `bin/`; `make build` makes them) |
 | `HOST_E2E_DEPLOY_DIR` | the `deploy/` tree with the installer and the templates (default the checkout) |
-| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout; for `upgrade`: upgrade with the bundle of this release |
+| `HOST_E2E_RELEASE_TAG` | for `one-command`: install from the published installer bundle of this release (`vX.Y.Z` or `vX.Y.Z-rc.N`) instead of a bundle built from the checkout; for `upgrade`: upgrade with the bundle of this release (the scenario is skipped when the tag is not newer than `UPGRADE_PREVIOUS_VERSION`: there is nothing to upgrade) |
 | `HOST_E2E_PORT_SERVER`, `_PG`, `_MIRROR`, `_EVIL` | ports of `myriarchd`, its PostgreSQL, the mirror and the tampered mirror (18443, 54341, 19443, 19444) |
 
 A failed run: download the artifact `host-e2e-linux-<runner>` (Windows: `host-e2e-windows-<shell>`) of the run; `results.txt` lists every check, `diag/journal-*.txt` the

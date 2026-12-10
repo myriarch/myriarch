@@ -19,6 +19,13 @@
 # release. A release that has no deploy/compose/production (before v0.4.0) is skipped without a tag and fails with one. The Git source
 # is the public repository of the project, read anonymously, with the directory gitops-template/config. The run ends with the
 # uninstallation of the host and `docker compose down -v`. The time from the start to the host in its fleet goes to the job summary.
+#
+# HOST_E2E_GITHUB_TOKEN (the workflow passes the read-only token of the job, github.token): a shared runner address exhausts the
+# anonymous limit of the GitHub API, and the release tracker of the server then answers unknown_version at "Add host". With the variable
+# the script does what the page recommends for such an address (docs/operations/install-compose.md, "Optional: a GitHub token for the
+# release tracker"): the token goes to secrets/github-token (owner 65532, mode 0400) and releases.tokenFile is enabled in myriarchd.yaml,
+# between the blocks secrets and start. The token is masked, the file is checked in the upload for its content and is never uploaded, and
+# the variable is unset after the use. Without the variable the script runs as before.
 set -uo pipefail
 # shellcheck source=scripts/host-e2e/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -36,6 +43,32 @@ FH_BLOCKS="files hostname certificate secrets start template connect restart"
 
 fh_gitops_ok() { [ "$(he_api GET /gitops/status | jq -r .state)" = ok ]; }
 fh_registered() { [ -n "$(he_agent_id site.id "${FH_SITE}")" ]; }
+
+# The token for the release tracker, as the installation guide describes it: a file with the mode of the other secrets and the two
+# commented lines of myriarchd.yaml enabled. The secret is written by a builtin (it is in no argument list), masked, and the variable
+# is gone afterwards. A myriarchd.yaml without the commented lines (an older release) gets no token and the step is a SKIP.
+FH_TOKEN_PATH=/etc/myriarchd/secrets/github-token
+fh_release_token() {
+  local file="${FH_DIR}/secrets/github-token" cfg="${FH_DIR}/myriarchd.yaml"
+  if [ -z "${HOST_E2E_GITHUB_TOKEN:-}" ]; then he_log "HOST_E2E_GITHUB_TOKEN is not set: the release tracker runs without a token"; return 0; fi
+  if ! grep -qx '# releases:' "${cfg}" || ! grep -qx "#   tokenFile: ${FH_TOKEN_PATH}" "${cfg}"; then
+    unset HOST_E2E_GITHUB_TOKEN
+    he_skip "token for the release tracker" "the myriarchd.yaml of ${FH_TAG:-the release} has no commented lines for releases.tokenFile"
+    return 0
+  fi
+  rm -f "${file}"
+  ( umask 077; printf '%s' "${HOST_E2E_GITHUB_TOKEN}" > "${file}" )
+  unset HOST_E2E_GITHUB_TOKEN
+  he_mask_file "${file}"
+  HE_SECRET_FILES="${HE_SECRET_FILES:+${HE_SECRET_FILES} }${file}"
+  export HE_SECRET_FILES
+  if ! he_sudo chown 65532:65532 "${file}" || ! he_sudo chmod 0400 "${file}"; then he_fail "secrets/github-token has owner 65532 and mode 0400"; return 1; fi
+  sed -i.bak -e 's|^# releases:$|releases:|' -e "s|^#   tokenFile: ${FH_TOKEN_PATH}\$|  tokenFile: ${FH_TOKEN_PATH}|" "${cfg}" && rm -f "${cfg}.bak"
+  he_check_eq "myriarchd.yaml enables releases.tokenFile" "releases:/  tokenFile: ${FH_TOKEN_PATH}" \
+    "$(grep -x 'releases:' "${cfg}")/$(grep -x "  tokenFile: ${FH_TOKEN_PATH}" "${cfg}")"
+  he_check_eq "secrets/github-token: mode, owner and group" "400 65532:65532" "$(he_sudo stat -c '%a %u:%g' "${file}")"
+  he_pass "the job's read-only token is the token of the release tracker" "file secrets/github-token, content not printed"
+}
 
 # Runs one block of the page in a directory, as the page tells a person to: a shell with -e, the variables of the page in the environment.
 fh_block() { # name [directory]
@@ -140,10 +173,13 @@ scenario_first_host() {
   printf '127.0.0.1 %s\n' "${FH_HOST}" | he_sudo tee -a /etc/hosts > /dev/null || { he_fail "name ${FH_HOST} added to /etc/hosts"; return 1; }
 
   he_section "1. the files, the certificate, the secrets, start and sign-in"
-  for b in files hostname certificate secrets start; do fh_block "${b}" || return 1; done
+  for b in files hostname certificate secrets; do fh_block "${b}" || return 1; done
   # the content check of the artifacts also looks for these (read through sudo: they belong to user 65532, mode 0400)
   HE_SECRET_FILES="${password_file} ${FH_DIR}/secrets/postgres-password ${FH_DIR}/secrets/database-dsn ${FH_DIR}/secrets/admin-password-hash ${FH_DIR}/secrets/tls.key"
   export HE_SECRET_FILES
+  # between the blocks secrets and start, as the page tells a person who runs behind a shared address
+  fh_release_token || return 1
+  fh_block start || return 1
   he_check_contains "server.publicUrl names the host" "https://${FH_HOST}" "$(grep '^  publicUrl:' "${FH_DIR}/myriarchd.yaml")"
   he_sudo cat "${FH_DIR}/secrets/tls-ca.crt" > "${HE_TLS}/ca.pem" || { he_fail "the CA of the server can be read"; return 1; }
   he_wait_for 60 he_curl -f -o /dev/null "${HE_BASE}/readyz"
@@ -206,6 +242,9 @@ scenario_first_host() {
   fi
 
   he_section "5. uninstall, and nothing is left"
+  # the logs of the containers and the diagnostics of the host come first, then the uninstall removes the host
+  fh_logs
+  he_diag_before_uninstall
   he_reset_host
 }
 

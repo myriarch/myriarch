@@ -879,4 +879,275 @@ t_functions_defined() {
 }
 expect_ok "every he_ and fh_ function that first-host.sh and linux.sh call is defined" t_functions_defined
 
+# ---- the scenario upgrade: the cold cache of the server, the paths of the installer -------------------------------------------------
+# he_api is replaced by canned answers: a list of artifacts of two platforms and a ready and a pending record; he_wait_for runs once.
+CACHE_STUB='
+  he_api() {
+    case "$1 $2" in
+      "GET /artifacts?"*|"GET /agents/"*) cat "${FAKE_ARTIFACTS}" ;;
+      "POST /artifacts/actions/prefetch") printf "%s" "$3" > "${HE_DIR}/prefetch-body.json"; echo "{\"items\":[]}" ;;
+    esac
+  }
+  he_curl() { cat "${FAKE_METRICS:-/dev/null}"; }
+  he_wait_for() { shift; "$@"; }'
+SHA_A="$(printf 'a%.0s' $(seq 1 64))"
+SHA_B="$(printf 'b%.0s' $(seq 1 64))"
+printf '{"items":[{"os":"linux","arch":"arm64","status":"ready","sha256":"%s"},{"os":"linux","arch":"amd64","status":"ready","sha256":"%s"}]}\n' "${SHA_B}" "${SHA_A}" > "${W}/artifacts-ready.json"
+printf '{"items":[]}\n' > "${W}/artifacts-none.json"
+cache_run() { # artifacts-file body...: runs the body in a shell with the library, the stand-ins above and a scratch HE_DIR
+  local list="$1"; shift
+  rm -rf "${W}/cachedir"; mkdir -p "${W}/cachedir/api" "${W}/cachedir/data/artifacts/sha256"
+  FAKE_ARTIFACTS="${list}" bash -c '. "$1"; shift; HE_DIR="$1"; shift; HE_RESULTS="${HE_DIR}/results.txt"; : > "${HE_RESULTS}"; he_arch() { echo amd64; }
+    '"${CACHE_STUB}"'
+    eval "$1"; echo "passed=${HE_PASSED} failed=${HE_FAILED}"' _ "${LIB}" "${W}/cachedir" "$@" 2>/dev/null
+}
+OUT="$(cache_run "${W}/artifacts-ready.json" 'he_artifact_sha 0.162.0')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = "${SHA_A}" ] && ok "he_artifact_sha reads the SHA-256 of the archive of this platform" || fail "he_artifact_sha: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_artifact_sha 0.162.0; he_artifact_ready 0.162.0 && echo ready || echo not-ready')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = "not-ready" ] && ok "without a ready record nothing is ready" || fail "he_artifact_ready: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf x > "$(he_artifact_cache_path "'"${SHA_A}"'")"; he_cold_cache 0.162.0; echo "sha=${HE_COLD_SHA} file=$([ -e "$(he_artifact_cache_path "'"${SHA_A}"'")" ] && echo yes || echo no)"; cat "${HE_DIR}/prefetch-body.json"')"
+case "${OUT}" in
+  *"sha=${SHA_A} file=no"*"passed=2 failed=0"*) ok "he_cold_cache removes the cached file, keeps the record and reports its SHA-256" ;;
+  *) fail "he_cold_cache: $(printf '%s' "${OUT}" | tr '\n' '|')" ;;
+esac
+case "${OUT}" in *'"distribution":"otelcol-contrib"'*'"platforms":["linux/amd64"]'*) ok "... after a prefetch for the platform of this machine" ;; *) fail "the prefetch body: ${OUT}" ;; esac
+case "${OUT}" in *"passed=2 failed=0"*) ok "... with the file in the cache before and gone after as evidence" ;; *) fail "he_cold_cache results: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_wait_for() { return 1; }; he_cold_cache 0.162.0 || echo returned-1')"
+case "${OUT}" in *"returned-1"*"failed=1"*) ok "an archive that never becomes ready fails the step" ;; *) fail "he_cold_cache without a record: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf same > "$(he_artifact_cache_path "'"${SHA_A}"'")"; he_cold_cache_refilled "'"${SHA_A}"'"')"
+case "${OUT}" in *"failed=1"*) ok "a refilled file whose content is not the pinned one fails" ;; *) fail "he_cold_cache_refilled with other content: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'he_cold_cache_refilled "'"${SHA_A}"'"')"
+case "${OUT}" in *"failed=1"*) ok "a file that did not come back fails" ;; *) fail "he_cold_cache_refilled without a file: ${OUT}" ;; esac
+printf 'same' > "${W}/refill-content"
+WANT_SHA="$(bash -c ". '${LIB}'; he_sha256 '${W}/refill-content'")"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'printf same > "$(he_artifact_cache_path "'"${WANT_SHA}"'")"; he_cold_cache_refilled "'"${WANT_SHA}"'"')"
+case "${OUT}" in *"passed=1 failed=0"*) ok "a refilled file with the pinned content passes" ;; *) fail "he_cold_cache_refilled with the right content: ${OUT}" ;; esac
+# The metric of the cold serve: the sum over the outcomes, taken before and after the download of the removed file.
+printf '# HELP myriarch_artifact_cold_serves_total x\nmyriarch_artifact_cold_serves_total{outcome="served"} 2\nmyriarch_artifact_cold_serves_total{outcome="deferred"} 1\nmyriarch_other_total 9\n' > "${W}/metrics-3"
+printf 'myriarch_artifact_cold_serves_total{outcome="served"} 3\nmyriarch_artifact_cold_serves_total{outcome="deferred"} 1\n' > "${W}/metrics-4"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; he_cold_serves; FAKE_METRICS=/dev/null; he_cold_serves')"
+[ "$(printf '%s' "${OUT}" | head -n 2 | tr '\n' ' ')" = "3 0 " ] && ok "he_cold_serves sums the outcomes of the metric and reads 0 without a sample" || fail "he_cold_serves: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; HE_COLD_SERVES_BEFORE=3; FAKE_METRICS="'"${W}"'/metrics-4"; he_cold_serve_counted')"
+case "${OUT}" in *"passed=1 failed=0"*) ok "a cold serve after the removal of the file passes" ;; *) fail "he_cold_serve_counted with a new cold serve: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; HE_COLD_SERVES_BEFORE=3; he_cold_serve_counted')"
+case "${OUT}" in *"passed=0 failed=1"*) ok "no new cold serve (the warm job refilled the file first) fails the step" ;; *) fail "he_cold_serve_counted without a new cold serve: ${OUT}" ;; esac
+t_upgrade_order() { # the cold cache comes before the old updater updates, and the new bundle comes after both
+  local b cold upd bundle clear
+  b="$(body_of "${HE}/linux.sh" scenario_upgrade)"
+  cold="$(printf '%s\n' "${b}" | grep -n 'he_cold_cache "' | head -n 1 | cut -d: -f1)"
+  upd="$(printf '%s\n' "${b}" | grep -n 'he_update_with_rollback' | head -n 1 | cut -d: -f1)"
+  bundle="$(printf '%s\n' "${b}" | grep -n 'he_bundle_prepare' | head -n 1 | cut -d: -f1)"
+  clear="$(printf '%s\n' "${b}" | grep -n 'actions/clear-version-selection' | head -n 1 | cut -d: -f1)"
+  [ -n "${cold}" ] && [ -n "${upd}" ] && [ -n "${bundle}" ] && [ -n "${clear}" ] && [ "${cold}" -lt "${upd}" ] && [ "${upd}" -lt "${bundle}" ] && [ "${bundle}" -lt "${clear}" ]
+}
+expect_ok "the scenario upgrade empties the cache, updates through the old updater, upgrades the host, then steps back" t_upgrade_order
+t_paths() {
+  bash -c '. "$1"; HE_INSTALL_ROOT=/srv/x; HE_CONFIG_DIR=/srv/etc
+    [ "$(he_collector_current)" = /srv/x/collector/current ] && [ "$(he_collector_version_dir 1.2.3)" = /srv/x/collector/versions/1.2.3 ] \
+      && [ "$(he_updater_installed_binary)" = "/srv/x/updater/$(he_brand UpdaterBinary)" ] && [ "$(he_updater_config_file)" = /srv/etc/updater.yaml ] \
+      && [ "$(he_updater_unit)" = "$(he_brand UpdaterServiceName)" ] && [ -n "$(he_updater_unit)" ]' _ "${LIB}"
+}
+expect_ok "the path helpers derive from HE_INSTALL_ROOT, HE_CONFIG_DIR and internal/brand" t_paths
+t_paths_default() { bash -c '. "$1"; [ "$(he_collector_current)" = /opt/myriarch/collector/current ] && [ "$(he_updater_config_file)" = /etc/myriarch/updater.yaml ]' _ "${LIB}"; }
+expect_ok "... and default to the directories of the installer" t_paths_default
+
+# ---- the backlog helpers: tag against the pin, SHA-256 of a stream, members of a bundle, the tuned keys, the step numbers ---------------
+t_tag_not_newer() {
+  local t rc=0
+  for t in v0.4.1 v0.4.1-rc.1 v0.4.0 v0.3.9 v0.4.0-rc.2; do in_lib -- he_tag_not_newer "${t}" 0.4.1 || { echo "${t} is not newer than 0.4.1"; rc=1; }; done
+  for t in v0.4.2 v0.5.0 v0.5.0-rc.1 v0.10.0 v1.0.0 ""; do ! in_lib -- he_tag_not_newer "${t}" 0.4.1 || { echo "'${t}' is newer than 0.4.1"; rc=1; }; done
+  return "${rc}"
+}
+expect_ok "he_tag_not_newer: the pin, its pre-release and older tags are not newer; newer tags, their pre-releases and an empty tag are" t_tag_not_newer
+t_upgrade_skip() { # a tag that is not newer than the pin: SKIP with the reason, status 0, nothing started
+  local pin
+  pin="$(sed -n 's/^UPGRADE_PREVIOUS_VERSION=//p' "${ROOT}/hack/kind/versions.env")"
+  rm -rf "${W}/skipdir"; mkdir -p "${W}/skipdir"
+  body_of "${HE}/linux.sh" scenario_upgrade > "${W}/skipdir/scenario.sh"
+  HOST_E2E_RELEASE_TAG="v${pin}" bash -c '. "$1"; HE_DIR="$2"; HE_RESULTS="$2/results.txt"; : > "${HE_RESULTS}"
+    he_bundle_fetch_release() { echo "downloaded"; return 1; }
+    he_server_start() { echo "server started"; return 1; }
+    . "$3"; scenario_upgrade; echo "rc=$? skipped=${HE_SKIPPED} failed=${HE_FAILED}"' _ "${LIB}" "${W}/skipdir" "${W}/skipdir/scenario.sh" 2>&1
+}
+OUT="$(t_upgrade_skip)"
+case "${OUT}" in *"rc=0 skipped=1 failed=0"*) ok "the scenario upgrade skips a release tag that is not newer than the pin, with status 0" ;; *) fail "upgrade skip: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+case "${OUT}" in *"not newer than the previous release"*"nothing to upgrade"*) ok "... and says why" ;; *) fail "the skip has no reason: ${OUT}" ;; esac
+case "${OUT}" in *downloaded*|*"server started"*) fail "the skipped scenario went on: ${OUT}" ;; *) ok "... before it downloads or starts anything" ;; esac
+printf 'stdin content\n' > "${W}/sha-input"
+WANT="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "${W}/sha-input")"
+[ "$(in_lib -- he_sha256 "${W}/sha-input")" = "${WANT}" ] && ok "he_sha256 hashes a file" || fail "he_sha256 of a file"
+[ "$(bash -c ". '${LIB}'; he_sha256 < '${W}/sha-input'")" = "${WANT}" ] && ok "he_sha256 hashes standard input when no file is given" || fail "he_sha256 of standard input"
+# a bundle in both layouts: the updater at the top (the release archive) and below ./ (he_bundle_build)
+mkdir -p "${W}/bundle/top/deploy/updater/linux" "${W}/bundle/dot/deploy/updater/linux"
+UPD_NAME="$(bash -c ". '${LIB}'; he_brand UpdaterBinary")"
+printf 'update:\n  healthTimeout: 120s\n' > "${W}/bundle/top/deploy/updater/linux/updater.yaml"
+cp "${W}/bundle/top/deploy/updater/linux/updater.yaml" "${W}/bundle/dot/deploy/updater/linux/updater.yaml"
+printf 'binary bytes\n' > "${W}/bundle/top/${UPD_NAME}"; cp "${W}/bundle/top/${UPD_NAME}" "${W}/bundle/dot/${UPD_NAME}"
+tar -C "${W}/bundle/top" -czf "${W}/bundle-top.tar.gz" "${UPD_NAME}" deploy
+tar -C "${W}/bundle/dot" -czf "${W}/bundle-dot.tar.gz" .
+WANT="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "${W}/bundle/top/${UPD_NAME}")"
+for b in top dot; do
+  [ "$(in_lib -- he_bundle_updater_sha256 "${W}/bundle-${b}.tar.gz")" = "${WANT}" ] && ok "he_bundle_updater_sha256: the updater at the ${b} of the archive" || fail "he_bundle_updater_sha256 (${b})"
+  [ "$(in_lib -- he_bundle_member "${W}/bundle-${b}.tar.gz" deploy/updater/linux/updater.yaml)" = "$(cat "${W}/bundle/top/deploy/updater/linux/updater.yaml")" ] \
+    && ok "he_bundle_member: a template of the archive (${b})" || fail "he_bundle_member (${b})"
+done
+# the tuned keys: the values come from tune-updater.py and the template, never from a literal of the scenario
+t_tune_print() { [ "$(python3 -I "${HE}/tune-updater.py" --print | tr '\n' ' ')" = "healthTimeout=40s healthInterval=2s failedRetryBackoff=15s " ]; }
+expect_ok "tune-updater.py --print names the keys and the shortened values and edits nothing" t_tune_print
+TPLY="${ROOT}/deploy/updater/linux/updater.yaml"
+cp "${TPLY}" "${W}/yaml-restored.yaml"
+cp "${TPLY}" "${W}/yaml-tuned.yaml"; python3 -I "${HE}/tune-updater.py" "${W}/yaml-tuned.yaml"
+cp "${TPLY}" "${W}/yaml-half.yaml"; sed -i.bak 's/^  healthTimeout: .*/  healthTimeout: 40s/' "${W}/yaml-half.yaml"; rm -f "${W}/yaml-half.yaml.bak"
+cp "${TPLY}" "${W}/yaml-backoff.yaml"; python3 - "${W}/yaml-backoff.yaml" <<'EOF_PY'
+import re, sys
+t = open(sys.argv[1]).read()
+open(sys.argv[1], "w").write(re.sub(r"^(update:[ \t]*\n)", r"\1  failedRetryBackoff: 15s\n", t, count=1, flags=re.M))
+EOF_PY
+[ -z "$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-restored.yaml")" ] && ok "a file that is the template passes the check of the tuned keys" || fail "the template fails the tuned-keys check"
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-tuned.yaml")"
+case "${OUT}" in *"healthTimeout is \"40s\""*"healthInterval"*"failedRetryBackoff"*) ok "a file with the shortened waits fails it, for each key" ;; *) fail "tuned file: ${OUT}" ;; esac
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-half.yaml")"
+case "${OUT}" in *"healthTimeout still has the shortened value"*) ok "... also when only one key is still shortened" ;; *) fail "half-tuned file: ${OUT}" ;; esac
+OUT="$(in_lib -- he_updater_waits_restored "${TPLY}" "${W}/yaml-backoff.yaml")"
+case "${OUT}" in *"failedRetryBackoff"*) ok "... and a key that the template does not have" ;; *) fail "extra key: ${OUT}" ;; esac
+# the numbers of the steps: the list in the header of each scenario, the numbers that it prints, and the list of the development guide
+steps_header() { # file scenario: the numbers of the list of "Scenario NAME" in the header comment
+  awk -v n="$2" '$0 ~ "^[# ]*Scenario \"" n "\"" { on = 1; next } on && /^[# ]*Scenario "/ { on = 0 } on && /^[# ]+[0-9]+\. / { x = $0; sub(/^[# ]+/, "", x); sub(/\..*/, "", x); print x }' "$1"
+}
+steps_printed() { # file scenario-function: he_section numbers plus the two numbers that he_update_with_rollback is given
+  body_of "$1" "$2" | awk '
+    match($0, /he_section "[0-9]+\./) { x = substr($0, RSTART + 12, RLENGTH - 13); print x }
+    /he_update_with_rollback "/ { n = split($0, a, " "); for (i = 1; i <= n; i++) if (a[i] == "\"${v_new}\"") { print a[i + 1]; print a[i + 2] } }'
+}
+steps_doc() { # scenario: the numbers of the list that follows "The scenario `NAME`" in the development guide
+  awk -v n="$1" 'index($0, "The scenario `" n "`") == 1 { on = 1; next } on && (/^The scenario `/ || /^Nothing in the log/ || /^#### /) { on = 0 } on && /^[0-9]+\. / { x = $0; sub(/\..*/, "", x); print x }' "${ROOT}/docs/development.md"
+}
+t_steps() {
+  local sc fn h p d rc=0
+  for sc in manual one-command upgrade; do
+    fn="scenario_${sc//-/_}"
+    h="$(steps_header "${HE}/linux.sh" "${sc}" | sort -n | tr '\n' ' ')"
+    p="$(steps_printed "${HE}/linux.sh" "${fn}" | sort -n | tr '\n' ' ')"
+    d="$(steps_doc "${sc}" | sort -n | tr '\n' ' ')"
+    [ -n "${h}" ] && [ "${h}" = "${p}" ] || { echo "${sc}: the header lists '${h}', the scenario prints '${p}'"; rc=1; }
+    [ "${h}" = "${d}" ] || { echo "${sc}: the header lists '${h}', docs/development.md lists '${d}'"; rc=1; }
+  done
+  return "${rc}"
+}
+expect_ok "the steps of linux.sh: header, printed numbers and docs/development.md agree for each scenario" t_steps
+t_steps_windows() {
+  local h p
+  h="$(awk '/^  Scenario "one-command"/ { on = 1; next } on && /^  The token is masked/ { on = 0 } on && /^ +[0-9]+\. / { x = $0; sub(/^ +/, "", x); sub(/\..*/, "", x); print x }' "${WIN}" | sort -n | tr '\n' ' ')"
+  p="$(awk '/Write-HeSection .[0-9]+\./ { x = $0; sub(/.*Write-HeSection .?/, "", x); sub(/\..*/, "", x); print x } /-N1 [0-9]+ -N2 [0-9]+/ { n = split($0, a, " "); for (i = 1; i <= n; i++) if (a[i] == "-N1" || a[i] == "-N2") { x = a[i + 1]; sub(/[^0-9].*/, "", x); print x } }' "${WIN}" | sort -n | tr '\n' ' ')"
+  [ -n "${h}" ] && [ "${h}" = "${p}" ] || { echo "windows.ps1: the header lists '${h}', the scenario prints '${p}'"; return 1; }
+}
+expect_ok "the steps of windows.ps1: the header and the printed numbers agree" t_steps_windows
+
+# the downloads of release assets retry every error, so that a reset connection does not fail a run
+t_retry_all() {
+  grep -q 'curl -fsSL --proto .=https. --tlsv1.2 --retry 3 --retry-all-errors' "${LIB}" \
+    && grep -q 'curl -fsSL --retry 3 --retry-all-errors' "${ROOT}/scripts/build-mirror-image-crane.sh"
+}
+expect_ok "the downloads of release assets (he_bundle_fetch_release, fetch_asset) use --retry-all-errors" t_retry_all
+
+# ---- the evidence of a failed run: notes, the error text of the package status, the diagnostics before the uninstall -----------------
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_note "a note" "some text"; echo "counts=${HE_PASSED}/${HE_FAILED}/${HE_SKIPPED}"; cat "${HE_RESULTS}"')"
+case "${OUT}" in *"counts=0/0/0"*"NOTE|a note|some text"*) ok "he_note writes a line of the results and counts nowhere" ;; *) fail "he_note: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+OUT="$(cache_run "${W}/artifacts-none.json" 'he_note long "$(printf "y%.0s" $(seq 1 700))"; awk -F"|" "{print length(\$3)}" "${HE_RESULTS}"')"
+[ "$(printf '%s' "${OUT}" | head -n 1)" = 600 ] && ok "a note keeps up to 600 characters" || fail "he_note length: ${OUT}"
+printf '%s\n' '{"agent":{"packageStatus":{"packages":{"":{"name":"","status":"install_failed","errorMessage":"verification failed: boom"}}}}}' > "${W}/agent-failed.json"
+printf '%s\n' '{"agent":{"packageStatus":{"packages":{"":{"name":"","status":"installed"}}}}}' > "${W}/agent-ok.json"
+printf '%s\n' '{"agent":{}}' > "${W}/agent-none.json"
+for c in "failed:status install_failed, error: verification failed: boom" "ok:status installed" "none:status none"; do
+  OUT="$(cache_run "${W}/agent-${c%%:*}.json" 'he_package_note upd "package status"; grep "^NOTE|" "${HE_RESULTS}"')"
+  [ "$(printf '%s' "${OUT}" | head -n 1)" = "NOTE|package status|${c#*:}" ] && ok "he_package_note: ${c%%:*}: '${c#*:}'" || fail "he_package_note (${c%%:*}): $(printf '%s' "${OUT}" | tr '\n' '|')"
+done
+diag_run() { # failed: he_diag_before_uninstall with stand-ins, and then he_finish_scenario
+  prepare_scenario_dir
+  bash -c '
+    . "$1"
+    HE_SCENARIO=manual; HE_DIR="$2/manual"; HE_UP="$2/upload/manual"; HE_ACTIVE=1; HE_FAILED=$3; HE_ABORTED=0
+    he_sudo() { :; }
+    he_fault_stop() { :; }
+    he_diag() { echo "diag"; }
+    he_collect_artifacts() { echo "artifacts"; }
+    he_stop_tracked() { :; }
+    he_host_leftovers() { :; }
+    he_reset_host() { echo "reset"; }
+    he_summary() { :; }
+    he_diag_before_uninstall
+    echo "flag=${HE_DIAG_DONE}"
+    he_reset_host
+    he_finish_scenario' _ "${LIB}" "${HOST_E2E_DIR}" "$1" 2>/dev/null
+}
+OUT="$(diag_run 1)"
+[ "${OUT}" = $'diag\nartifacts\nflag=1\nreset\nartifacts\nartifacts' ] && ok "a failed check: diagnostics, artifacts, uninstall; the end of the scenario collects the artifacts again but not the diagnostics" || fail "diagnostics before the uninstall: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(diag_run 0)"
+[ "${OUT}" = $'flag=0\nreset\nartifacts' ] && ok "without a failed check nothing is collected before the uninstall" || fail "no failure: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_diag_order() { # every scenario collects before its own uninstall
+  local f b d r
+  for f in "${HE}/linux.sh:scenario_manual" "${HE}/linux.sh:scenario_one_command" "${HE}/linux.sh:scenario_upgrade" "${HE}/first-host.sh:scenario_first_host"; do
+    b="$(body_of "${f%%:*}" "${f##*:}")"
+    d="$(printf '%s\n' "${b}" | grep -n 'he_diag_before_uninstall' | head -n 1 | cut -d: -f1)"
+    r="$(printf '%s\n' "${b}" | grep -n 'he_reset_host' | tail -n 1 | cut -d: -f1)"
+    [ -n "${d}" ] && [ -n "${r}" ] && [ "${d}" -lt "${r}" ] || { echo "${f##*:}: the diagnostics do not come before he_reset_host"; return 1; }
+  done
+}
+expect_ok "every scenario collects the diagnostics before its own uninstall" t_diag_order
+t_package_notes() { # the update helper notes the package status after the first attempt
+  body_of "${HE}/linux.sh" he_update_with_rollback | grep -q 'he_package_note "${upd}" "package status of the updater after the first attempt"'
+}
+expect_ok "he_update_with_rollback notes the error text of the first attempt" t_package_notes
+
+# ---- the token of the job first-host ----------------------------------------------------------------------------------------------
+# fh_release_token with stand-ins: he_sudo only reports, he_mask_file records, the configuration is the one of the production setup.
+fh_token_run() { # cfg-variant token
+  local variant="$1" token="$2" dir="${W}/fh"
+  rm -rf "${dir}"; mkdir -p "${dir}/secrets"
+  case "${variant}" in
+    commented) printf 'server:\n  publicUrl: https://x\n# releases:\n#   tokenFile: /etc/myriarchd/secrets/github-token\ngitops:\n  enabled: false\n' > "${dir}/myriarchd.yaml" ;;
+    older) printf 'server:\n  publicUrl: https://x\ngitops:\n  enabled: false\n' > "${dir}/myriarchd.yaml" ;;
+  esac
+  env HOST_E2E_GITHUB_TOKEN="${token}" GITHUB_ACTIONS=true bash -c '
+    . "$1"; HE_DIR="$2"; HE_RESULTS="$2/results.txt"; : > "${HE_RESULTS}"
+    sed -n "/^FH_TOKEN_PATH=/,/^}/p" "$3" > "$2/fh-token.sh"; . "$2/fh-token.sh"
+    FH_DIR="$2"; FH_TAG=v9.9.9
+    he_sudo() { echo "gate: $*" >&2; case "$1" in chown) chmod 0600 "${@: -1}" ;; esac; if [ "$1" = stat ]; then echo "400 65532:65532"; fi; }
+    fh_release_token; echo "rc=$? unset=${HOST_E2E_GITHUB_TOKEN:-gone}"
+    echo "files=${HE_SECRET_FILES:-}"' _ "${LIB}" "${dir}" "${FHSCRIPT}" 2>&1
+}
+SECRET_VALUE="ghs_NotARealTokenValue0123456789"
+OUT="$(fh_token_run commented "${SECRET_VALUE}")"
+case "${OUT}" in *"rc=0 unset=gone"*) ok "fh_release_token: the variable is unset after the use" ;; *) fail "fh_release_token rc: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+[ "$(cat "${W}/fh/secrets/github-token")" = "${SECRET_VALUE}" ] && ok "... the file holds the token only, without a newline" || fail "the token file: $(od -c "${W}/fh/secrets/github-token" | head -n 2)"
+case "${OUT}" in *"gate: chown 65532:65532 ${W}/fh/secrets/github-token"*"gate: chmod 0400 ${W}/fh/secrets/github-token"*) ok "... owner 65532 and mode 0400, as the installation guide says" ;; *) fail "owner and mode: $(printf '%s' "${OUT}" | tr '\n' '|')" ;; esac
+case "${OUT}" in *"::add-mask::${SECRET_VALUE}"*) ok "... masked in the log of the runner" ;; *) fail "the token is not masked" ;; esac
+case "${OUT}" in *"files=${W}/fh/secrets/github-token"*) ok "... registered as a secret file, so that the upload is checked for its content" ;; *) fail "HE_SECRET_FILES: $(printf '%s' "${OUT}" | grep '^files=')" ;; esac
+printf '%s\n' "${OUT}" | grep -v '^::add-mask::' | grep -qF "${SECRET_VALUE}" && fail "the token is printed in the output" || ok "... and printed nowhere else"
+grep -qx 'releases:' "${W}/fh/myriarchd.yaml" && grep -qx '  tokenFile: /etc/myriarchd/secrets/github-token' "${W}/fh/myriarchd.yaml" && ! grep -q '^# releases:' "${W}/fh/myriarchd.yaml" \
+  && ok "... and releases.tokenFile is enabled in myriarchd.yaml" || fail "myriarchd.yaml: $(cat "${W}/fh/myriarchd.yaml")"
+[ ! -e "${W}/fh/myriarchd.yaml.bak" ] && ok "... without a backup file" || fail "a backup of myriarchd.yaml is left"
+OUT="$(fh_token_run commented "")"
+[ ! -e "${W}/fh/secrets/github-token" ] && grep -q '^# releases:' "${W}/fh/myriarchd.yaml" && ok "without the variable the script runs as before: no file, no change" || fail "no token: $(printf '%s' "${OUT}" | tr '\n' '|')"
+OUT="$(fh_token_run older "${SECRET_VALUE}")"
+[ ! -e "${W}/fh/secrets/github-token" ] && case "${OUT}" in *"rc=0 unset=gone"*"SKIP"*|*"SKIP"*"rc=0 unset=gone"*) true ;; *) false ;; esac \
+  && ok "a myriarchd.yaml without the commented lines gets no token (SKIP), and the variable is unset" || fail "older release: $(printf '%s' "${OUT}" | tr '\n' '|')"
+t_token_step() { # the workflow gives the token to the step of first-host only, as github.token, and never as a secrets expression
+  local wf="${ROOT}/.github/workflows/host-e2e.yml"
+  [ "$(grep -c 'HOST_E2E_GITHUB_TOKEN' "${wf}")" = 1 ] || { echo "the variable is not set exactly once"; return 1; }
+  grep -q 'HOST_E2E_GITHUB_TOKEN: \${{ github.token }}' "${wf}" || { echo "not github.token"; return 1; }
+  ! grep -q 'secrets\.' "${wf}" || { echo "a secrets expression"; return 1; }
+  awk '/^  first-host:/ { on = 1 } on && /HOST_E2E_GITHUB_TOKEN/ { found = 1 } /^  windows:/ { on = 0 } END { exit !found }' "${wf}"
+}
+expect_ok "the token reaches the step of the job first-host only, as github.token" t_token_step
+t_token_order() { # the token comes between the blocks secrets and start
+  local b s t st
+  b="$(body_of "${FHSCRIPT}" scenario_first_host)"
+  s="$(printf '%s\n' "${b}" | grep -n 'for b in files hostname certificate secrets' | head -n 1 | cut -d: -f1)"
+  t="$(printf '%s\n' "${b}" | grep -n 'fh_release_token' | head -n 1 | cut -d: -f1)"
+  st="$(printf '%s\n' "${b}" | grep -n 'fh_block start' | head -n 1 | cut -d: -f1)"
+  [ -n "${s}" ] && [ -n "${t}" ] && [ -n "${st}" ] && [ "${s}" -lt "${t}" ] && [ "${t}" -lt "${st}" ]
+}
+expect_ok "first-host.sh writes the token between the blocks secrets and start" t_token_order
+
 finish_tests "host-e2e-test"

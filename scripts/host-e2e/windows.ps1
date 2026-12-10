@@ -30,9 +30,10 @@
     6. the host registers: a healthy collector in the fleet windows-hosts at the target version of that fleet, the updater linked;
        the services, the account of the supervisor, the registry key and the ACLs are what the documentation promises
     7. a configuration rollout: a changed blueprint in Git reaches the collector
-    8. a version update through the updater (the new collector is killed during the health check: rollback by the updater; then the
-       retry succeeds)
-    9. install-windows.ps1 -Uninstall -Purge, and nothing is left: no service, no file, no registry key, no process, no listener,
+    8. a version update through the updater: the new collector is killed during the health check, the updater rolls back and the
+       rollout pauses
+    9. retry-failed: the update succeeds
+   10. install-windows.ps1 -Uninstall -Purge, and nothing is left: no service, no file, no registry key, no process, no listener,
        no working directory of the command, and the throwaway CA is out of the machine store
   The token is masked in the log; the upload takes the files of an allow-list only, never the token file or the rendered command.
   After a failure the logs, the state of both services and of the files and the Application event log are collected as artifacts
@@ -117,13 +118,16 @@ function Write-HeSection { param([string]$Message) Write-Host ''; Write-Host "==
 function Add-Result {
   param([string]$Kind, [string]$Name, [string]$Evidence = '')
   $ev = ($Evidence -replace '\s+', ' ').Trim()
-  if ($ev.Length -gt 300) { $ev = $ev.Substring(0, 300) }
+  # a NOTE is no check: it carries a text that explains a failure (the error of the updater), so it may be longer
+  $limit = $(if ($Kind -eq 'NOTE') { 600 } else { 300 })
+  if ($ev.Length -gt $limit) { $ev = $ev.Substring(0, $limit) }
   if ($script:ResultsFile) {
     [IO.File]::AppendAllText($script:ResultsFile, "$Kind|$Name|$ev`n")
   }
   switch ($Kind) {
     'PASS' { $script:Passed++ }
     'FAIL' { $script:Failed++ }
+    'NOTE' { }
     default { $script:Skipped++ }
   }
   $suffix = $(if ($ev) { "  [$ev]" } else { '' })
@@ -132,6 +136,7 @@ function Add-Result {
 function Add-Pass { param([string]$Name, [string]$Evidence = '') Add-Result 'PASS' $Name $Evidence }
 function Add-Fail { param([string]$Name, [string]$Evidence = '') Add-Result 'FAIL' $Name $Evidence }
 function Add-Skip { param([string]$Name, [string]$Evidence = '') Add-Result 'SKIP' $Name $Evidence }
+function Add-Note { param([string]$Name, [string]$Evidence = '') Add-Result 'NOTE' $Name $Evidence }
 function Test-Eq {
   param([string]$Name, $Expected, $Got)
   if ([string]$Expected -ceq [string]$Got) { Add-Pass $Name ([string]$Got) } else { Add-Fail $Name "expected '$Expected', got '$Got'" }
@@ -205,6 +210,12 @@ function Get-Brand {
 function Get-Sha256Hex {
   param([string]$Path)
   return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant()
+}
+# For a check: a file that is not there is a value that fails the comparison, not an error that ends the scenario and the checks after it.
+function Get-Sha256HexOrMissing {
+  param([string]$Path, [string]$Missing = 'missing')
+  if (-not (Test-Path -LiteralPath $Path)) { return $Missing }
+  return (Get-Sha256Hex -Path $Path)
 }
 
 # Native programs without the NativeCommandError pitfalls of Windows PowerShell 5.1. Result: ExitCode and Output (stdout and stderr).
@@ -406,6 +417,7 @@ function Initialize-Scenario {
   $script:Passed = 0
   $script:Failed = 0
   $script:Skipped = 0
+  $script:DiagDone = $false
   $script:Tracked.Clear()
 }
 
@@ -794,6 +806,20 @@ function Get-PackageStatus { # updater-agent-id: the OpAMP package status of the
   $v = Format-Value (Get-Field (Get-ApiJson -Path "/agents/$Id") 'agent.packageStatus.packages._empty.status')
   return $(if ($v) { $v } else { 'none' })
 }
+# The status and the error text of the package status of an updater, as one line. The error text is what the updater says about a failed
+# install or a failed verification; without it a red run only says that the status was not the wanted one.
+function Format-PackageStatusText { # agent object as the API returns it (the field agent.packageStatus)
+  param($Agent)
+  $pkg = Get-Field $Agent 'agent.packageStatus.packages._empty'
+  $status = Format-Value (Get-Field $pkg 'status')
+  $err = Format-Value (Get-Field $pkg 'errorMessage')
+  if (-not $status) { $status = 'none' }
+  return $(if ($err) { "status $status, error: $err" } else { "status $status" })
+}
+function Add-PackageStatusNote { # label updater-agent-id: a line of results.txt with the status and the error text of the package status
+  param([string]$Label, [string]$Id)
+  Add-Note $Label (Format-PackageStatusText -Agent (Get-ApiJson -Path "/agents/$Id"))
+}
 function Start-VersionSelection { # fleet version reason expected-target-version: the id of the rollout the UI action starts
   param([string]$Fleet, [string]$Version, [string]$Reason, [string]$Expected)
   $r = Send-Api -Method 'POST' -Path "/fleets/$Fleet/actions/select-version" -Body @{ version = $Version; reason = $Reason; expectedTargetVersion = $Expected }
@@ -1075,6 +1101,43 @@ function Invoke-InstallCommand {
 }
 
 # ------------------------------------------------------------------------------------------------------ diagnostics ---
+# The events that tell what happened to a service. The updater writes no events of its own (internal/updater/logging.go writes to stderr
+# and to its log file), and the supervisor and the collector write none either, so the Application log has nothing under the provider
+# name of a service. What Windows itself records is in the System log under the provider "Service Control Manager": start, stop, crash,
+# timeout and a failed start of a service, in sentences that name the display name of the service. This filter keeps the entries that
+# name the service (by its name or its display name), oldest first.
+function Select-ScmEvents { # events, names of the service
+  param($Events, [string[]]$Names)
+  $keep = @()
+  foreach ($e in @($Events)) {
+    if ($null -eq $e) { continue }
+    $text = [string]$e.Message
+    foreach ($n in $Names) { if ($n -and $text.Contains($n)) { $keep += $e; break } }
+  }
+  return @($keep | Sort-Object -Property TimeCreated)
+}
+function Format-EventsText { # events
+  param($Events)
+  $lines = @()
+  foreach ($e in @($Events)) { $lines += ("{0:s}  id {1}  {2}  {3}" -f $e.TimeCreated, $e.Id, $e.LevelDisplayName, (([string]$e.Message) -replace '\s+', ' ').Trim()) }
+  return ($lines -join "`n")
+}
+function Get-ServiceEventsText { # service name: the Application log of the service and the entries of the Service Control Manager about it
+  param([string]$Name)
+  $text = "Application log, provider ${Name}:`n"
+  try {
+    $text += Format-EventsText (Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = $Name } -MaxEvents 200 -ErrorAction Stop)
+  } catch { $text += "no events: $($_.Exception.Message)" }
+  $names = @($Name)
+  try { $display = (Get-Service -Name $Name -ErrorAction Stop).DisplayName; if ($display) { $names += $display } } catch { Write-HeLog "no display name of $Name" }
+  $text += "`n`nSystem log, provider Service Control Manager, entries that name $($names -join ' or '):`n"
+  try {
+    $scm = Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager' } -MaxEvents 600 -ErrorAction Stop
+    $text += Format-EventsText (Select-ScmEvents -Events $scm -Names $names)
+  } catch { $text += "no events: $($_.Exception.Message)" }
+  return $text + "`n"
+}
+
 # What the host looks like, for the artifacts of a failed run. Names, modes and logs; never the registry value of the service
 # environment (it holds the enrollment token) or the content of the token file.
 function Save-Diagnostics {
@@ -1084,12 +1147,7 @@ function Save-Diagnostics {
     $text = ''
     foreach ($sc in @(@('query', $n), @('qc', $n), @('qfailure', $n))) { $text += (Invoke-Native -File 'sc.exe' -Arguments $sc).Output + "`n" }
     Write-Utf8 -Path (Join-Path $d "status-$n.txt") -Text $text
-    try {
-      $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = $n } -MaxEvents 200 -ErrorAction Stop | Format-List TimeCreated, Id, LevelDisplayName, Message | Out-String
-      Write-Utf8 -Path (Join-Path $d "events-$n.txt") -Text $events
-    } catch {
-      Write-Utf8 -Path (Join-Path $d "events-$n.txt") -Text "no events: $($_.Exception.Message)"
-    }
+    Write-Utf8 -Path (Join-Path $d "events-$n.txt") -Text (Get-ServiceEventsText -Name $n)
   }
   try {
     $files = ''
@@ -1129,7 +1187,13 @@ function Save-Diagnostics {
     try {
       $agents = Get-ApiJson -Path '/agents?limit=50'
       if ($agents) {
-        $slim = @($agents.items) | ForEach-Object { [pscustomobject]@{ id = $_.id; kind = $_.kind; hostname = $_.hostname; version = $_.version; status = $_.connection.status; healthy = $_.health.healthy; configSync = $_.configSync } }
+        # the list items hold status, healthy and fleetName at the top; the package status (with the error text of a failed install) is
+        # part of the detail of an updater, so the detail is read for each of them
+        $slim = @($agents.items) | ForEach-Object {
+          $pkg = $null
+          if ($_.kind -eq 'updater') { $pkg = Get-Field (Get-ApiJson -Path "/agents/$($_.id)") 'agent.packageStatus' }
+          [pscustomobject]@{ id = $_.id; kind = $_.kind; hostname = $_.hostname; version = $_.version; status = $_.status; healthy = $_.healthy; fleetName = $_.fleetName; configSync = $_.configSync; packageStatus = $pkg }
+        }
         Write-Utf8 -Path ([IO.Path]::Combine($script:Dir, 'api', 'agents.json')) -Text ($slim | ConvertTo-Json -Depth 4)
       }
       foreach ($pair in @(@('rollouts.json', '/rollouts?limit=20'), @('gitops-status.json', '/gitops/status'))) {
@@ -1138,6 +1202,17 @@ function Save-Diagnostics {
       }
     } catch { Write-HeWarn "API snapshot failed: $($_.Exception.Message)" }
   }
+}
+
+# Before the uninstall step of a scenario: when a check has failed, the diagnostics and the artifacts are collected now, while the
+# services, the files and the log of the updater are still there. The uninstall removes C:\ProgramData\Myriarch with the log, so what
+# Complete-Scenario collects after it would be the state of a host without an installation. The flag keeps Complete-Scenario from
+# collecting the diagnostics again (it still assembles the artifacts again at the end).
+function Save-DiagnosticsBeforeUninstall {
+  if ($script:Failed -le 0) { return }
+  try { Save-Diagnostics } catch { Write-HeWarn "diagnostics failed: $($_.Exception.Message)" }
+  try { Export-Artifacts } catch { Write-HeWarn "artifacts failed: $($_.Exception.Message)" }
+  $script:DiagDone = $true
 }
 
 # ------------------------------------------------------------------------------------------------------ artifacts ---
@@ -1236,7 +1311,9 @@ function Complete-Scenario {
   $script:Active = $false
   Stop-Fault
   if ($script:Failed -gt 0 -or $script:Aborted) {
-    try { Save-Diagnostics } catch { Write-HeWarn "diagnostics failed: $($_.Exception.Message)" }
+    if (-not $script:DiagDone) {
+      try { Save-Diagnostics } catch { Write-HeWarn "diagnostics failed: $($_.Exception.Message)" }
+    }
     try { Export-Artifacts } catch { Write-HeWarn "artifacts failed: $($_.Exception.Message)" }
   }
   try { Stop-Tracked } catch { Write-HeWarn "stopping the processes failed: $($_.Exception.Message)" }
@@ -1300,10 +1377,11 @@ function Invoke-UpdateWithRollback { # fleet collector-agent-id updater-agent-id
   # The checks below read what the server derived from the last reports of the updater and the collector (see Wait-Settled).
   [void](Wait-Settled 'the engine derived the phase of the target' 30 'rolled_back' { Get-TargetPhase -Id $r1 })
   [void](Wait-Settled 'package status of the updater reports the failed install' 30 'install_failed' { Get-PackageStatus -Id $Upd })
+  Add-PackageStatusNote 'package status of the updater after the first attempt' $Upd
   Test-Eq 'rollout paused after the failed target (policy onFailure: pause)' 'paused' (Format-Value (Get-Field (Get-ApiJson -Path "/rollouts/$r1") 'status'))
   Test-Eq "collector reports $VOld again" $VOld (Get-AgentValue -Id $Col -Path 'agent.version')
   Test-Eq "current-version is $VOld again" $VOld (([IO.File]::ReadAllText((Join-Path $bin 'current-version'))).Trim())
-  Test-Eq "the active copy is the binary of versions\$VOld again" (Get-Sha256Hex -Path ([IO.Path]::Combine($versions, $VOld, 'otelcol-contrib.exe'))) (Get-Sha256Hex -Path (Join-Path $bin 'otelcol-contrib.exe'))
+  Test-Eq "the active copy is the binary of versions\$VOld again" (Get-Sha256HexOrMissing -Path ([IO.Path]::Combine($versions, $VOld, 'otelcol-contrib.exe')) -Missing 'no copy in versions') (Get-Sha256HexOrMissing -Path (Join-Path $bin 'otelcol-contrib.exe') -Missing 'no active copy')
   $steps = Get-RolloutSteps -Id $r1
   Test-Contains 'step rolling_back is done' 'rolling_back:done' $steps
   Test-Contains 'step health_check failed' 'health_check:failed' $steps
@@ -1322,13 +1400,14 @@ function Invoke-UpdateWithRollback { # fleet collector-agent-id updater-agent-id
   [void](Send-Api -Method 'POST' -Path "/rollouts/$r1/actions/retry-failed" -Body @{ reason = 'host-e2e retry' })
   [void](Wait-For 420 { Test-RolloutFinal -Id $r1 })
   Test-Eq 'rollout completed' 'completed' (Format-Value (Get-Field (Get-ApiJson -Path "/rollouts/$r1") 'status'))
+  if ((Format-Value (Get-Field (Get-ApiJson -Path "/rollouts/$r1") 'status')) -cne 'completed') { Add-PackageStatusNote 'package status of the updater when the retry did not complete' $Upd }
   $steps = Get-RolloutSteps -Id $r1
   foreach ($s in @('downloading', 'verifying', 'installing', 'restarting', 'health_check')) { Test-Contains "step $s is done" "${s}:done" $steps }
   Test-NotContains 'no rolling_back step in the successful attempt' 'rolling_back' $steps
   [void](Wait-For 60 { Test-AgentIs -Id $Col -Path 'agent.version' -Wanted $VNew })
   Test-Eq "collector reports $VNew" $VNew (Get-AgentValue -Id $Col -Path 'agent.version')
   Test-Eq "current-version is $VNew" $VNew (([IO.File]::ReadAllText((Join-Path $bin 'current-version'))).Trim())
-  Test-Eq "the active copy is the binary of versions\$VNew" (Get-Sha256Hex -Path ([IO.Path]::Combine($versions, $VNew, 'otelcol-contrib.exe'))) (Get-Sha256Hex -Path (Join-Path $bin 'otelcol-contrib.exe'))
+  Test-Eq "the active copy is the binary of versions\$VNew" (Get-Sha256HexOrMissing -Path ([IO.Path]::Combine($versions, $VNew, 'otelcol-contrib.exe')) -Missing 'no copy in versions') (Get-Sha256HexOrMissing -Path (Join-Path $bin 'otelcol-contrib.exe') -Missing 'no active copy')
   $running = Get-CollectorProcess
   $runPath = ''
   if ($running) { try { $runPath = $running.Path } catch { $runPath = '' } }
@@ -1336,6 +1415,7 @@ function Invoke-UpdateWithRollback { # fleet collector-agent-id updater-agent-id
   [void](Wait-For 60 { Test-AgentIs -Id $Col -Path 'agent.health.healthy' -Wanted 'true' })
   Test-Eq 'collector healthy' 'true' (Get-AgentValue -Id $Col -Path 'agent.health.healthy')
   Test-Eq 'package status installed' 'installed' (Get-PackageStatus -Id $Upd)
+  if ((Get-PackageStatus -Id $Upd) -cne 'installed') { Add-PackageStatusNote 'package status of the updater after retry-failed' $Upd }
   Test-Eq 'the old version is kept for the step back (keepVersions 2)' 'yes' $(if (Test-Path -LiteralPath (Join-Path $versions $VOld)) { 'yes' } else { 'no' })
   $fl = Get-ApiJson -Path "/fleets/$Fleet"
   Test-Eq 'selection recorded: who and why' 'admin/host-e2e failure case' ("{0}/{1}" -f (Get-Field $fl 'status.versionTarget.selection.selectedBy'), (Get-Field $fl 'status.versionTarget.selection.reason'))
@@ -1497,6 +1577,7 @@ function Invoke-OneCommand {
 
   # ---- 10. uninstall
   Write-HeSection '10. uninstall -Purge, and nothing is left'
+  Save-DiagnosticsBeforeUninstall
   Reset-Host
   Test-Eq 'no registry key of the services is left' 0 @($script:Services | Where-Object { Test-Path -LiteralPath (Join-Path $script:ServiceKeyRoot $_) }).Count
   Test-Eq 'no working directory of the command is left below Program Files' 0 @(Get-ChildItem -LiteralPath $script:ProgramFiles -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'myriarch-setup*' }).Count

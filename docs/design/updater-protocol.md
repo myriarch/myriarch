@@ -295,3 +295,29 @@ An artifact mirror that the myriarchd host can reach is the usual way to serve a
 releases from `artifacts.sourceBaseUrl`, keeping the layout `<base>/<tag>/<asset>` with the `.sha256` and
 `.sigstore.json` files next to each asset, and verifies them offline with a `trustedRootFile` (see
 [upstream-notes.md](upstream-notes.md#release-assets-and-signatures)). Agents only ever talk to myriarchd.
+
+## Compatibility
+
+The server and the updater are released together but do not update together: a server is upgraded with Helm or Compose, and
+a host keeps the updater that its installer put there until someone runs the installer of a newer release on it. The pairing
+that the project supports is therefore a rule of the contract.
+
+- **Server N supports updater N and updater N-1.** The updater of its own minor version and the updater of every patch of the
+  previous minor version perform version updates with server N: the package offer, the download from the server, the
+  verification, the installation, the rollback, the update health component and the step back. This holds on hosts (systemd
+  and the Windows service) and in container mode. One exception: an updater of the previous minor does not retry a download. On a
+  replica that is still fetching the file (`artifacts.coldServeWait`; 0 answers at once) it gets the 503 and its target fails;
+  *Retry failed* recovers it once the file is there
+  ([troubleshooting](../operations/troubleshooting.md#rollouts), [high availability](../operations/high-availability.md#artifacts-on-every-replica)).
+- **A host that is installed or run again from server N gets updater N.** A server serves the installer bundles of its own
+  release only, so the command of server N never installs an older updater. Upgrade the server first, then the hosts.
+- **A patch release never breaks this pairing.** A change that an updater of the previous minor cannot handle is a change of
+  the contract and waits for the next minor version, with a note in the upgrade notes of the release.
+
+What is tested. The scenario `upgrade` of the workflow `host-e2e` runs on both Linux runners (amd64 and arm64): the updater of the
+release in `UPGRADE_PREVIOUS_VERSION` of `hack/kind/versions.env` updates the collector against the server of the commit, with a
+rollback and a retry, and through a cold artifact cache (the cached file of the new archive is removed before the offer, the record
+stays `ready`, so the first download takes the path of a missing file). After the host upgrade, the updater of the commit takes the
+step back to the Git target. Windows and container mode are covered by the rule, without a host test of their own. See
+[Tested platforms](../operations/tested-platforms.md) for what runs where, and the section "Host end-to-end test" of the
+[development guide](../development.md#host-end-to-end-test) for the steps.
