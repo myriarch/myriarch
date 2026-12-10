@@ -642,6 +642,16 @@ he_cold_cache() {
   he_check_eq "the cached file is removed, the record stays ready: the download is a cold serve" "no/${sha}" \
     "$([ -e "${file}" ] && echo yes || echo no)/$(he_artifact_sha "${version}")"
   HE_COLD_SHA="${sha}"
+  HE_COLD_SERVES_BEFORE="$(he_cold_serves)"
+}
+# he_cold_serves: the sum of myriarch_artifact_cold_serves_total over its outcomes (0 without a sample). The dev server serves /metrics on
+# its main listener.
+HE_COLD_SERVES_BEFORE=0
+he_cold_serves() { { he_curl "${HE_BASE}/metrics" 2>/dev/null || true; } | awk '/^myriarch_artifact_cold_serves_total[{ ]/ {s += $NF} END {print int(s)}'; }
+# he_cold_serve_counted: the download after he_cold_cache was a cold serve, as the metric of the server counts it. The warm job of the
+# server can refill a removed file before the offer; then no cold serve happened and this check fails.
+he_cold_serve_counted() {
+  he_check_ge "the server counted a cold serve of the removed file (myriarch_artifact_cold_serves_total)" "$((HE_COLD_SERVES_BEFORE + 1))" "$(he_cold_serves)"
 }
 # he_cold_cache_refilled SHA: the download brought the file back, and its content is the one that the record pins.
 he_cold_cache_refilled() {

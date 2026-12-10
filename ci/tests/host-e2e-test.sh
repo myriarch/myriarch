@@ -888,6 +888,7 @@ CACHE_STUB='
       "POST /artifacts/actions/prefetch") printf "%s" "$3" > "${HE_DIR}/prefetch-body.json"; echo "{\"items\":[]}" ;;
     esac
   }
+  he_curl() { cat "${FAKE_METRICS:-/dev/null}"; }
   he_wait_for() { shift; "$@"; }'
 SHA_A="$(printf 'a%.0s' $(seq 1 64))"
 SHA_B="$(printf 'b%.0s' $(seq 1 64))"
@@ -921,6 +922,15 @@ printf 'same' > "${W}/refill-content"
 WANT_SHA="$(bash -c ". '${LIB}'; he_sha256 '${W}/refill-content'")"
 OUT="$(cache_run "${W}/artifacts-ready.json" 'printf same > "$(he_artifact_cache_path "'"${WANT_SHA}"'")"; he_cold_cache_refilled "'"${WANT_SHA}"'"')"
 case "${OUT}" in *"passed=1 failed=0"*) ok "a refilled file with the pinned content passes" ;; *) fail "he_cold_cache_refilled with the right content: ${OUT}" ;; esac
+# The metric of the cold serve: the sum over the outcomes, taken before and after the download of the removed file.
+printf '# HELP myriarch_artifact_cold_serves_total x\nmyriarch_artifact_cold_serves_total{outcome="served"} 2\nmyriarch_artifact_cold_serves_total{outcome="deferred"} 1\nmyriarch_other_total 9\n' > "${W}/metrics-3"
+printf 'myriarch_artifact_cold_serves_total{outcome="served"} 3\nmyriarch_artifact_cold_serves_total{outcome="deferred"} 1\n' > "${W}/metrics-4"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; he_cold_serves; FAKE_METRICS=/dev/null; he_cold_serves')"
+[ "$(printf '%s' "${OUT}" | head -n 2 | tr '\n' ' ')" = "3 0 " ] && ok "he_cold_serves sums the outcomes of the metric and reads 0 without a sample" || fail "he_cold_serves: ${OUT}"
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; HE_COLD_SERVES_BEFORE=3; FAKE_METRICS="'"${W}"'/metrics-4"; he_cold_serve_counted')"
+case "${OUT}" in *"passed=1 failed=0"*) ok "a cold serve after the removal of the file passes" ;; *) fail "he_cold_serve_counted with a new cold serve: ${OUT}" ;; esac
+OUT="$(cache_run "${W}/artifacts-ready.json" 'FAKE_METRICS="'"${W}"'/metrics-3"; HE_COLD_SERVES_BEFORE=3; he_cold_serve_counted')"
+case "${OUT}" in *"passed=0 failed=1"*) ok "no new cold serve (the warm job refilled the file first) fails the step" ;; *) fail "he_cold_serve_counted without a new cold serve: ${OUT}" ;; esac
 t_upgrade_order() { # the cold cache comes before the old updater updates, and the new bundle comes after both
   local b cold upd bundle clear
   b="$(body_of "${HE}/linux.sh" scenario_upgrade)"

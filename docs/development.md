@@ -1235,7 +1235,8 @@ protocol.
    (`POST /api/v1/artifacts/actions/prefetch`), waits until the record is `ready`, reads its SHA-256 and removes the cached file
    `<data dir>/artifacts/sha256/<sha256>` (`he_cold_cache`). The record stays `ready`, so the rollout offers the package at once and
    the download takes the path of a missing file: the server fetches the archive from the mirror and checks it against the pinned
-   SHA-256. The next step checks that the file is back, with the SHA-256 of the record. The harness has one server, which stands in for
+   SHA-256. The next step checks that the file is back, with the SHA-256 of the record, and that the server counted the download as a cold
+   serve (`myriarch_artifact_cold_serves_total` rose; if the warm job of the server refilled the file first, the check fails). The harness has one server, which stands in for
    a replica with a cold cache; the second replica stays covered by `scripts/e2e.sh`.
 5. The update through the updater of the previous release, as the UI starts it (`he_update_with_rollback`): the new collector is
    killed during the health check, the old updater rolls back, the rollout pauses.

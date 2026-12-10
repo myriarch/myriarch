@@ -46,7 +46,7 @@
 #   3. collector and updater register; the harness records what the upgrade has to keep; the waits of the installed updater are shortened
 #   4. the cache of the server is cold: the archive of the new collector version is prefetched, then its cached file is removed
 #   5. the update through the updater of the previous release: the new collector dies during the health check, the old updater rolls
-#      back, the rollout pauses; the download was served from the cold cache and brought the file back
+#      back, the rollout pauses; the download was served from the cold cache and brought the file back, and the server counted it as a cold serve
 #   6. retry-failed: the old updater succeeds
 #   7. the bundle of this commit (or of HOST_E2E_RELEASE_TAG) replaces the old one and the command is rendered and run again
 #   8. the same two agents, connected, in sync and healthy, the collector at the version of the update, the previous version kept; the
@@ -96,7 +96,8 @@ he_collector_binary() { # the binary the running collector was started from
 # check, the updater rolls back by itself and the rollout pauses; retry-failed then succeeds. Shared by the scenarios that have an
 # installed collector at the old version, an updater linked to it and the fleet of the GitOps fixture.
 # The id of the rollout of the first attempt is left in HE_UPDATE_ROLLOUT. With a SHA-256 as the eighth argument (the scenario emptied the
-# cache of the server, he_cold_cache), the step also checks that the download of the first attempt brought the cached file back.
+# cache of the server, he_cold_cache), the step also checks that the download of the first
+# attempt brought the cached file back and that the server counted it as a cold serve.
 HE_UPDATE_ROLLOUT=""
 he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-version new-version n1 n2 [cold-cache-sha256]
   local fleet="$1" col="$2" upd="$3" v_old="$4" v_new="$5" n1="$6" n2="$7" cold="${8:-}" r1 s
@@ -114,7 +115,7 @@ he_update_with_rollback() { # fleet collector-agent-id updater-agent-id old-vers
     he_fail "the updater ended the attempt" "no rolled_back or failed status within 200 s"
   fi
   he_fault_stop
-  if [ -n "${cold}" ]; then he_cold_cache_refilled "${cold}"; fi
+  if [ -n "${cold}" ]; then he_cold_cache_refilled "${cold}"; he_cold_serve_counted; fi
   # A preflight that the system refused to start ("operation not permitted") is no failure of the collector: find out which sandbox
   # setting of the updater unit refuses it while the installation is still in place (the uninstall at the end removes it).
   if he_sudo journalctl -u "$(he_updater_unit).service" --no-pager -n 400 2>/dev/null | grep -q 'operation not permitted'; then
