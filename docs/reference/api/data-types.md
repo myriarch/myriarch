@@ -1046,7 +1046,7 @@ Type: `string`. Values:
 | `email` | `string` |  |
 | `role` (required) | [Role](#role) |  |
 | `authMethod` (required) | `string` | One of `oidc`, `local`, `bootstrap`, `api_token`. |
-| `permissions` (required) | array of `string` | fleets:set_version (operator+): select/clear the UI target version of a fleet within the Git frame. Items: one of `read`, `saved_filters:write`, `agents:operate`, `agents:delete`, `rollouts:operate`, `fleets:set_version`, `releases:acknowledge`, `gitops:sync`, `artifacts:manage`, `notifications:test`, `audit:read`, `tokens:manage`, `enrollment:manage`, `users:manage`. |
+| `permissions` (required) | array of `string` | fleets:set_version (fleet_operator+): select/clear the UI target version of a fleet within the Git frame. Items: one of `read`, `saved_filters:write`, `agents:operate`, `agents:delete`, `rollouts:operate`, `fleets:set_version`, `releases:acknowledge`, `gitops:sync`, `artifacts:manage`, `notifications:test`, `audit:read`, `tokens:manage`, `enrollment:manage`, `users:manage`. |
 | `csrfToken` | `string` |  |
 
 ## ObjectKind

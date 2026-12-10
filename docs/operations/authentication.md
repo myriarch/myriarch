@@ -396,7 +396,7 @@ or user entry is required while OIDC is enabled and `defaultRole` is empty, othe
 
 **Rolling update to v0.5.0.** The roles `auditor` and `fleet_operator` and the keys `roleMapping.auditor` and
 `roleMapping.fleetOperator` (also below `users`) exist from v0.5.0. A replica of an earlier version gives a role that it
-does not know no permissions, and it refuses a configuration that has the new keys, so a restarting replica would not
+does not know no permissions, and it refuses a configuration that has the new keys or a new role as `defaultRole`, so a restarting replica would not
 start. Upgrade every replica first; then add the keys, and only then assign the new roles to users, tokens or groups.
 
 **`defaultRole` caution.** `defaultRole` gives every authenticated user of the identity provider application access.
@@ -582,7 +582,7 @@ provider puts into the ID token, decode a test ID token (it is a JWT; the payloa
 - **Why roles and not groups:** Entra omits the groups claim for users in more than 200 groups (group overage).
   App roles are not affected, so use `groupsClaim: roles`. `myriarchd` warns when an Entra issuer is combined with another
   claim. A token that carries the overage marker (`_claim_names` and `_claim_sources`) but no `roles` claim gives the
-  `defaultRole`, or `access_denied` when it is empty: Myriarch does not follow the pointer to the Graph API. Tests cover
+  role of a matching `sub:` entry of `roleMapping.users`, else the `defaultRole`, or `access_denied` when that is empty: Myriarch does not follow the pointer to the Graph API. Tests cover
   both cases.
 - **Another tenant:** an ID token that another tenant issued has another issuer path and is refused by the issuer check,
   even if its signature and audience are right (the sign-in ends with `oidc_error`, audit reason `id_token_invalid`).

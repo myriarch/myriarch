@@ -18,7 +18,7 @@ Until now Myriarch had three roles: `viewer`, `operator` and `admin`. The `opera
    - `fleet_operator`: `auditor` plus `fleets:set_version`, `rollouts:operate`, `agents:operate` (restart and resync) and `releases:acknowledge` (acknowledge and refresh);
    - `operator`: `fleet_operator` plus `agents:delete`, `gitops:sync`, `artifacts:manage` and `notifications:test`;
    - `admin` is unchanged: `operator` plus `tokens:manage`, `enrollment:manage` and `users:manage`.
-3. `gitops:sync` and `artifacts:manage` stay with `operator`. The release leader prefetches the artifacts of the target versions every 10 minutes, so the prefetch step of a version update is optional, and a fleet operator does not need it.
+3. `gitops:sync` and `artifacts:manage` stay with `operator`. The leader prefetches the artifacts of the target versions of fleets with the updater executor every 10 minutes, so the prefetch step of a version update is optional, and a fleet operator does not need it.
 4. We add no permission strings and no fleet-scoped grants. An unknown role still gets no permissions.
 5. The roles are available in the role mapping of the identity provider (`auth.oidc.roleMapping.auditor` and `.fleetOperator`, also below `users`) and as `defaultRole`. A user who matches several mappings gets the highest role.
 6. Rolling update: a replica of an earlier version gives a role that it does not know no permissions, so it fails closed, and it refuses a configuration with the new keys. Assign the new roles and add the new keys only after every replica runs the new version. The database migration only widens the role checks.

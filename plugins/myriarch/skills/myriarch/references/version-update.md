@@ -2,7 +2,7 @@
 
 Use when: "update the collectors to 0.163.1", "approve version X for the fleet", "choose a version in the UI", "the fleet is on
 hold", "clear the version choice", "which collectors still run the old version". Role: `fleet_operator` for choose, clear and the
-rollout actions; `auditor` for the audit check; `viewer` for the other checks; write access to the GitOps repository for the
+rollout actions and `auditor` for the audit check (Available from v0.5.0; before that `operator`); `viewer` for the other checks; write access to the GitOps repository for the
 cleanup. Do [version-frame.md](version-frame.md) first: the release, the frame in Git, the executor, the policy, prefetch and the component list.
 
 ## Ask before
