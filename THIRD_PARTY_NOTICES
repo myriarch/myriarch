@@ -216,7 +216,7 @@ Used by: myriarchd, myrctl
 License text: [T23]
 
 --------------------------------------------------------------------------------
-Component: github.com/go-git/go-git/v5 v5.19.3
+Component: github.com/go-git/go-git/v5 v5.19.4
 License: Apache-2.0
 Used by: myriarchd, myrctl
 
@@ -733,7 +733,7 @@ Used by: myriarchd, myrctl, myriarch-sim
 License text: [T49]
 
 --------------------------------------------------------------------------------
-Component: github.com/pjbgf/sha1cd v0.7.0
+Component: github.com/pjbgf/sha1cd v0.8.0
 License: Apache-2.0
 Used by: myriarchd, myrctl
 
@@ -1138,7 +1138,7 @@ Used by: myriarchd, myriarch-updater
 License text: [T1]
 
 --------------------------------------------------------------------------------
-Component: golang.org/x/sys v0.50.0
+Component: golang.org/x/sys v0.51.0
 License: BSD-3-Clause
 Used by: myriarchd, myrctl, myriarch-updater, myriarch-sim
 
@@ -3931,7 +3931,7 @@ Referenced by 1 component entry.
    limitations under the License.
 
 ==== [T24] ====
-First used by: github.com/go-git/go-git/v5 v5.19.3 (LICENSE)
+First used by: github.com/go-git/go-git/v5 v5.19.4 (LICENSE)
 Begins with: Apache License
 Referenced by 1 component entry.
 
@@ -6131,7 +6131,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== [T50] ====
-First used by: github.com/pjbgf/sha1cd v0.7.0 (LICENSE)
+First used by: github.com/pjbgf/sha1cd v0.8.0 (LICENSE)
 Begins with: Apache License
 Referenced by 1 component entry.
 
