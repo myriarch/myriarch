@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+
+	"github.com/myriarch/myriarch/internal/domain"
 )
 
 // TestRBACMatrix checks the status class of every core route for every role
@@ -20,21 +22,26 @@ func TestRBACMatrix(t *testing.T) {
 
 	type route struct {
 		method, path string
-		min          string // lowest role allowed: viewer | operator | admin
+		min          string // lowest role allowed: viewer | auditor | fleet_operator | operator | admin
 	}
 	routes := []route{
 		{"GET", "/agents", "viewer"}, {"GET", "/agents/facets", "viewer"}, {"GET", "/agents/" + id.String(), "viewer"},
 		{"GET", "/agents/" + id.String() + "/effective-config", "viewer"}, {"GET", "/agents/" + id.String() + "/desired-config", "viewer"},
 		{"GET", "/agents/" + id.String() + "/components", "viewer"}, {"GET", "/agents/" + id.String() + "/events", "viewer"},
 		{"POST", "/agents/" + id.String() + "/actions/reenroll", "admin"},
-		{"POST", "/agents/" + id.String() + "/actions/restart", "operator"}, {"POST", "/agents/" + id.String() + "/actions/resync", "operator"},
+		{"POST", "/agents/" + id.String() + "/actions/restart", "fleet_operator"}, {"POST", "/agents/" + id.String() + "/actions/resync", "fleet_operator"},
 		{"DELETE", "/agents/" + off.String(), "operator"},
 		{"GET", "/saved-filters", "viewer"}, {"DELETE", "/saved-filters/" + fid, "viewer"}, // POST needs a user principal: TestSavedFilters
-		{"GET", "/stats/overview", "viewer"}, {"GET", "/system/info", "viewer"}, {"GET", "/audit", "operator"},
+		{"GET", "/stats/overview", "viewer"}, {"GET", "/system/info", "viewer"}, {"GET", "/audit", "auditor"},
 	}
-	rank := map[string]int{"": 0, "viewer": 1, "operator": 2, "admin": 3}
+	rank := map[string]int{"": 0}
+	var chain []string
+	for i, r := range domain.Roles() {
+		rank[string(r)] = i + 1
+		chain = append(chain, string(r))
+	}
 	for _, rt := range routes {
-		for _, role := range []string{"", "viewer", "operator", "admin"} {
+		for _, role := range append([]string{""}, chain...) {
 			name := fmt.Sprintf("%s %s as %q", rt.method, rt.path, role)
 			r := e.do(role, rt.method, rt.path, nil)
 			switch {

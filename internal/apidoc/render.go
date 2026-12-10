@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/myriarch/myriarch/internal/domain"
 )
 
 const (
@@ -34,7 +36,13 @@ type Options struct {
 }
 
 // roleOrder is the order of the roles in the permission table: lowest first. Unknown roles follow in alphabetical order.
-var roleOrder = []string{"viewer", "operator", "admin"}
+var roleOrder = func() []string {
+	var names []string
+	for _, r := range domain.Roles() {
+		names = append(names, string(r))
+	}
+	return names
+}()
 
 // titleOverrides are the page titles of tags whose capitalized name is not what the product calls them.
 var titleOverrides = map[string]string{

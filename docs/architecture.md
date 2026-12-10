@@ -260,7 +260,7 @@ The semantics of policies, waves, windows and thresholds are in [Rollouts](conce
 The security model has its own page: [Security model](security/model.md). In short:
 
 - Agents authenticate with revocable **enrollment tokens**, optionally with mutual TLS, and the instance UID is bound to the credential of its first registration ([ADR-0012](adr/0012-agent-access-via-enrollment-tokens.md)).
-- People sign in with OIDC (deny by default) or with the bootstrap admin ([ADR-0025](adr/0025-login-without-enterprise-idp.md)). Sessions, CSRF protection, API tokens, three roles (viewer, operator, admin) and an audit log of every state-changing action protect the REST interface.
+- People sign in with OIDC (deny by default) or with the bootstrap admin ([ADR-0025](adr/0025-login-without-enterprise-idp.md)). Sessions, CSRF protection, API tokens, five roles (viewer, auditor, fleet_operator, operator, admin) and an audit log of every state-changing action protect the REST interface.
 - Software delivery is verified three times: SHA-256 and Sigstore bundle in the artifact cache, signed download tokens bound to updater and artifact, and SHA-256 plus Sigstore bundle again on the host, together with a host-side minimum version and anti-downgrade policy.
 - Every outbound connection of the server passes `internal/netguard` (destination check on the resolved address, proxy, internal CA). Secrets come from files or the environment and never from Git.
 - GitOps input is bounded: file counts and sizes, template run time and output, and no access to the environment, files or the network from templates.

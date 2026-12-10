@@ -11,9 +11,9 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 | [Detected upstream releases (highest version first)](#detected-upstream-releases-highest-version-first) | `GET /releases` | `read` (viewer) |
 | [Latest stable release of a distribution](#latest-stable-release-of-a-distribution) | `GET /releases/latest` | `read` (viewer) |
 | [Breaking changes and deprecations for versions in (from, to]](#breaking-changes-and-deprecations-for-versions-in-from-to) | `GET /releases/compare` | `read` (viewer) |
-| [Poll upstream releases now](#poll-upstream-releases-now) | `POST /releases/actions/refresh` | `releases:acknowledge` (operator) |
+| [Poll upstream releases now](#poll-upstream-releases-now) | `POST /releases/actions/refresh` | `releases:acknowledge` (fleet_operator) |
 | [Release details incl. fleets behind and GitOps snippet](#release-details-incl-fleets-behind-and-gitops-snippet) | `GET /releases/{distribution}/{version}` | `read` (viewer) |
-| [Acknowledge the release notice](#acknowledge-the-release-notice) | `POST /releases/{distribution}/{version}/actions/acknowledge` | `releases:acknowledge` (operator) |
+| [Acknowledge the release notice](#acknowledge-the-release-notice) | `POST /releases/{distribution}/{version}/actions/acknowledge` | `releases:acknowledge` (fleet_operator) |
 
 ## Detected upstream releases (highest version first)
 
@@ -82,7 +82,7 @@ Operation `compareVersions`. Permission `read` (lowest role: viewer).
 
 `POST /api/v1/releases/actions/refresh`
 
-Operation `refreshReleases`. Permission `releases:acknowledge` (lowest role: operator).
+Operation `refreshReleases`. Permission `releases:acknowledge` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -121,7 +121,7 @@ Operation `getRelease`. Permission `read` (lowest role: viewer).
 
 `POST /api/v1/releases/{distribution}/{version}/actions/acknowledge`
 
-Operation `acknowledgeRelease`. Permission `releases:acknowledge` (lowest role: operator).
+Operation `acknowledgeRelease`. Permission `releases:acknowledge` (lowest role: fleet_operator).
 
 ### Parameters
 

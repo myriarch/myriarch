@@ -114,6 +114,7 @@ A `gitops.path` that does not exist in the fetched revision is the issue code `p
 |---|---|
 | OIDC sign-in fails with `oidc: issuer did not match`, or `myriarchd` does not start with an issuer error | The issuer must equal the `issuer` of the discovery document exactly. The formats of common providers and the fixes are in [Authentication](authentication.md) (sections 4 and 5). Look at the document by hand: `curl <issuerUrl>/.well-known/openid-configuration` (through the proxy if there is one). |
 | OIDC sign-in works but ends with `access_denied` | No role matched (the audit log shows `no_role`). Check `auth.oidc.groupsClaim`, `roleMapping` and the claims of the ID token; see [Authentication](authentication.md) (section 7). |
+| An action answers `403` with `permission "<p>" is required (role "<r>")` | The role lacks the permission. The [roles table](../security/model.md#roles) names the lowest role that has it. An administrator changes the role (*Settings* > *Users & roles*) or the `roleMapping` of the identity provider. |
 
 ## Simulator
 

@@ -11,12 +11,12 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 | [Rollouts (newest first)](#rollouts-newest-first) | `GET /rollouts` | `read` (viewer) |
 | [Rollout with waves, counts and policy snapshot](#rollout-with-waves-counts-and-policy-snapshot) | `GET /rollouts/{id}` | `read` (viewer) |
 | [Targets (agents) of a rollout](#targets-agents-of-a-rollout) | `GET /rollouts/{id}/targets` | `read` (viewer) |
-| [Pause (no new targets are started; in-progress targets finish)](#pause-no-new-targets-are-started-in-progress-targets-finish) | `POST /rollouts/{id}/actions/pause` | `rollouts:operate` (operator) |
-| [Resume a paused rollout](#resume-a-paused-rollout) | `POST /rollouts/{id}/actions/resume` | `rollouts:operate` (operator) |
-| [Abort - stop starting targets, cancel pending ones (updated agents keep the new state)](#abort---stop-starting-targets-cancel-pending-ones-updated-agents-keep-the-new-state) | `POST /rollouts/{id}/actions/abort` | `rollouts:operate` (operator) |
-| [Approve a wave that requires approval](#approve-a-wave-that-requires-approval) | `POST /rollouts/{id}/actions/approve` | `rollouts:operate` (operator) |
-| [Roll back all touched targets to their previous config/version](#roll-back-all-touched-targets-to-their-previous-configversion) | `POST /rollouts/{id}/actions/rollback` | `rollouts:operate` (operator) |
-| [Reset failed/skipped targets to pending (rollout must be paused, running or failed)](#reset-failedskipped-targets-to-pending-rollout-must-be-paused-running-or-failed) | `POST /rollouts/{id}/actions/retry-failed` | `rollouts:operate` (operator) |
+| [Pause (no new targets are started; in-progress targets finish)](#pause-no-new-targets-are-started-in-progress-targets-finish) | `POST /rollouts/{id}/actions/pause` | `rollouts:operate` (fleet_operator) |
+| [Resume a paused rollout](#resume-a-paused-rollout) | `POST /rollouts/{id}/actions/resume` | `rollouts:operate` (fleet_operator) |
+| [Abort - stop starting targets, cancel pending ones (updated agents keep the new state)](#abort---stop-starting-targets-cancel-pending-ones-updated-agents-keep-the-new-state) | `POST /rollouts/{id}/actions/abort` | `rollouts:operate` (fleet_operator) |
+| [Approve a wave that requires approval](#approve-a-wave-that-requires-approval) | `POST /rollouts/{id}/actions/approve` | `rollouts:operate` (fleet_operator) |
+| [Roll back all touched targets to their previous config/version](#roll-back-all-touched-targets-to-their-previous-configversion) | `POST /rollouts/{id}/actions/rollback` | `rollouts:operate` (fleet_operator) |
+| [Reset failed/skipped targets to pending (rollout must be paused, running or failed)](#reset-failedskipped-targets-to-pending-rollout-must-be-paused-running-or-failed) | `POST /rollouts/{id}/actions/retry-failed` | `rollouts:operate` (fleet_operator) |
 
 ## Rollouts (newest first)
 
@@ -93,7 +93,7 @@ Without `sort`, targets are ordered by wave, hostname and agent ID.
 
 `POST /api/v1/rollouts/{id}/actions/pause`
 
-Operation `pauseRollout`. Permission `rollouts:operate` (lowest role: operator).
+Operation `pauseRollout`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -124,7 +124,7 @@ Content type `application/json`, optional. Type: [RolloutActionRequest](data-typ
 
 `POST /api/v1/rollouts/{id}/actions/resume`
 
-Operation `resumeRollout`. Permission `rollouts:operate` (lowest role: operator).
+Operation `resumeRollout`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -155,7 +155,7 @@ Content type `application/json`, optional. Type: [RolloutActionRequest](data-typ
 
 `POST /api/v1/rollouts/{id}/actions/abort`
 
-Operation `abortRollout`. Permission `rollouts:operate` (lowest role: operator).
+Operation `abortRollout`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -186,7 +186,7 @@ Content type `application/json`, optional. Type: [RolloutActionRequest](data-typ
 
 `POST /api/v1/rollouts/{id}/actions/approve`
 
-Operation `approveRolloutWave`. Permission `rollouts:operate` (lowest role: operator).
+Operation `approveRolloutWave`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -218,7 +218,7 @@ Content type `application/json`, required. Type: [ApproveWaveRequest](data-types
 
 `POST /api/v1/rollouts/{id}/actions/rollback`
 
-Operation `rollbackRollout`. Permission `rollouts:operate` (lowest role: operator).
+Operation `rollbackRollout`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -249,7 +249,7 @@ Content type `application/json`, optional. Type: [RolloutActionRequest](data-typ
 
 `POST /api/v1/rollouts/{id}/actions/retry-failed`
 
-Operation `retryFailedRolloutTargets`. Permission `rollouts:operate` (lowest role: operator).
+Operation `retryFailedRolloutTargets`. Permission `rollouts:operate` (lowest role: fleet_operator).
 
 ### Parameters
 

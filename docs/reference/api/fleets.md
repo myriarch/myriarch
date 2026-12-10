@@ -12,8 +12,8 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 | [Explain which fleet an (existing or hypothetical) agent belongs to](#explain-which-fleet-an-existing-or-hypothetical-agent-belongs-to) | `POST /fleets/match` | `read` (viewer) |
 | [Fleet details](#fleet-details) | `GET /fleets/{name}` | `read` (viewer) |
 | [Versions an operator may select for the fleet (frame from Git, dialog data)](#versions-an-operator-may-select-for-the-fleet-frame-from-git-dialog-data) | `GET /fleets/{name}/version-options` | `read` (viewer) |
-| [Set the target collector version of the fleet within the Git frame and start the version rollout](#set-the-target-collector-version-of-the-fleet-within-the-git-frame-and-start-the-version-rollout) | `POST /fleets/{name}/actions/select-version` | `fleets:set_version` (operator) |
-| [Remove the UI version selection; the Git target (spec.collector.version) applies again](#remove-the-ui-version-selection-the-git-target-speccollectorversion-applies-again) | `POST /fleets/{name}/actions/clear-version-selection` | `fleets:set_version` (operator) |
+| [Set the target collector version of the fleet within the Git frame and start the version rollout](#set-the-target-collector-version-of-the-fleet-within-the-git-frame-and-start-the-version-rollout) | `POST /fleets/{name}/actions/select-version` | `fleets:set_version` (fleet_operator) |
+| [Remove the UI version selection; the Git target (spec.collector.version) applies again](#remove-the-ui-version-selection-the-git-target-speccollectorversion-applies-again) | `POST /fleets/{name}/actions/clear-version-selection` | `fleets:set_version` (fleet_operator) |
 
 ## All fleets with live status
 
@@ -112,7 +112,7 @@ frame `allowed` is false (`notAllowedCode=selection_disabled`) and `options` lis
 
 `POST /api/v1/fleets/{name}/actions/select-version`
 
-Operation `selectFleetVersion`. Permission `fleets:set_version` (lowest role: operator).
+Operation `selectFleetVersion`. Permission `fleets:set_version` (lowest role: fleet_operator).
 
 Stores a UI version selection for the fleet (who, when, why; audited as `fleet.version.select`, also when
 refused) and asks the leader to plan the fleet. The version rollout is created by the planner on the leader
@@ -169,7 +169,7 @@ Content type `application/json`, required. Type: [SelectFleetVersionRequest](dat
 
 `POST /api/v1/fleets/{name}/actions/clear-version-selection`
 
-Operation `clearFleetVersionSelection`. Permission `fleets:set_version` (lowest role: operator).
+Operation `clearFleetVersionSelection`. Permission `fleets:set_version` (lowest role: fleet_operator).
 
 Deletes the UI selection (active or invalidated) of the fleet; audited as `fleet.version.clear`. The effective
 target becomes `spec.collector.version` (or none). The planner then supersedes a version rollout to the

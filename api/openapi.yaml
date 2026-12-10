@@ -29,8 +29,11 @@ info:
     - Request bodies must be `application/json` (other content types: 415). Sessions have an idle
       timeout and an absolute maximum age. Repeated failed logins or invalid bearer tokens are rate
       limited per client address (429 with `Retry-After`).
-    - Roles: `viewer` (read), `operator` (viewer + operational actions), `admin` (operator + users,
-      API tokens, enrollment tokens). Each operation lists its permission in `x-permission`.
+    - Roles form a chain, and each role includes the one before it: `viewer` (read), `auditor` (viewer +
+      the audit log), `fleet_operator` (auditor + versions, rollouts, agent restarts and release
+      acknowledgement), `operator` (fleet_operator + GitOps sync, artifacts, test notifications,
+      forgetting agents), `admin` (operator + users, API tokens, enrollment tokens). Each operation
+      lists its permission in `x-permission`.
 
     **Live updates**: `GET /events/stream` (Server-Sent Events), see operation `streamEvents`.
 
@@ -2039,7 +2042,7 @@ components:
       enum: [installed, install_pending, installing, install_failed, downloading]
     Role:
       type: string
-      enum: [viewer, operator, admin]
+      enum: [viewer, auditor, fleet_operator, operator, admin]
     ActorType:
       type: string
       enum: [user, token, system, gitops, agent]
@@ -2580,7 +2583,7 @@ components:
             enum: [read, 'saved_filters:write', 'agents:operate', 'agents:delete', 'rollouts:operate',
                    'fleets:set_version', 'releases:acknowledge', 'gitops:sync', 'artifacts:manage', 'notifications:test',
                    'audit:read', 'tokens:manage', 'enrollment:manage', 'users:manage']
-          description: "fleets:set_version (operator+): select/clear the UI target version of a fleet within the Git frame."
+          description: "fleets:set_version (fleet_operator+): select/clear the UI target version of a fleet within the Git frame."
         csrfToken: { type: string }
     User:
       type: object

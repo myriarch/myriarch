@@ -517,6 +517,15 @@ func (e *secretFileError) Error() string { return e.setting + ": " + e.msg }
 // roleValid is domain.Role.Valid for config values.
 func roleValid(r domain.Role) bool { return r.Valid() }
 
+// roleList names the known roles in chain order, for messages.
+func roleList() string {
+	names := make([]string, 0, len(domain.Roles()))
+	for _, r := range domain.Roles() {
+		names = append(names, string(r))
+	}
+	return strings.Join(names, ", ")
+}
+
 // redactedKeys are the YAML keys whose values are secrets.
 var redactedKeys = map[string]bool{
 	"dsn": true, "clientSecret": true, "webhookSecret": true, "url": true, "password": true, "seedEnrollmentToken": true,

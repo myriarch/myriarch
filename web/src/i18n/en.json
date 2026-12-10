@@ -215,12 +215,16 @@
     },
     "role": {
       "viewer": "Viewer",
+      "auditor": "Auditor",
+      "fleet_operator": "Fleet operator",
       "operator": "Operator",
       "admin": "Administrator"
     },
     "roleHint": {
       "viewer": "Read only",
-      "operator": "Read and operational actions",
+      "auditor": "Viewer plus the audit log",
+      "fleet_operator": "Auditor plus versions, rollouts and agent restarts",
+      "operator": "Fleet operator plus GitOps sync, artifacts, test notifications and forgetting agents",
       "admin": "Operator plus users and tokens"
     },
     "executor": {
@@ -765,7 +769,7 @@
     "wavesHint": "Each wave only starts when the previous one is complete (and approved if required).",
     "policySnapshot": "Policy snapshot",
     "policySnapshotHint": "The policy in effect when the rollout started – later changes in Git do not affect running rollouts.",
-    "readOnlyRole": "With your role you can only view rollouts. Actions require the operator role.",
+    "readOnlyRole": "With your role you can only view rollouts. Actions require the fleet operator role.",
     "waitingTitle": "Approval required",
     "waitingText": "A wave is waiting for your approval before more agents are updated.",
     "statusReason": "Status reason",
@@ -1430,7 +1434,7 @@
       "pickOther": "Select another version",
       "clearGitApplies": "Clear selection (Git target applies)",
       "noTarget": "no target version",
-      "needsOperator": "Updating requires the operator role.",
+      "needsOperator": "Updating requires the fleet operator role.",
       "activeRollout": "Running version rollout",
       "viewFlow": "View flow",
       "uiSelectable": "target version selectable in the UI within the Git frame"

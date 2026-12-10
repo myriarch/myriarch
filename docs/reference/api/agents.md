@@ -16,8 +16,8 @@ All paths are relative to the base path `/api/v1` (same origin as the UI). Authe
 | [Rendered config currently offered (desired) or assigned by GitOps](#rendered-config-currently-offered-desired-or-assigned-by-gitops) | `GET /agents/{id}/desired-config` | `read` (viewer) |
 | [Available components reported by the agent](#available-components-reported-by-the-agent) | `GET /agents/{id}/components` | `read` (viewer) |
 | [Event history of the agent (newest first, cursor pagination)](#event-history-of-the-agent-newest-first-cursor-pagination) | `GET /agents/{id}/events` | `read` (viewer) |
-| [Send an OpAMP restart command (agent must have AcceptsRestartCommand; refused with 412 for an OpAMP Bridge)](#send-an-opamp-restart-command-agent-must-have-acceptsrestartcommand-refused-with-412-for-an-opamp-bridge) | `POST /agents/{id}/actions/restart` | `agents:operate` (operator) |
-| [Force resync - clear failed config hash, re-send desired config, request full state](#force-resync---clear-failed-config-hash-re-send-desired-config-request-full-state) | `POST /agents/{id}/actions/resync` | `agents:operate` (operator) |
+| [Send an OpAMP restart command (agent must have AcceptsRestartCommand; refused with 412 for an OpAMP Bridge)](#send-an-opamp-restart-command-agent-must-have-acceptsrestartcommand-refused-with-412-for-an-opamp-bridge) | `POST /agents/{id}/actions/restart` | `agents:operate` (fleet_operator) |
+| [Force resync - clear failed config hash, re-send desired config, request full state](#force-resync---clear-failed-config-hash-re-send-desired-config-request-full-state) | `POST /agents/{id}/actions/resync` | `agents:operate` (fleet_operator) |
 | [Clear the credential binding of an agent (the instance uid is bound to the enrollment token / client certificate of its first registration; the next connection with a valid credential claims it)](#clear-the-credential-binding-of-an-agent-the-instance-uid-is-bound-to-the-enrollment-token--client-certificate-of-its-first-registration-the-next-connection-with-a-valid-credential-claims-it) | `POST /agents/{id}/actions/reenroll` | `enrollment:manage` (admin) |
 
 ## List agents (server-side filtering, sorting, pagination)
@@ -212,7 +212,7 @@ Operation `listAgentEvents`. Permission `read` (lowest role: viewer).
 
 `POST /api/v1/agents/{id}/actions/restart`
 
-Operation `restartAgent`. Permission `agents:operate` (lowest role: operator).
+Operation `restartAgent`. Permission `agents:operate` (lowest role: fleet_operator).
 
 ### Parameters
 
@@ -234,7 +234,7 @@ Operation `restartAgent`. Permission `agents:operate` (lowest role: operator).
 
 `POST /api/v1/agents/{id}/actions/resync`
 
-Operation `resyncAgent`. Permission `agents:operate` (lowest role: operator).
+Operation `resyncAgent`. Permission `agents:operate` (lowest role: fleet_operator).
 
 ### Parameters
 

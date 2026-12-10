@@ -65,7 +65,9 @@ Load the guide of a task before you act. Each names the role, the checks, what t
 | Role | Can do (each role includes the one before it) |
 |---|---|
 | `viewer` | Read everything but users, tokens and the audit log; save filters; render install commands; check which fleet a host joins |
-| `operator` | Rollout actions; choose or clear a version; sync GitOps; check and acknowledge releases; prefetch and delete artifacts; test notifications; read the audit log; restart, resync and forget agents |
+| `auditor` | Read the audit log (Available from v0.5.0) |
+| `fleet_operator` | Rollout actions; choose or clear a version; check and acknowledge releases; restart, resync agents (Available from v0.5.0) |
+| `operator` | Sync GitOps; prefetch and delete artifacts; test notifications; forget agents |
 | `admin` | API tokens; enrollment tokens and re-enrolling agents; users and roles |
 
 In development mode, sign in with `POST /api/v1/auth/dev-login` and send the CSRF header on changes

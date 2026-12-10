@@ -2,7 +2,7 @@
 
 Use when: "approve the next wave", "the rollout is paused or failed", "retry the failed hosts", "roll back", "abort the
 rollout", "why does the rollout wait", "targets stay pending or in waiting_window", "undo a configuration change".
-Role: `viewer` reads; `operator` for the six actions and the audit log.
+Role: `viewer` reads; `fleet_operator` for the six actions, `auditor` for the audit log (Available from v0.5.0).
 
 ## Check first
 

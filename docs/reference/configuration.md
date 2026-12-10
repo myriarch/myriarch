@@ -101,12 +101,16 @@ How to read the tables: **Type** `duration` is a string in Go syntax. **Default*
 | `auth.oidc.roleMapping` | object | - | `roleMapping` maps groups (or roles) and individual users to roles; the highest role wins. |
 | `auth.oidc.roleMapping.admin` | list of strings | empty | `admin` lists the groups (or roles) whose members get the admin role. |
 | `auth.oidc.roleMapping.operator` | list of strings | empty | `operator` lists the groups (or roles) whose members get the operator role. |
+| `auth.oidc.roleMapping.fleetOperator` | list of strings | empty | `fleetOperator` lists the groups (or roles) whose members get the fleet\_operator role. Add the key only after every replica runs a version that knows it. |
+| `auth.oidc.roleMapping.auditor` | list of strings | empty | `auditor` lists the groups (or roles) whose members get the auditor role. Add the key only after every replica runs a version that knows it. |
 | `auth.oidc.roleMapping.viewer` | list of strings | empty | `viewer` lists the groups (or roles) whose members get the viewer role. |
 | `auth.oidc.roleMapping.users` | object | - | `users` maps individual users to roles, for identity providers without a groups claim. |
 | `auth.oidc.roleMapping.users.admin` | list of strings | empty | `admin` lists the users who get the admin role. |
 | `auth.oidc.roleMapping.users.operator` | list of strings | empty | `operator` lists the users who get the operator role. |
+| `auth.oidc.roleMapping.users.fleetOperator` | list of strings | empty | `fleetOperator` lists the users who get the fleet\_operator role. |
+| `auth.oidc.roleMapping.users.auditor` | list of strings | empty | `auditor` lists the users who get the auditor role. |
 | `auth.oidc.roleMapping.users.viewer` | list of strings | empty | `viewer` lists the users who get the viewer role. |
-| `auth.oidc.defaultRole` | string | empty | `defaultRole` is the role of users without a matching group. Default "" = deny (`access_denied`, audited). Only set it deliberately (e.g. "viewer" when every user of the IdP application may read); myriarchd logs a warning. |
+| `auth.oidc.defaultRole` | string | empty | `defaultRole` is the role of users without a matching group: viewer, auditor, fleet\_operator, operator or admin. Default "" = deny (`access_denied`, audited). Only set it deliberately (e.g. "viewer" when every user of the IdP application may read); myriarchd logs a warning. |
 | `auth.oidc.displayName` | string | `"SSO"` | `displayName` is shown on the login button (e.g. "Company SSO"). |
 | `auth.bootstrapAdmin` | object | - | `bootstrapAdmin` is the break-glass administrator that works without an identity provider (see [docs/operations/authentication.md](../operations/authentication.md)). |
 | `auth.bootstrapAdmin.enabled` | boolean | `false` | `enabled` turns the bootstrap admin on (default false). The account accepts sign-ins only when a credential file is set and single sign-on does not replace it (see `auth.bootstrapAdmin.keepWithOidc`). |
@@ -119,7 +123,7 @@ How to read the tables: **Type** `duration` is a string in Go syntax. **Default*
 | `auth.devLogin.users` | list of objects | none | `users` lists the local accounts. `myriarchd dev` defines the accounts admin, operator and viewer, each with its own name as the password. Not settable through an environment variable. |
 | `auth.devLogin.users[].username` | string | none | `username` is the login name of the account; unique within the list. |
 | `auth.devLogin.users[].password` | string | none | `password` is the password of the account, in plain text (development only). Secret: `myriarchd config print` shows `<redacted>`. |
-| `auth.devLogin.users[].role` | string | none | `role` is the role of the account: viewer, operator or admin. |
+| `auth.devLogin.users[].role` | string | none | `role` is the role of the account: viewer, auditor, fleet\_operator, operator or admin. |
 | `auth.sessionTtl` | duration | `2h` | `sessionTtl` is the idle timeout of a session (default 2h), sliding. |
 | `auth.sessionMaxAge` | duration | `12h` | `sessionMaxAge` is the absolute lifetime of a session, independent of activity (default 12h). After it users sign in again, so identity provider changes (groups, disabled accounts) take effect. |
 | `auth.apiTokenMaxTtl` | duration | `2160h` | `apiTokenMaxTtl` is the maximum lifetime of API tokens (default 90 days): a token created without expiresAt gets it, a longer expiresAt is refused, and an older token stops working. 0 means unlimited (production logs a warning). It is the only way a removal at the identity provider reaches API tokens besides disabling the user in Myriarch. |

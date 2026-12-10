@@ -98,21 +98,25 @@ export interface AgentQueryParams {
 const TERMINAL = new Set(['completed', 'aborted', 'rolled_back', 'superseded']);
 
 export function permissionsFor(role: Role): Permission[] {
+  // The chain of the server: each role includes the one before it.
   const viewer: Permission[] = ['read', 'saved_filters:write'];
-  const operator: Permission[] = [
-    ...viewer,
+  const auditor: Permission[] = [...viewer, 'audit:read'];
+  const fleetOperator: Permission[] = [
+    ...auditor,
     'agents:operate',
-    'agents:delete',
     'rollouts:operate',
     'fleets:set_version',
     'releases:acknowledge',
+  ];
+  const operator: Permission[] = [
+    ...fleetOperator,
+    'agents:delete',
     'gitops:sync',
     'artifacts:manage',
     'notifications:test',
-    'audit:read',
   ];
   const admin: Permission[] = [...operator, 'tokens:manage', 'enrollment:manage', 'users:manage'];
-  return role === 'admin' ? admin : role === 'operator' ? operator : viewer;
+  return { viewer, auditor, fleet_operator: fleetOperator, operator, admin }[role];
 }
 
 /** A running simulated myriarch-updater attempt (rollouts that were started in the mock UI). */

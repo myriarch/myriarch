@@ -45,7 +45,7 @@ Compose and Helm: the bootstrap administrator with a password hash file, no SSO.
 
 ### 4. Map roles deny by default
 
-Why: with `auth.oidc.defaultRole` empty, a user that the identity provider authenticates but that no group maps to gets no access.
+Why: with `auth.oidc.defaultRole` empty, a user that the identity provider authenticates but that no group maps to gets no access. Map the groups to the lowest role that does their work: `viewer`, `auditor`, `fleet_operator`, `operator` or `admin` ([roles](../security/model.md#roles)).
 Check: `myriarchd config print --config myriarchd.yaml --skip-files | grep -E 'defaultRole|roleMapping'`; `defaultRole` stays empty.
 Compose and Helm: the default is deny. You write the `roleMapping` when you enable OIDC.
 
@@ -163,7 +163,7 @@ In production mode the server does not start when one of these holds. Each messa
 | `server.tls.terminatedUpstream: true` | The ingress or load balancer terminates TLS 1.2 or newer, and only trusted networks reach the plain port. With the Helm chart these are the sources of its NetworkPolicy and, by default, every pod of the release namespace (`networkPolicy.ingress.allowSameNamespace`). Alternatively set `server.tls.certFile` and `keyFile` and let `myriarchd` terminate TLS. |
 | `server.trustedProxies` | CIDRs of the ingress or gateway pods, whose `X-Forwarded-*` headers are honored. Without them every client looks like the proxy: per-address rate limits, audit source addresses and the brute-force protection then count the proxy address for everyone. The Helm chart requires it while an ingress is enabled. Production refuses ranges that cover every address (`0.0.0.0/0`, `::/0`); a range shorter than /8 (IPv4) or /32 (IPv6) is a warning, and is refused while `opamp.clientCertHeader` is set. |
 | `server.metricsListenAddr` | Default `:9090` serves `/metrics` (and `/healthz`) on a separate port without authentication. Restrict it by network (the chart's NetworkPolicy does). An empty value serves `/metrics` on the main listener, which an ingress usually exposes; production logs a warning, so block `/metrics` at the ingress then. |
-| `auth.oidc.roleMapping` | Maps groups or roles of the identity provider to `admin`, `operator` and `viewer`. **Deny by default**: users without a mapped group get no access, and `auth.oidc.defaultRole` stays empty. |
+| `auth.oidc.roleMapping` | Maps groups or roles of the identity provider to `admin`, `operator`, `fleetOperator`, `auditor` and `viewer` (`fleetOperator` and `auditor` from v0.5.0). **Deny by default**: users without a mapped group get no access, and `auth.oidc.defaultRole` stays empty. |
 | `auth.oidc.clientSecretFile` **or** `clientCertificateFile` + `clientKeyFile` | Client authentication at the token endpoint: a secret, or a certificate (`private_key_jwt`, RSA key in PKCS#1 or PKCS#8 form). Exactly one of the two. |
 | `auth.sessionTtl`, `auth.sessionMaxAge` | Idle timeout (default 2 h, sliding) and absolute session lifetime (default 12 h). |
 | `auth.apiTokenMaxTtl` | Maximum lifetime of API tokens (default 90 days). Removing a user at the identity provider does not end the API tokens of that user; disable the user in myriarch for that ([Authentication](authentication.md#offboarding-a-user)). `0` means unlimited and logs a warning. |

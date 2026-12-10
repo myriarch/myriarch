@@ -92,7 +92,7 @@ On the page of such a fleet, the section "Target version" offers **Update to ver
 versions, newest first, with the number of collectors that would be updated and the breaking changes of each version, and
 asks for a reason (stored in the audit log; mandatory when the frame sets `requireReason`). **Update to X** stores the
 choice, and the leader creates a version rollout with the fleet's version policy, or with `selection.rolloutPolicy` if the
-frame names one. A running version rollout to another version is superseded. The role *operator* is required.
+frame names one. A running version rollout to another version is superseded. The role *fleet_operator* is required.
 
 The same operation over the REST API. The example frame above is the one of the quickstart fleet `linux-hosts`, whose Git
 target is already `0.162.0`: it marks `0.162.0` as `current_target` and `0.161.0` as `downgrade_not_allowed`, so nothing is

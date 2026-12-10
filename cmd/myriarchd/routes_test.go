@@ -395,7 +395,7 @@ func TestVersionSelectionRoutesRequireCSRFAndPermission(t *testing.T) {
 		t.Fatal(err)
 	}
 	modules := fleetapi.New(fleetapi.Deps{Logger: quiet, Syncer: syncer, Artifacts: artifacts})
-	for _, role := range []domain.Role{domain.RoleViewer, domain.RoleOperator} {
+	for _, role := range domain.Roles() {
 		srv, err := httpserver.New(config.ServerConfig{}, httpserver.Deps{Auth: csrfAuth{role: role}, Modules: modules, Logger: quiet})
 		if err != nil {
 			t.Fatal(err)
@@ -419,13 +419,13 @@ func TestVersionSelectionRoutesRequireCSRFAndPermission(t *testing.T) {
 			}
 			got := do(map[string]string{"Cookie": "s=1", "X-CSRF-Token": "good"})
 			switch role {
-			case domain.RoleViewer:
+			case domain.RoleViewer, domain.RoleAuditor:
 				if got != http.StatusForbidden {
 					t.Errorf("%s %s: %d, want 403 (no fleets:set_version)", role, p, got)
 				}
 			default:
 				if got == http.StatusForbidden || got == http.StatusUnauthorized {
-					t.Errorf("%s %s: %d, an operator may call it", role, p, got)
+					t.Errorf("%s %s: %d, the role may call it", role, p, got)
 				}
 			}
 		}

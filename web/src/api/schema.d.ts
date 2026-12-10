@@ -1459,7 +1459,7 @@ export interface components {
         /** @enum {string} */
         PackageInstallStatus: "installed" | "install_pending" | "installing" | "install_failed" | "downloading";
         /** @enum {string} */
-        Role: "viewer" | "operator" | "admin";
+        Role: "viewer" | "auditor" | "fleet_operator" | "operator" | "admin";
         /** @enum {string} */
         ActorType: "user" | "token" | "system" | "gitops" | "agent";
         /** @enum {string} */
@@ -1920,7 +1920,7 @@ export interface components {
             role: components["schemas"]["Role"];
             /** @enum {string} */
             authMethod: "oidc" | "local" | "bootstrap" | "api_token";
-            /** @description fleets:set_version (operator+): select/clear the UI target version of a fleet within the Git frame. */
+            /** @description fleets:set_version (fleet_operator+): select/clear the UI target version of a fleet within the Git frame. */
             permissions: ("read" | "saved_filters:write" | "agents:operate" | "agents:delete" | "rollouts:operate" | "fleets:set_version" | "releases:acknowledge" | "gitops:sync" | "artifacts:manage" | "notifications:test" | "audit:read" | "tokens:manage" | "enrollment:manage" | "users:manage")[];
             csrfToken?: string;
         };

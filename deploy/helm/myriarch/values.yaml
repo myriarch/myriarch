@@ -146,9 +146,14 @@ config:
         admin: []
         operator: []
         viewer: []
+        # The roles fleetOperator (versions, rollouts, restarts) and auditor (audit log) exist from v0.5.0.
+        # Add these keys only after every replica runs v0.5.0; an older replica refuses a configuration with them.
+        # fleetOperator: []
+        # auditor: []
         # Mapping of single users (no groups needed), highest role wins:
         # users:
         #   admin: ["email:admin@example.com"]       # "email:<address>" (needs email_verified and emailClaim "email") or "sub:<subject>"
+        #   fleetOperator: ["email:ops@example.com"] # v0.5.0 and later, see above
       # defaultRole: ""             # set deliberately only (for example viewer); myriarchd warns at startup
     # Mark the session cookie as Secure.
     cookieSecure: true

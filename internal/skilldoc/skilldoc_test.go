@@ -182,7 +182,7 @@ func fixedSegment(spec *apidoc.Spec, prefix []string, lit string) bool {
 	return false
 }
 
-// TestSkillCoversActions: every operation that needs the operator or admin role is named with its method and its path, so that
+// TestSkillCoversActions: every operation that needs a role above viewer is named with its method and its path, so that
 // a new action of the API gets its place in the skill in the pull request that adds it. A {param} of the contract may be
 // written as <id> or as a value; the other segments are spelled out, so .../actions/<action> names no action.
 func TestSkillCoversActions(t *testing.T) {

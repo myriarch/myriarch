@@ -341,6 +341,20 @@
                         "type": "string"
                       }
                     },
+                    "fleetOperator": {
+                      "type": "array",
+                      "description": "`fleetOperator` lists the groups (or roles) whose members get the fleet_operator role. Add the key only after every replica runs a version that knows it.",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "auditor": {
+                      "type": "array",
+                      "description": "`auditor` lists the groups (or roles) whose members get the auditor role. Add the key only after every replica runs a version that knows it.",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "viewer": {
                       "type": "array",
                       "description": "`viewer` lists the groups (or roles) whose members get the viewer role.",
@@ -367,6 +381,20 @@
                             "type": "string"
                           }
                         },
+                        "fleetOperator": {
+                          "type": "array",
+                          "description": "`fleetOperator` lists the users who get the fleet_operator role.",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "auditor": {
+                          "type": "array",
+                          "description": "`auditor` lists the users who get the auditor role.",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "viewer": {
                           "type": "array",
                           "description": "`viewer` lists the users who get the viewer role.",
@@ -380,7 +408,7 @@
                 },
                 "defaultRole": {
                   "type": "string",
-                  "description": "`defaultRole` is the role of users without a matching group. Default \"\" = deny (`access_denied`, audited). Only set it deliberately (e.g. \"viewer\" when every user of the IdP application may read); myriarchd logs a warning."
+                  "description": "`defaultRole` is the role of users without a matching group: viewer, auditor, fleet_operator, operator or admin. Default \"\" = deny (`access_denied`, audited). Only set it deliberately (e.g. \"viewer\" when every user of the IdP application may read); myriarchd logs a warning."
                 },
                 "displayName": {
                   "type": "string",

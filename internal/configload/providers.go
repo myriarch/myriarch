@@ -72,7 +72,7 @@ func providerWarnings(o config.OIDCConfig) []string {
 }
 
 func groupMappingUsed(rm config.RoleMapping) bool {
-	return len(rm.Admin)+len(rm.Operator)+len(rm.Viewer) > 0
+	return len(rm.Admin)+len(rm.Operator)+len(rm.FleetOperator)+len(rm.Auditor)+len(rm.Viewer) > 0
 }
 
 // ---------------------------------------------------------------- Entra ---

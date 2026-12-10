@@ -1,8 +1,8 @@
 # Check the release and the frame for a collector version
 
 Use when: before a version update: "is 0.163.1 out", "what breaks in it", "allow a version in Git", "the version is not
-selectable", "prefetch the archive", "the component list". Role: `viewer` for the checks; `operator` for refresh, acknowledge
-and prefetch; write access to the GitOps repository. The choice, the waves and what to ask: [version-update.md](version-update.md).
+selectable", "prefetch the archive", "the component list". Role: `viewer` for the checks; `fleet_operator` for refresh and acknowledge (Available from v0.5.0; before that `operator`); `operator` for prefetch;
+write access to the GitOps repository. The choice, the waves and what to ask: [version-update.md](version-update.md).
 Ask before: acknowledging, refreshing, prefetching (it downloads the archive of every platform it names), pushing the frame
 (name the fleet, the version and the collectors it updates) and changing the component list.
 

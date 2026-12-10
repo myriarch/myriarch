@@ -355,10 +355,11 @@ type OIDCConfig struct {
 	// RoleMapping maps groups (or roles) and individual users to roles; the
 	// highest role wins.
 	RoleMapping RoleMapping `yaml:"roleMapping"`
-	// DefaultRole is the role of users without a matching group. Default ""
-	// = deny (`access_denied`, audited). Only set it deliberately (e.g.
-	// "viewer" when every user of the IdP application may read); myriarchd
-	// logs a warning.
+	// DefaultRole is the role of users without a matching group: viewer,
+	// auditor, fleet_operator, operator or admin. Default "" = deny
+	// (`access_denied`, audited). Only set it deliberately (e.g. "viewer"
+	// when every user of the IdP application may read); myriarchd logs a
+	// warning.
 	DefaultRole domain.Role `yaml:"defaultRole"`
 	// DisplayName is shown on the login button (e.g. "Company SSO").
 	DisplayName string `yaml:"displayName"`
@@ -371,6 +372,14 @@ type RoleMapping struct {
 	// Operator lists the groups (or roles) whose members get the operator
 	// role.
 	Operator []string `yaml:"operator"`
+	// FleetOperator lists the groups (or roles) whose members get the
+	// fleet_operator role. Add the key only after every replica runs a
+	// version that knows it.
+	FleetOperator []string `yaml:"fleetOperator"`
+	// Auditor lists the groups (or roles) whose members get the auditor
+	// role. Add the key only after every replica runs a version that knows
+	// it.
+	Auditor []string `yaml:"auditor"`
 	// Viewer lists the groups (or roles) whose members get the viewer role.
 	Viewer []string `yaml:"viewer"`
 	// Users maps individual users to roles, for identity providers without
@@ -386,6 +395,10 @@ type UserRoleMapping struct {
 	Admin []string `yaml:"admin"`
 	// Operator lists the users who get the operator role.
 	Operator []string `yaml:"operator"`
+	// FleetOperator lists the users who get the fleet_operator role.
+	FleetOperator []string `yaml:"fleetOperator"`
+	// Auditor lists the users who get the auditor role.
+	Auditor []string `yaml:"auditor"`
 	// Viewer lists the users who get the viewer role.
 	Viewer []string `yaml:"viewer"`
 }
@@ -407,7 +420,8 @@ type DevUser struct {
 	// Password is the password of the account, in plain text (development
 	// only).
 	Password string `yaml:"password"`
-	// Role is the role of the account: viewer, operator or admin.
+	// Role is the role of the account: viewer, auditor, fleet_operator,
+	// operator or admin.
 	Role domain.Role `yaml:"role"`
 }
 

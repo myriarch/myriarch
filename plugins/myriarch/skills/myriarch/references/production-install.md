@@ -43,7 +43,9 @@ wrong mapping locks users out). The agent never runs a read of a secret value: t
    `myriarch-bootstrap` or of any other Secret value. Then put a bcrypt hash in `bootstrapAdmin.existingSecret` with
    `passwordHashKey`. In the UI: *Get started* > *Keep access* (Available from
    v0.4.0). Then enable OIDC with an empty `defaultRole` (deny by default). `keepWithOidc` keeps the break-glass account.
-4. **Users.** *Settings* > *Users & roles*. API: `GET /api/v1/users` and `PATCH /api/v1/users/<id>` with `{"role":"operator"}`
+4. **Users.** *Settings* > *Users & roles*. Roles: `viewer`, `auditor`, `fleet_operator`, `operator`, `admin` (each role
+   includes the one before it; the two new ones are Available from v0.5.0). `auth.oidc.roleMapping` has the keys `auditor` and
+   `fleetOperator`: add them and assign the roles only after every replica runs v0.5.0. API: `GET /api/v1/users` and `PATCH /api/v1/users/<id>` with `{"role":"operator"}`
    or `{"disabled":true}`. Disabling a user ends its sessions and revokes its API tokens.
 5. **API tokens.** The user creates them: *Settings* > *Tokens* > *API tokens* > *Create token* (*Create API token*),
    *Token created*, *I have saved the token*. `POST /api/v1/tokens` with `{"name":"ci-readonly","role":"viewer"}` returns the

@@ -219,8 +219,12 @@ Residual risk:
 | Role | Rights |
 |---|---|
 | `viewer` | Read everything except audit log, users and tokens; manage own saved filters. |
-| `operator` | Viewer, plus agent actions (restart, resync, forget an offline agent), rollout actions (pause, resume, abort, approve, rollback, retry), choosing or clearing the target version of a fleet within the Git frame (`fleets:set_version`), acknowledging releases, triggering a GitOps sync, managing artifacts, test notifications and reading the audit log. |
+| `auditor` | Viewer, plus reading the audit log. |
+| `fleet_operator` | Auditor, plus agent actions (restart, resync), rollout actions (pause, resume, abort, approve, rollback, retry), choosing or clearing the target version of a fleet within the Git frame (`fleets:set_version`) and acknowledging releases. |
+| `operator` | Fleet operator, plus forgetting an offline agent, triggering a GitOps sync, managing artifacts and test notifications. |
 | `admin` | Operator, plus users, API tokens and enrollment tokens. |
+
+The roles form a chain: each role includes the permissions of the one before it, and no permission is granted outside the chain. There are no fleet-scoped grants yet ([ADR-0055](../adr/0055-built-in-roles-for-fleet-operators-and-auditors.md)). A role that the server does not know gets no permissions. During a rolling update a replica of an earlier version therefore gives a user or token with `auditor` or `fleet_operator` no access at all, which fails closed; assign the new roles only after every replica runs the new version ([Authentication](../operations/authentication.md#3-oidc-reference)). A test sends a request for every operation of the API contract with every role and checks that the answer is `403` exactly when the role lacks the permission of the route.
 
 The table is implemented in `internal/authz`. Declarative objects are not editable in the UI at all ([ADR-0003](../adr/0003-gitops-as-source-of-truth.md)).
 

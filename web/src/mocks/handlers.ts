@@ -26,6 +26,7 @@ import {
   ENROLLMENT_TOKEN_PREFIX,
   STORAGE_KEY_PREFIX,
 } from '@/brand';
+import { ROLES } from '@/api/enums';
 import { compareVersions } from '@/lib/format';
 import { compareTargetsByActivity, compareTargetsByWave } from '@/lib/targetOrder';
 import { toYaml } from '@/lib/yaml';
@@ -102,6 +103,8 @@ const USER_IDS: Record<Role, string> = {
   admin: 'u-0001-0000-0000-000000000001',
   operator: 'u-0002-0000-0000-000000000002',
   viewer: 'u-0003-0000-0000-000000000003',
+  fleet_operator: 'u-0004-0000-0000-000000000004',
+  auditor: 'u-0005-0000-0000-000000000005',
 };
 
 export function meFor(role: Role): Me {
@@ -233,14 +236,14 @@ export const handlers: HttpHandler[] = [
     `${BASE}/auth/callback`,
     guarded('public', () => unauthorized()),
   ),
-  // devLogin: user name selects the role (admin/operator/viewer), any password
+  // devLogin: user name selects the role (admin, operator, fleet_operator, auditor or viewer), any password
   http.post(`${BASE}/auth/dev-login`, async ({ request }) => {
     await wait();
     const body = (await request.json()) as { username?: string; password?: string };
     const name = (body.username ?? '').trim().toLowerCase();
     if (!name || !body.password)
       return problem(401, 'unauthorized', 'Unauthorized', 'invalid credentials');
-    const role: Role = name === 'viewer' ? 'viewer' : name === 'operator' ? 'operator' : 'admin';
+    const role: Role = ROLES.find((r) => r === name.replace('-', '_')) ?? 'admin';
     getDb().sessionRole = role;
     getDb().sessionAuthMethod = 'local';
     persistSession(role, 'local');
@@ -1441,7 +1444,7 @@ export function restoreSession(): void {
   try {
     const v = window.localStorage.getItem(SESSION_KEY);
     if (v === 'none') getDb().sessionRole = null;
-    else if (v === 'admin' || v === 'operator' || v === 'viewer') getDb().sessionRole = v;
+    else if (ROLES.some((r) => r === v)) getDb().sessionRole = v as Role;
     if (window.localStorage.getItem(SESSION_METHOD_KEY) === 'bootstrap')
       getDb().sessionAuthMethod = 'bootstrap';
   } catch {

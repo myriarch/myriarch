@@ -60,7 +60,7 @@ var (
 	sectionHead = regexp.MustCompile(`^## ([a-z]+)$`)
 	setFlag     = regexp.MustCompile(`--set(?:-string|-json|-literal)?[ =](\S+)`)
 	setKey      = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_.\[\]-]*)=`)
-	roleRow     = regexp.MustCompile("^\\| `([a-z]+)` \\| (.*) \\|$")
+	roleRow     = regexp.MustCompile("^\\| `([a-z_]+)` \\| (.*) \\|$")
 )
 
 // factSource is the reference that the facts check compares the skill with.
@@ -393,7 +393,7 @@ func sortedKeys[V any](m map[string]V) []string {
 // named (with the words of roleFacts) in the row of the lowest role that has it, and in no row of a lower role.
 func checkRoles(text string) []string {
 	var problems []string
-	order := []domain.Role{domain.RoleViewer, domain.RoleOperator, domain.RoleAdmin}
+	order := domain.Roles()
 	rows := map[domain.Role]string{}
 	for _, l := range strings.Split(text, "\n") {
 		if m := roleRow.FindStringSubmatch(l); m != nil && m[1] != "Role" {
@@ -502,18 +502,24 @@ func TestSkillFactsSeeded(t *testing.T) {
 	}
 
 	table := "| Role | Can do |\n|---|---|\n| `viewer` | Read everything but users; save filters |\n" +
-		"| `operator` | Rollout actions; choose or clear a version; acknowledge releases; sync GitOps; prefetch and delete artifacts; test notifications; read the audit log; restart, resync and forget agents |\n" +
+		"| `auditor` | Read the audit log |\n" +
+		"| `fleet_operator` | Rollout actions; choose or clear a version; acknowledge releases; restart, resync agents |\n" +
+		"| `operator` | Sync GitOps; prefetch and delete artifacts; test notifications; forget agents |\n" +
 		"| `admin` | API tokens; enrollment tokens; users and roles |\n"
 	require.Empty(t, checkRoles(table))
 	for _, c := range []struct{ name, from, to string }{
 		{"a permission in the row of a higher role", "save filters", "save filters; sync GitOps"},
 		{"a permission that moved to a lower role", "API tokens; ", ""},
-		{"a permission that the table lacks", "read the audit log; ", ""},
+		{"a permission that the table lacks", "Read the audit log", "Nothing more"},
+		{"a fleet_operator permission in the operator row", "rollout actions; ", ""},
 		{"a role that does not exist", "| `admin` |", "| `owner` |"},
 	} {
 		wrong := strings.Replace(table, c.from, c.to, 1)
-		if c.name == "a permission that moved to a lower role" {
+		switch c.name {
+		case "a permission that moved to a lower role":
 			wrong = strings.Replace(strings.Replace(table, c.from, c.to, 1), "test notifications", "test notifications; API tokens", 1)
+		case "a fleet_operator permission in the operator row":
+			wrong = strings.Replace(strings.Replace(table, c.from, c.to, 1), "forget agents", "forget agents; rollout actions", 1)
 		}
 		require.NotEqual(t, table, wrong, c.name)
 		require.NotEmpty(t, checkRoles(wrong), c.name)

@@ -1021,14 +1021,14 @@ five targets in the health wait: the rollout page counts down their remaining ti
 (or while it waits for an approval), but then it starts nothing new and moves on to no further wave; a target that is in
 progress waits for the resume.
 
-- Sign-in: the user name `admin`, `operator` or `viewer` (any password) selects the role, so you can check permissions.
+- Sign-in: the user name `admin`, `operator`, `fleet_operator`, `auditor` or `viewer` (any password) selects the role, so you can check permissions.
   The mock starts signed in as `admin`.
 - Debug hooks in the browser console: `window.__myriarchMock.dropStream()` simulates a dropped event stream, and
   `window.__myriarchMock.db` is the mock state.
 
 ### Demo: update a version from the UI
 
-Mock mode lets you play through the whole flow "choose in the UI, watch the update live" as `operator` or `admin`:
+Mock mode lets you play through the whole flow "choose in the UI, watch the update live" as `fleet_operator`, `operator` or `admin`:
 
 - A Kubernetes gateway fleet whose Git target is 0.161.0 and whose frame allows `>=0.161.0, <=0.162.0` offers the button to
   update to 0.162.0. The dialog starts the update and the rollout page shows the steps of the single target live: offered,
@@ -1595,7 +1595,7 @@ It checks the API calls and request bodies against `api/openapi.yaml`, the links
 and the anchor, with the heading rules of `scripts/check-docs.py`), the GitOps blocks against the validation of the server, the
 UI labels against `web/src/i18n/en.json`, and the size: 230 lines for `SKILL.md`, 120 for a guide. A path that leaves out a
 parameter (`/fleets/actions`) is not a call of the contract. A GitOps block counts every issue of the validation, also one that
-it causes in another file of the template. Every operation that needs the operator or admin role is named with its method and its
+it causes in another file of the template. Every operation that needs a role above viewer is named with its method and its
 path (`TestSkillCoversActions`). Every page of `docs/getting-started`, `docs/tasks` and `docs/operations` is linked by the skill
 or listed with a reason in `unlinked`, and `SKILL.md` links every guide. A guide lies directly in `references/`: a Markdown file
 elsewhere in the skill fails the test.

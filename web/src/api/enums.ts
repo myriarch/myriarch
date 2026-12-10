@@ -62,7 +62,7 @@ export const PACKAGE_INSTALL_STATUSES = enumOf<PackageInstallStatus>()([
   'install_failed',
   'downloading',
 ]);
-export const ROLES = enumOf<Role>()(['viewer', 'operator', 'admin']);
+export const ROLES = enumOf<Role>()(['viewer', 'auditor', 'fleet_operator', 'operator', 'admin']);
 export const EXECUTOR_TYPES = enumOf<ExecutorType>()([
   'none',
   'updater',
