@@ -338,7 +338,7 @@ Rendering fails with a message that names the value if one of them is missing. T
 evaluated), and the OpenShift Route adds the namespace of the router to the NetworkPolicy by itself. The agents then connect to
 `wss://fleet.example.com/v1/opamp`.
 
-Three more checks run whenever the chart renders, whether or not a route is enabled:
+Three more checks run when the chart renders, whether or not a route is enabled; the first two fail the render, and the third prints a warning in the notes of `helm install` and `helm upgrade` (`helm template` does not print the notes; `helm install --dry-run=client` does) while an Ingress, HTTPRoute or Route is rendered:
 
 - **Trusted proxies need a policy that limits port 8080.** While `config.server.trustedProxies` or `config.opamp.clientCertHeader`
   is set and `networkPolicy.enabled` is false, rendering fails. Enable the NetworkPolicy of the chart, or set
@@ -349,11 +349,11 @@ Three more checks run whenever the chart renders, whether or not a route is enab
   set `service.externalTrafficPolicy` (`Cluster` or `Local`) if you need it.
 - **The public URL matches an edge host name.** The host of `config.server.publicUrl` should be one of `ingress.hosts[].host`,
   `httpRoute.hostnames` or the host of the OpenShift Route (`openshift.route.host`, which defaults to the host of the public
-  URL), whichever the chart renders. More host names are fine. A miss prints a warning in the notes of `helm install` and
+  URL), whichever the chart renders. More host names are fine, and a wildcard host name (`*.example.com`) covers the hosts below it. A miss prints a warning in the notes of `helm install` and
   `helm upgrade` and the render succeeds; from v0.6.0 it fails the render. Align the two values.
 
-The metrics are served by their own Service `<release>-metrics` (type `ClusterIP`, port `service.metricsPort`), so that the type
-of the main Service never publishes them. The production profile of this guide, with the sections from above, the route, the
+The metrics are served by their own Service `<fullname>-metrics` (type `ClusterIP`, port `service.metricsPort`), so that the type
+of the main Service does not publish them while `config.server.metricsListenAddr` keeps its own port (the default `:9090`). The production profile of this guide, with the sections from above, the route, the
 push webhook ([below](#push-webhook)), a password for the bootstrap admin and a declared enrollment token (next section):
 
 ```yaml
@@ -608,15 +608,17 @@ it at start: it refuses to start on a schema that it cannot work with, with an e
 (see [Troubleshooting](troubleshooting.md)), and it starts with a warning on a newer schema that is still compatible. A
 `helm rollback` between versions that have this check therefore works as long as the migrations since then were compatible.
 
-**Upgrade notes for v0.5.0.** Three checks of the chart can stop the render of values that worked before, and each names the value
+**Upgrade notes for v0.5.0.** Two checks of the chart can stop the render of values that worked before, a third warns, and each names the value
 that clears it ([Make the server reachable for agents](#make-the-server-reachable-for-agents)):
 
-- trusted proxies with the NetworkPolicy off: enable `networkPolicy` or set `networkPolicy.allowTrustedProxiesWithoutPolicy`;
-- a `LoadBalancer` or `NodePort` Service: set `service.allowExternalType` and consider `service.loadBalancerSourceRanges`;
+- trusted proxies or `config.opamp.clientCertHeader` with the NetworkPolicy off: enable `networkPolicy` or set `networkPolicy.allowTrustedProxiesWithoutPolicy`;
+- a `LoadBalancer` or `NodePort` Service: set `service.allowExternalType` and for a `LoadBalancer`, consider `service.loadBalancerSourceRanges`;
 - a public URL whose host is not an edge host name: a warning now, a failure from v0.6.0.
 
-The metrics moved to the Service `<release>-metrics`. A scrape configuration that targets the main Service must target the metrics
-Service; the ServiceMonitor of the chart does, and the series keep their `job` label.
+The metrics moved to the Service `<fullname>-metrics`. A scrape configuration that targets the main Service must target the metrics
+Service; the ServiceMonitor of the chart does, and its series keep their `job` label. A scrape configuration of your own takes `job`
+from the Service name (`<fullname>-metrics`); set `job` to `<fullname>` with a relabeling, as the ServiceMonitor of the chart does, so
+that the alert rules match.
 
 From v0.2.0 on the chart validates its values against a strict schema: run `helm lint` with your values file before the upgrade
 ([The values schema](#the-values-schema)). The steps for the move from the chart of v0.1.0 are in the

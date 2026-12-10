@@ -300,13 +300,14 @@ expect_ok "(130) trusted proxies with the NetworkPolicy on need no confirmation"
 expect_guard "(131) a Service of the type LoadBalancer without the confirmation" service.type --set service.type=LoadBalancer
 expect_guard "(132) a Service of the type NodePort without the confirmation" service.type --set service.type=NodePort
 expect_fail "(132b) the message names the value that confirms it and the source ranges" 'service\.allowExternalType.*service\.loadBalancerSourceRanges' render_guard --set service.type=LoadBalancer
+expect_fail "(132c) the NodePort message does not point to the source ranges" 'service\.type: NodePort.*firewall of the nodes' render_guard --set service.type=NodePort
 expect_ok "(133) the types render with the confirmation" render_guard --set service.type=LoadBalancer --set service.allowExternalType=true
 expect_renders "(134) the source ranges of a LoadBalancer" '^  loadBalancerSourceRanges:$' --set service.type=LoadBalancer --set service.allowExternalType=true --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]'
 expect_renders "(135) the traffic policy of a NodePort" '^  externalTrafficPolicy: Local$' --set service.type=NodePort --set service.allowExternalType=true --set service.externalTrafficPolicy=Local
 expect_schema "(136) the traffic policy is Cluster or Local" /service/externalTrafficPolicy --set service.externalTrafficPolicy=Other
 expect_schema "(137) a source range is a CIDR" /service/loadBalancerSourceRanges/0 --set-json 'service.loadBalancerSourceRanges=["everyone"]'
 svc_text() { local f="$1"; shift; render "$@" 2>/dev/null | awk '/^# Source: myriarch\/templates\/'"${f//./\\.}"'$/ {p=1; next} /^---$/ {p=0} p'; }
-if ! svc_text service.yaml | grep -q 'loadBalancerSourceRanges\|externalTrafficPolicy'; then ok "(138) the options are not rendered for the type ClusterIP"; else fail "(138) the options are not rendered for the type ClusterIP"; fi
+if ! svc_text service.yaml --set service.externalTrafficPolicy=Local --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]' | grep -q 'loadBalancerSourceRanges\|externalTrafficPolicy'; then ok "(138) the options are not rendered for the type ClusterIP"; else fail "(138) the options are not rendered for the type ClusterIP"; fi
 if [ "$(svc_text service.yaml --set service.type=NodePort --set service.allowExternalType=true --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]' | grep -c loadBalancerSourceRanges)" = 0 ]; then ok "(139) the source ranges are rendered for the type LoadBalancer only"; else fail "(139) the source ranges are rendered for the type LoadBalancer only"; fi
 
 # The metrics are on a Service of their own, which is always ClusterIP; the ServiceMonitor selects that Service and keeps the job label
@@ -340,6 +341,9 @@ expect_notes "(149) the public host is not a host name of the HTTPRoute" warn "$
 expect_notes "(150) the host comparison ignores the case and the port" nowarn "${ING2[@]}" --set config.server.publicUrl=https://Fleet.Example.com:8443
 expect_notes "(151) the Route host follows the public URL" nowarn "${TP[@]}" --set openshift.enabled=true
 expect_notes "(152) a Route host that differs from the public host" warn "${TP[@]}" --set openshift.enabled=true --set openshift.route.host=route.example.com
+expect_notes "(152b) a wildcard Ingress host covers the public host" nowarn "${TP[@]}" "${EDGEFROM[@]}" --set ingress.enabled=true --set-json 'ingress.hosts=[{"host":"*.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]' --set-json 'ingress.tls=[{"secretName":"t","hosts":["*.example.com"]}]'
+expect_notes "(152c) a wildcard HTTPRoute host name covers the public host" nowarn "${TP[@]}" "${EDGEFROM[@]}" --set httpRoute.enabled=true --set httpRoute.tlsTerminatedAtGateway=true --set-json 'httpRoute.parentRefs=[{"name":"gw"}]' --set-json 'httpRoute.hostnames=["*.example.com"]'
+expect_notes "(152d) a wildcard host does not cover the bare domain" warn "${TP[@]}" "${EDGEFROM[@]}" --set ingress.enabled=true --set-json 'ingress.hosts=[{"host":"*.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]' --set-json 'ingress.tls=[{"secretName":"t","hosts":["*.example.com"]}]' --set config.server.publicUrl=https://example.com
 expect_ok "(153) the mismatch is a warning and the render succeeds" render "${ING2[@]}" --set config.server.publicUrl=https://other.example.com
 
 # the production values of v0.4.1 and the values of the kind probe render with this chart

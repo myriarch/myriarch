@@ -384,9 +384,9 @@ openshift:
 # --- Network -------------------------------------------------------------------------------
 service:
   # Service type. LoadBalancer and NodePort publish port 8080 outside the cluster and need allowExternalType (rendering fails
-  # otherwise). The metrics are on the ClusterIP Service <fullname>-metrics whatever the type is.
+  # otherwise). The metrics are on the ClusterIP Service <fullname>-metrics while config.server.metricsListenAddr keeps its own port (the default :9090).
   type: ClusterIP
-  # Confirm a Service of the type LoadBalancer or NodePort. Limit the sources with loadBalancerSourceRanges and the policy of the cluster.
+  # Confirm a Service of the type LoadBalancer or NodePort. Limit the sources of a LoadBalancer with loadBalancerSourceRanges; for NodePort use the firewall of the nodes and the policy of the cluster.
   allowExternalType: false
   # Source ranges (CIDRs) that may reach a Service of the type LoadBalancer; rendered for that type only. Example: [203.0.113.0/24]
   loadBalancerSourceRanges: []

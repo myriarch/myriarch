@@ -356,7 +356,11 @@ NetworkPolicy is rendered:
 {{- fail "networkPolicy.enabled: must be true while config.server.trustedProxies or config.opamp.clientCertHeader is set, so that only the permitted sources reach port 8080 and nobody can forge the forwarded headers; enable it, or set networkPolicy.allowTrustedProxiesWithoutPolicy: true when an equivalent policy outside the chart does that" -}}
 {{- end -}}
 {{- if and (has .Values.service.type (list "LoadBalancer" "NodePort")) (not .Values.service.allowExternalType) -}}
-{{- fail (printf "service.type: %s makes port %v reachable from outside the cluster; set service.allowExternalType: true to confirm that, and limit the sources with service.loadBalancerSourceRanges and the policy of the cluster" .Values.service.type .Values.service.port) -}}
+{{- $limit := "limit the sources with the firewall of the nodes and the policy of the cluster" -}}
+{{- if eq .Values.service.type "LoadBalancer" -}}
+{{- $limit = "limit the sources with service.loadBalancerSourceRanges and the policy of the cluster" -}}
+{{- end -}}
+{{- fail (printf "service.type: %s makes port %v reachable from outside the cluster; set service.allowExternalType: true to confirm that, and %s" .Values.service.type .Values.service.port $limit) -}}
 {{- end -}}
 {{- end -}}
 

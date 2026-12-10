@@ -1,8 +1,8 @@
 # Jobs and local actions that may write a cache; the workflow policy check (ci/check-workflows.py, rule R15) allows nothing else.
 #
-# A cache that a pull request writes can be restored by a run on main, so build code that runs for a pull request could plant
-# files that a later privileged run trusts. The workflows therefore write caches only on main: every other run restores the
-# entries of main with actions/cache/restore, which is allowed everywhere, and saves nothing. A step writes a cache when it uses
+# The entries that a run on main writes are restored by every branch and pull request. The workflows therefore write caches only on
+# main, which runs reviewed code: every other run restores the entries of main with actions/cache/restore, which is allowed everywhere,
+# and saves nothing. A pull request that wrote caches would also evict the entries of main. A step writes a cache when it uses
 # actions/cache or actions/cache/save, or actions/setup-go without `cache: false`, or actions/setup-node without
 # `package-manager-cache: false` (or with a `cache:` input). A job that has such a step is allowed when both hold:
 #

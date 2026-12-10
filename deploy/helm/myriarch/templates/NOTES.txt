@@ -71,7 +71,13 @@ required with it).
 {{- end }}
 {{- $edgeHosts := include "myriarch.edgeHosts" . | fromJsonArray }}
 {{- $publicHost := lower ((urlParse (.Values.config.server.publicUrl | default "")).hostname | default "") }}
-{{- if and $edgeHosts $publicHost (not (has $publicHost $edgeHosts)) }}
+{{- $hostMatched := has $publicHost $edgeHosts }}
+{{- range $edgeHosts }}
+{{- if and (hasPrefix "*." .) (hasSuffix (trimPrefix "*" .) $publicHost) (gt (len $publicHost) (sub (len .) 1)) }}
+{{- $hostMatched = true }}
+{{- end }}
+{{- end }}
+{{- if and $edgeHosts $publicHost (not $hostMatched) }}
 
 WARNING: the host of config.server.publicUrl ({{ $publicHost }}) is not one of the host names of the Ingress, HTTPRoute or Route
 ({{ join ", " $edgeHosts }}). Browsers and agents that use the public URL do not reach the server through them. Align

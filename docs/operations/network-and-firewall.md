@@ -328,9 +328,10 @@ See [High availability](high-availability.md).
     `networkPolicy.egress.ports: []` and list each destination in `extraRules`; the SSH Git port still gets the broad rule.
   - The broad rule covers IPv4 only (`0.0.0.0/0`); IPv6 destinations outside the cluster need `extraRules`.
   - `outbound.allowedCidrs` still applies on top.
-- **Metrics:** `networkPolicy.metrics.from`. The metrics are on their own Service `<release>-metrics`, which is always `ClusterIP`.
-- **Service type.** A `LoadBalancer` or `NodePort` main Service needs `service.allowExternalType: true` and should set
-  `service.loadBalancerSourceRanges`; the render fails otherwise. Trusted proxies with `networkPolicy.enabled: false` fail the
+- **Metrics:** `networkPolicy.metrics.from`. The metrics are on their own Service `<fullname>-metrics`, which is always `ClusterIP`.
+- **Service type.** A `LoadBalancer` or `NodePort` main Service needs `service.allowExternalType: true`; the render fails
+  without it. Limit the sources of a `LoadBalancer` with `service.loadBalancerSourceRanges` (the chart renders it for that type only); for
+  `NodePort` use the firewall of the nodes and the NetworkPolicy. Trusted proxies with `networkPolicy.enabled: false` fail the
   render unless `networkPolicy.allowTrustedProxiesWithoutPolicy: true` confirms an equivalent policy outside the chart.
 - **Proxy:** `extraEnv` (`HTTPS_PROXY`, `NO_PROXY`, with the OpAMP host of the server in `NO_PROXY`). **CA:** mount it with
   `extraVolumes` and `extraVolumeMounts` and set `config.outbound.caFile`.

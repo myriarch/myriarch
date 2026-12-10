@@ -56,10 +56,10 @@ prometheusRule:
   labels: {}        # for example release: kube-prometheus-stack
 ```
 
-The ServiceMonitor scrapes the Service `<release>-metrics` (type `ClusterIP`, selected by the label
+The ServiceMonitor scrapes the Service `<fullname>-metrics` (type `ClusterIP`, selected by the label
 `app.kubernetes.io/component: metrics`), not the main Service. The rules select the series by `job` (the full name of the chart,
 which the ServiceMonitor sets on the series by a relabeling, so that it does not change to the name of the metrics Service) and by
-the namespace of the release, and `MyriarchReplicaNotReady` needs kube-state-metrics. The chart is the only source of the rules. A cluster that applies rules with `kubectl` renders them with `helm template` (the
+the namespace of the release, and `MyriarchReplicaNotReady` needs kube-state-metrics. A scrape configuration of your own takes `job` from the Service name (`<fullname>-metrics`); set `job` to the full name of the chart with a relabeling, so that these rules match. The chart is the only source of the rules. A cluster that applies rules with `kubectl` renders them with `helm template` (the
 Prometheus Operator CRD `monitoring.coreos.com` must exist there) and applies the result:
 
 ```bash
