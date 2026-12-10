@@ -175,8 +175,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/myriarch/embedded-postgres
-          key: pgtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
-          restore-keys: pgtest-${{ runner.os }}-${{ runner.arch }}-
+          key: pgtest-17-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}
+          restore-keys: pgtest-17-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the end-to-end test with the newest upstream release
         run: scripts/e2e.sh
       # The components of the collector that ran: the source of the list for the next pin move.
