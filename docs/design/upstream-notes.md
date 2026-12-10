@@ -59,12 +59,15 @@ The specification still describes `run_as` and `access_dirs`; the code has neith
 - A collector that exits while the apply timer runs ends the apply at once. The supervisor logs "Agent crashed during config
   application, reporting FAILED status", reports `FAILED` with "Agent exited unexpectedly with exit code N while applying
   configuration", followed by a line `Collector log tail:` and the tail when it has one (`runAgentProcess`,
-  `appendCollectorCrashDetails`), and restores the last working configuration, unless that is the one that crashed.
-- With `startup_fallback_configs`, the first connection after every start arms the apply timer: `onConnect` composes the
-  configuration (`loadAndWriteInitialMergedConfig`), signals a new configuration and restarts the collector. After
-  `config_apply_timeout` the supervisor reports `APPLIED` or `FAILED` for the active configuration. A stored `FAILED` for the
-  last received hash makes the supervisor start with the last working configuration (`remoteConfigForStartup`). Without
-  `startup_fallback_configs`, none of this happens at start. The templates of this project set it. Checked on 2026-12-10 in
+  `appendCollectorCrashDetails`), and restores the last working configuration, unless the supervisor already runs the restored one
+  (`usingLastWorkingRemoteConfig`); a last working configuration with the same hash as the one that crashed is restored
+  once and crashes again.
+- With `automatic_config_rollback`, every start composes the configuration through `loadAndWriteInitialMergedConfig` and
+  `remoteConfigForStartup`: a stored `FAILED` for the last received hash makes the supervisor start with the last working
+  configuration, and only when one exists. With `startup_fallback_configs`, the first connection after every start also arms
+  the apply timer: `onConnect` composes the configuration, signals a new configuration and restarts the collector. After
+  `config_apply_timeout` the supervisor reports `APPLIED` or `FAILED` for the active configuration. Without
+  `startup_fallback_configs`, no apply timer is armed at start. The templates of this project set it. Checked on 2026-12-10 in
   the sources of v0.162.0, v0.165.0 and v0.166.0, not run; the three versions agree.
 - The result is written to `effective.yaml` and the collector is restarted (or reloaded with SIGHUP when configured).
 - The effective configuration that the collector reports is expanded (environment references resolved), includes default

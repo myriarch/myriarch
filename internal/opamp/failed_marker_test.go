@@ -185,6 +185,9 @@ func TestReplicasLearnTheFailedMarkerAndItsEnd(t *testing.T) {
 	staleNoOffer(t, ag.poll(a, statusMsg(h1, rcsFailed, crashMsg)), "the crash reaches a")
 	expectMarked(t, a, ag.id, h1)
 	time.Sleep(busDelay)
+	// a uses up the stale flag that its own marker set, so that only a notice
+	// from b can make a read the row again.
+	staleNoOffer(t, ag.beat(a), "heartbeat reaches a")
 
 	staleNoOffer(t, ag.report(b, rcsApplied, h1), "APPLIED reaches b")
 	expectCleared(t, b, ag.id, h1)
