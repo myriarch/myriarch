@@ -355,7 +355,7 @@ Default excludes (translation catalogs, test fixtures, mock data of the web UI) 
 `scripts/check-language.exclude`.
 
 The strict scope of `make check-local` is: `cmd internal scripts ci contrib deploy examples hack web/src docs website .github` and
-the root files `README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md MAINTAINERS.md GOVERNANCE.md
+the root files `README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CODE_SIGNING_POLICY.md MAINTAINERS.md GOVERNANCE.md
 CONTRIBUTOR_LADDER.md ADOPTERS.md ROADMAP.md AGENTS.md CLAUDE.md`. To check a path yourself:
 
 ```bash
@@ -1648,7 +1648,7 @@ fetches the Docsy theme as a Go module), Node.js and pnpm; `make website-check` 
 
 `docs/` is the content of `/docs/`, never copied: `website/config/_default/module.yaml` mounts it. The decision records
 (`docs/adr/NNNN-*.md`) and the root files `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`,
-`CODE_OF_CONDUCT.md`, `MAINTAINERS.md`, `ADOPTERS.md` and `CONTRIBUTOR_LADDER.md` are rendered through content adapters
+`CODE_SIGNING_POLICY.md`, `CODE_OF_CONDUCT.md`, `MAINTAINERS.md`, `ADOPTERS.md` and `CONTRIBUTOR_LADDER.md` are rendered through content adapters
 (`website/content/**/_content.gotmpl`, data in `website/data/repo_pages.yaml`): the H1 line becomes the title and the file is
 otherwise shown as it is. URLs mirror the repository paths (`docs/concepts/gitops.md` is `/docs/concepts/gitops/`, `ROADMAP.md`
 is `/project/roadmap/`). `api/openapi.yaml` (offered for download; the REST API reference in `docs/reference/api` is generated from it) and the brand files of `assets/brand` are mounted as well. Pages that exist only

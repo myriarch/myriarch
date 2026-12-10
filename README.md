@@ -7,7 +7,7 @@
 
 <p align="center"><strong>A GitOps-governed fleet manager for OpenTelemetry Collectors, built on OpAMP.</strong></p>
 
-<p align="center">Website: <a href="https://myriarch.dev">myriarch.dev</a> (documentation and API reference). The documentation sources are in <a href="docs/">docs/</a>.</p>
+<p align="center">Website: <a href="https://myriarch.dev">myriarch.dev</a> (documentation and API reference). <a href="CODE_SIGNING_POLICY.md">Code signing policy</a>. The documentation sources are in <a href="docs/">docs/</a>.</p>
 
 <p align="center">
   <a href="https://github.com/myriarch/myriarch/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/myriarch/myriarch/actions/workflows/ci.yml/badge.svg?branch=main"></a>

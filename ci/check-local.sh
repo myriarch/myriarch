@@ -98,7 +98,7 @@ GUARD="${LANGUAGE_GUARD:-strict}"
 case "${GUARD}" in warn|strict|off) ;; *) echo "check-local: LANGUAGE_GUARD must be strict, warn or off (got '${GUARD}')" >&2; exit 2 ;; esac
 # Scope of the strict language run: English is the project language (ADR-0020) in the code, scripts, deploy files,
 # examples, the documentation (docs/, .github/) and the root Markdown files.
-LANGUAGE_STRICT_PATHS="cmd internal scripts ci contrib deploy examples hack web/src docs .github README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md MAINTAINERS.md GOVERNANCE.md CONTRIBUTOR_LADDER.md ADOPTERS.md ROADMAP.md AGENTS.md CLAUDE.md website"
+LANGUAGE_STRICT_PATHS="cmd internal scripts ci contrib deploy examples hack web/src docs .github README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CODE_SIGNING_POLICY.md MAINTAINERS.md GOVERNANCE.md CONTRIBUTOR_LADDER.md ADOPTERS.md ROADMAP.md AGENTS.md CLAUDE.md website"
 
 # ---- gates ---------------------------------------------------------------------------------------------------
 # Each gate_<name> runs in a subshell with `set -euo pipefail`; a non-zero exit status fails it.

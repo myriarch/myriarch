@@ -59,7 +59,7 @@ layouts, assets, data, i18n, archetypes) are listed first.
 
 - `../docs` becomes `content/docs`. The decision records are left out of that mount (`! adr/**`): a content adapter renders
   them. `docs/adr/README.md` and `docs/design/README.md` become the section indexes.
-- The root files (`ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`,
+- The root files (`ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`, `CODE_SIGNING_POLICY.md`, `CODE_OF_CONDUCT.md`,
   `MAINTAINERS.md`, `ADOPTERS.md`, `CONTRIBUTOR_LADDER.md`) are mounted as assets under `repo/` and rendered by
   `content/project/_content.gotmpl` from the list in `data/repo_pages.yaml`. To add a root file, mount it in `module.yaml` and add
   an entry to the list.
