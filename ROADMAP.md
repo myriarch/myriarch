@@ -66,18 +66,22 @@ The scope is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-
 
 ## Next
 
-The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md). It names no dates: what is not finished when a version is cut moves to the next one.
+The order of the next two versions is recorded in [ADR-0048](docs/adr/0048-release-scope-of-v0-3-0-to-v0-6-0.md) and [ADR-0057](docs/adr/0057-runtime-branding-after-beta.md), which moves runtime branding out of v0.6.0. It names no dates: what is not finished when a version is cut moves to the next one.
 
 ### v0.5.0, "Run it in your organization"
 
-- A role for fleet operators.
-- Denied accesses in the audit log, and an export of audit data to a SIEM.
-- Published compatibility and deprecation rules on the support page: what alpha, beta and 1.x promise for the REST API, the configuration, the server chart values and the GitOps format. A security overview.
+- **Roles for fleet operators and auditors.**
+- **Denied requests in the audit log**, audit filters and an export of audit data to a SIEM.
+- **Compatibility and deprecation rules** on the support page (what alpha, beta and 1.x promise for the REST API, the configuration, the server chart values and the GitOps format), the changelog sections Deprecated and Removed, and a **security overview**.
+- **Collector 0.166.0** as the tested and default version.
+- **Version updates that survive** a cold server replica and short outages.
+- **More kinds of hosts:** hosts that already run a supervisor and a collector, hosts behind proxies and with private CAs, and hardened RHEL-family hosts.
+- **Kubernetes:** the production guide and the defaults of the chart.
+- **The release tracker and the install plan**, and the rollout runbook.
 
 ### v0.6.0, "Preparing beta"
 
 - **The GitOps format `myriarch.dev/v1beta1`** with a documented migration from `v1alpha1`.
-- **Runtime branding** ([ADR-0022](docs/adr/0022-white-label-and-neutral-examples.md)): product name, logo, favicon, primary color and an environment banner set through configuration, served by the server itself without loosening the content security policy. The feature gets its own control audit.
 - **The legacy collector files**, deprecated since v0.2.0, are removed.
 - **An "Enterprise readiness" page** and a check of the conditions in "From alpha to beta".
 
@@ -101,6 +105,7 @@ Within 1.x, an upgrade needs no change to the GitOps repository, the server conf
 
 ## Later
 
+- **Runtime branding** ([ADR-0022](docs/adr/0022-white-label-and-neutral-examples.md)): product name, logo, favicon, primary color and an environment banner set through configuration, served by the server itself without loosening the content security policy. The feature gets its own control audit. It moved here from v0.6.0 ([ADR-0057](docs/adr/0057-runtime-branding-after-beta.md)).
 - **MCP access, stage 1, after v0.6.0** ([ADR-0027](docs/adr/0027-mcp-principles.md)). A separate binary `myriarch-mcp` over stdio, read-only, authenticated with a personal API token that has a dedicated `mcp` purpose and acting strictly as the token owner. A design record with the tool catalog comes with the implementation.
 - **Authenticode signing of the Windows release files** ([ADR-0034](docs/adr/0034-authenticode-signing-of-windows-release-artifacts.md)). Until then they carry the Sigstore signature of the release only.
 - **Pull and merge requests from the UI for other changes**, for example raising a fleet's Git target version (GitLab and GitHub APIs), beyond the Kubernetes image update.
@@ -119,4 +124,5 @@ Within 1.x, an upgrade needs no change to the GitOps repository, the server conf
 - A Terraform provider.
 - A project-owned collector distribution, or a proprietary in-process client that replaces the OpAMP Supervisor. The project builds on the upstream supervisor and the upstream collector.
 - Updating the supervisor and `myriarch-updater` themselves in containers over OpAMP. Their image tag stays authoritative; the collector binary in the pod is updated by the updater in container mode ([ADR-0014](docs/adr/0014-binary-updates-in-the-pod-via-container-mode.md)).
+- Sign-in with SAML, LDAP or a forward-auth proxy. Myriarch signs users in with OpenID Connect, and an OIDC broker connects such directories; the [authentication page](docs/operations/authentication.md#5-provider-recipes) has recipes, for example Dex with its LDAP connector.
 - Editing declarative objects directly in the UI. They stay in Git ([ADR-0003](docs/adr/0003-gitops-as-source-of-truth.md)).

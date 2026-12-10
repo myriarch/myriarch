@@ -300,7 +300,8 @@ releases from `artifacts.sourceBaseUrl`, keeping the layout `<base>/<tag>/<asset
 
 The server and the updater are released together but do not update together: a server is upgraded with Helm or Compose, and
 a host keeps the updater that its installer put there until someone runs the installer of a newer release on it. The pairing
-that the project supports is therefore a rule of the contract.
+that the project supports is therefore a rule of the contract; the general rules of compatibility and deprecation are in
+[Compatibility and deprecation](../operations/tested-platforms.md#compatibility-and-deprecation).
 
 - **Server N supports updater N and updater N-1.** The updater of its own minor version and the updater of every patch of the
   previous minor version perform version updates with server N: the package offer, the download from the server, the

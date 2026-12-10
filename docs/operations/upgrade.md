@@ -6,18 +6,23 @@ description: "Upgrade the server, the database schema and the updaters, and go b
 
 This page gives the order of work for an upgrade from one release to the next: the server, the collector chart and the hosts.
 The complete list of changes is the [changelog](../../CHANGELOG.md). Upgrades are tested from the previous minor release (see
-[What CI tests](#what-ci-tests)). From v0.1.0 or v0.2.x, upgrade to v0.3.0 first, then to the release you want.
+[What CI tests](#what-ci-tests)); what a release may change, and which updater versions a server supports, is in
+[Compatibility and deprecation](tested-platforms.md#compatibility-and-deprecation). From v0.1.0 or v0.2.x, upgrade to v0.3.0 first, then one minor release at a time.
 
 ## Before you start
 
 1. [Back up the database](backup-restore.md). A new version applies its migrations at start, and going back past a migration
    that raised the compatibility level means restoring this backup.
-2. Read the section "Upgrade notes" of every version you move to or skip in the [changelog](../../CHANGELOG.md). Each release
-   says there whether it has a migration, a new or changed setting or a new chart value.
+2. Read the sections "Upgrade notes" and "Deprecated" of every version you move to or skip in the [changelog](../../CHANGELOG.md).
+   Each release says in the upgrade notes whether it has a migration, a new or changed setting or a new chart value, and the
+   deprecated entries name what the next minor release removes or renames.
 3. Check your values file against the chart of the new release (see [The values schema](install-helm.md#the-values-schema)).
    `helm lint` needs a local chart: run `helm pull oci://ghcr.io/myriarch/charts/myriarch --version <version> --untar` first, or
    run `helm template myriarch oci://ghcr.io/myriarch/charts/myriarch --version <version> -n myriarch -f myriarch-values.yaml`,
    which checks the schema as well.
+4. Run the `myrctl validate --strict` of the new version on your GitOps repository before the upgrade
+   ([Validate a GitOps repository](../tasks/validate-a-gitops-repository.md)). A new check warns for one minor release before it
+   fails, and `--strict` fails on it now.
 
 ## Server
 

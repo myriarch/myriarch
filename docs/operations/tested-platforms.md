@@ -1,7 +1,7 @@
 ---
 title: "Support levels and tested platforms"
 weight: 27
-description: "The support level of every component in v0.4.1 and the platforms of the automated tests: hosts, Docker Compose on one host and kind."
+description: "Support levels, the rules for compatibility and deprecation, and the platforms of the automated tests: hosts, Docker Compose on one host and kind."
 ---
 
 This page says what the project supports in v0.4.1 and on which platforms its automated tests run. A platform that is not
@@ -30,6 +30,46 @@ Myriarch as a whole is **alpha**. The level of a single component can be higher.
 The levels of v0.1.0 were: container mode and Linux hosts beta, Windows hosts and the Helm chart experimental
 ([ADR-0021](../adr/0021-publication-gates-and-v0-1-0-scope.md)). v0.2.0 raises the server chart to beta, and v0.3.0 adds the `gitops-pr` executor as experimental, and v0.4.0 adds Docker Compose (production) as beta.
 
+## Compatibility and deprecation
+
+These rules say what a release may change. They are normative ([ADR-0056](../adr/0056-compatibility-and-deprecation-rules.md)).
+"Now" is the 0.x line. "From beta" starts when the project as a whole is beta (the conditions are in the
+[roadmap](../../ROADMAP.md#from-alpha-to-beta)), and "From 1.0" restates the promise of the roadmap
+([From beta to stable](../../ROADMAP.md#from-beta-to-stable-10)). The rules promise nothing beyond this table.
+
+| Rule or interface | Now (0.x) | From beta | From 1.0 |
+|---|---|---|---|
+| Patch release | Never incompatible, except for a security fix that its notes name. | Same. | Same. |
+| Minor release | May break an interface. Every break is in the "Upgrade notes" of the [changelog](../../CHANGELOG.md). | Breaks only with "Upgrade notes", and a removal or a rename was announced under "Deprecated" one minor release ahead. | Within 1.x an upgrade needs no change to the GitOps repository, the server configuration, the values of the server chart, API clients, scripts that call the command line, or dashboards. |
+| GitOps `apiVersion` | A new version overlaps with the old one: the old one stays accepted for at least two minor releases. | Same. | Same. |
+| New check of the GitOps format or of the chart | A warning for one minor release, then an error. A check that protects a security control can fail at once; the "Upgrade notes" name it. | A warning for one minor release, then an error, with an entry under "Deprecated". | Same. |
+| REST API | Clients ignore fields that they do not know; new fields can appear in any release. A removal or a rename is in the "Upgrade notes". | Same, and a removal or a rename is announced under "Deprecated" one minor release ahead. | Same; no incompatible change within 1.x. |
+| Settings, command-line flags and chart values | A removal or a rename is in the "Upgrade notes". A renamed setting keeps its old name as an alias for one minor release. | Same, and the removal of the alias is announced under "Deprecated". | Same; no incompatible change within 1.x. |
+| Upgrade path | From the previous minor release, the server first. | Same. | Same. |
+| Server and updater | Server N supports the updaters N and N-1 (see below). | Same. | Same. |
+
+- **Deprecated and Removed.** The changelog lists an announcement under "Deprecated" and the removal under "Removed" (the order of
+  the sections is in [Releasing](../releasing.md#release-a-candidate)). The release notes keep both.
+- **New checks.** A new check of the GitOps format (`myrctl validate`) or of the chart is a warning for one minor release before it
+  fails. `myrctl validate --strict` turns a warning into an error at once, so run the `myrctl` of the version of your server (see
+  [Validate a GitOps repository](../tasks/validate-a-gitops-repository.md)). In 0.x a check that protects a security control can
+  fail at once. v0.5.0 does this for two exposure guards of the server chart, which fail at render time and name the value that lifts
+  each of them; the other new checks of the chart are warnings in the notes printed by `helm install` first and errors from v0.6.0.
+  The "Upgrade notes" of v0.5.0 name all of them.
+- **Server N supports updater N and N-1.** The updater of every patch release of the previous minor release performs version
+  updates with server N, on hosts (systemd and Windows service) and in container mode. A host that you install or run the installer
+  on again from server N gets updater N, because the server serves the installer bundles of its own release only. A patch release
+  never breaks this pairing. v0.5.0 tests it on Linux hosts in CI (the scenario `upgrade` of `host-e2e`); Windows and container mode
+  are covered by the rule without a test on a host.
+- **Outside these rules:** the web UI, log lines, the database schema (it has its own rule, see
+  [ADR-0036](../adr/0036-database-schema-compatibility-and-rollback.md) and [Upgrade myriarch](upgrade.md)), development mode and
+  experimental components: the executor `gitops-pr` and every component that [Support levels](#support-levels) marks experimental
+  (the pairing of server and updater above still applies to Windows hosts).
+- **Fixes.** Which versions get fixes is in the [security policy](../../SECURITY.md#supported-versions).
+- **The first entries under these rules:** `myriarch.dev/v1alpha1` is renamed to `myriarch.dev/v1beta1` in v0.6.0 without field
+  changes, and the manifests in `contrib/legacy-kubernetes-collector` are removed in v0.6.0. Both are announced under "Deprecated"
+  in the [changelog](../../CHANGELOG.md).
+
 ## Tested platforms
 
 ### Hosts
@@ -44,6 +84,10 @@ updater. On the two Linux runners (amd64 and arm64) the scenario `upgrade` also 
 | Ubuntu 24.04 | arm64 | `install-linux.sh` as root, services under systemd | Beta |
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in Windows PowerShell 5.1 | Experimental |
 | Windows Server 2025 | amd64 | `install-windows.ps1` as administrator, in PowerShell 7 | Experimental |
+
+What the CI hosts cannot show: every run starts on a fresh runner VM, so no host is kept across releases or through a reboot; the
+vendor settings are those of the Ubuntu 24.04 and Windows Server 2025 runners, not SELinux enforcing as on the RHEL family; other distributions are not run; and hosts behind a proxy or with a private CA other than the throwaway CA of the test are not tested. The
+[protocol for real hosts](#real-hosts) covers the reboot, SELinux enforcing, other distributions and a host kept across releases for Linux; proxies and private CAs are not covered yet.
 
 Windows on ARM64 is not tested; the installer stops with `unsupported_platform` unless you pass the architecture `amd64`
 explicitly. The Windows files of v0.1.0, v0.2.0, v0.2.1, v0.3.0, v0.4.0 and v0.4.1 are not Authenticode-signed ([Verify releases](../security/verify-releases.md)).
@@ -87,7 +131,7 @@ The protocol takes about two hours on one host. A maintainer runs it by hand. St
 2. Roll out a configuration through a commit to the GitOps repository and check that the host reports it as applied.
 3. Roll out a collector version in two waves with an approval, using the updater, and check that the host reports the new version.
 4. Reboot the host. Both services start without a manual step and the host connects again.
-5. Upgrade the server to the version under test with the host still attached, check that the host stays connected, and run the installer of the version under test on the host again. The services keep running and a further rollout works.
+5. Upgrade the server to the version under test with the host still attached and check that the host stays connected. Then check the skew: roll out a collector version through the updater of the previous release (server N with updater N-1) and check that the host reports it (see [Compatibility and deprecation](#compatibility-and-deprecation)). Run the installer of the version under test on the host again. The services keep running and a further rollout works.
 6. Back up the database as described in [Backup and restore](backup-restore.md), restore it, and check that the host connects again and the page Agents shows it.
 7. Uninstall the host with `--uninstall --purge` and check that no service, file, data directory or service user of the installation is left.
 8. Search the logs of the host and of the server for the token prefixes in `internal/brand` (`myra_`, `myre_`). The search finds no token.

@@ -42,6 +42,11 @@ A successful run prints `OK:` with the same summary. Useful options:
 | `--components FILE` | A component list (JSON). It enables the `unknown_component` check for all sample renderings. Export the list of a real collector from `GET /api/v1/agents/<id>/components`, or start from `examples/sim/components-otelcol-contrib-0.166.0.json`. |
 | `-o json` | Machine-readable report with `valid`, `errors`, `warnings`, the object counts and the list of issues (`severity`, `code`, `message`, `file`, `line`, `path`, `object`). |
 
+Keep `myrctl` at the version of your server. A new check of the GitOps format warns for one minor release before it fails, and
+`--strict` makes it an error at once, so a pipeline that updates `myrctl` before the server can stop on a new warning. Fix the
+finding, or keep `myrctl` at the version of the server until you can. The rules are in
+[Compatibility and deprecation](../operations/tested-platforms.md#compatibility-and-deprecation).
+
 Exit codes: `0` valid (warnings are allowed unless `--strict`), `1` validation errors, `2` usage or internal error, for
 example a directory that does not exist. Every finding carries a stable code such as `blueprint_not_found` or
 `unknown_component`. The [GitOps schema reference](../reference/gitops-schema.md) lists all codes with their meaning and

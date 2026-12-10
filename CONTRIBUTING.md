@@ -64,8 +64,10 @@ Please also make sure that:
   flag, setting or chart value only where a task of the skill uses it, and a change of one that the skill names updates the
   skill), and `go test ./internal/skilldoc/` passes;
 - a user-visible change has one bullet of at most two lines, with a link for details, under "Unreleased" in
-  [CHANGELOG.md](CHANGELOG.md), or in a file in `changelog.d/` that is folded in when the release is prepared. CI, website and
-  process changes need no entry.
+  [CHANGELOG.md](CHANGELOG.md), or in a file in `changelog.d/` that is folded in when the release is prepared. The sections are
+  Upgrade notes, Added, Changed, Deprecated, Removed, Fixed and Security, in this order. From beta on, a removal or a rename of an
+  interface (a REST field, a setting, a flag, a chart value or a GitOps field) needs a Deprecated entry one minor release ahead
+  ([rules](docs/operations/tested-platforms.md#compatibility-and-deprecation)). CI, website and process changes need no entry.
 
 ## Pull request flow
 

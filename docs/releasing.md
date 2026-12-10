@@ -253,12 +253,16 @@ release.
    and has the entries of the candidate under "Unreleased" in `CHANGELOG.md`. In the same pull request, or one merged before it,
    do the [review of the texts](#review-the-texts-before-every-tag): the archives cannot be corrected after the tag. Before you
    squash-merge it, check the contents of the release:
-   - **Changelog.** Every change stands once, in its section. Changes to a security control are named under "Security". The upgrade
+   - **Changelog.** Every change stands once, in its section. The sections are, in this order, "Upgrade notes", "Added", "Changed",
+     "Deprecated", "Removed", "Fixed" and "Security" ([rules](operations/tested-platforms.md#compatibility-and-deprecation)).
+     Changes to a security control are named under "Security". The upgrade
      notes come first and agree with the page that describes the upgrade from the last final release (for v0.2.0 that is
      `docs/operations/upgrade-to-v0-2-0.md`): the migrations, the new and changed settings, the chart values and the installers. The
      notes of the release are rendered from this section, so what is not in it is not in the release. If the section has more than
-     60,000 characters, the notes keep only its "Upgrade notes" and "Security" subsections and link to `CHANGELOG.md` for the rest
-     (to `CHANGELOG.md` alone if those two are missing or too long as well), so these two stay complete and short enough. The notes turn the relative links of the section (paths from the repository root) into links to the files of the tag, so write them as in `CHANGELOG.md`; a link to a path that does not exist stops the notes.
+     60,000 characters, the notes keep only its "Upgrade notes", "Deprecated", "Removed" and "Security" subsections and link to
+     `CHANGELOG.md` for the rest (to `CHANGELOG.md` alone if those are missing or too long as well), so these four stay complete and
+     short enough. The notes turn the relative links of the section (paths from the repository root) into links to the files of the
+     tag, so write them as in `CHANGELOG.md`; a link to a path that does not exist stops the notes.
    - **Charts.** `Chart.yaml` of both charts (`deploy/helm/myriarch`, `deploy/helm/myriarch-collector`) has the version of `VERSION`,
      and `make check-local` renders both with their schemas. The release packages the charts; it does not take them from the
      repository as they are.
@@ -298,8 +302,8 @@ release.
      draft was created, not the draft: the count is yours to check, and `finalize` binds the draft to the verified files by
      their digests;
    - the notes show the expected banners (the release candidate banner; the unsigned banner while `WINDOWS_SIGNING=off`) and
-     the right changes section (the "Upgrade notes" and "Security" subsections of "Unreleased", and a link to `CHANGELOG.md` for
-     the rest when the section is longer than 60,000 characters);
+     the right changes section (the "Upgrade notes", "Deprecated", "Removed" and "Security" subsections of "Unreleased", and a link
+     to `CHANGELOG.md` for the rest when the section is longer than 60,000 characters);
    - the digests of both images in the notes equal the digests in the summary of `verify`;
    - both charts, `ghcr.io/myriarch/charts/myriarch` and `ghcr.io/myriarch/charts/myriarch-collector`, passed `verify-chart` (the job
      is green for each of them). They are pushed by digest and get their version tag only in `finalize`, so the version tag must not
@@ -424,6 +428,14 @@ read as part of the release as well.
    a user-facing task, page or action has its place in `plugins/myriarch/skills/myriarch/` (`SKILL.md` or a guide in
    `references/`); a new UI page, tab or read call has its place too. `go test ./internal/skilldoc/` passes. A function that the
    previous minor release lacks is marked "Available from vX.Y.Z"; remove the marks that name an earlier release.
+   Then do a dry run: an agent that has only the skill of the candidate does the tasks of the new "Added" and "Changed" bullets on a
+   test installation of the candidate (for example `make dev` on the merge commit). Each step that it gets wrong is fixed in the skill
+   or in the page before the tag.
+8. **Interfaces.** Compare the interfaces between the previous tag and the candidate, for example
+   `git diff v<previous>..HEAD -- api/openapi.yaml docs/reference/configuration.md docs/reference/gitops-schema.md docs/reference/environment-variables.md docs/reference/metrics.md deploy/helm/myriarch/values.schema.json deploy/helm/myriarch-collector/values.schema.json docs/reference/cli/`.
+   Every removal or rename needs a "Deprecated" entry one minor release earlier (from beta on; in 0.x at least an entry under
+   "Upgrade notes"), and every change a line in its section of the changelog
+   ([rules](operations/tested-platforms.md#compatibility-and-deprecation)).
 
 ## After every publication
 
