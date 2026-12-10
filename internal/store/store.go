@@ -257,7 +257,8 @@ type AgentStore interface {
 	// get false and must not record the change. A missing agent is ErrNotFound.
 	CompareAndSetAssignment(ctx context.Context, id domain.AgentID, prev domain.AgentAssignment, u AgentAssignmentUpdate) (bool, error)
 	// SetDesiredConfig sets desired_config_hash for all ids; for rows where
-	// the value changes, failed_config_hash is cleared.
+	// the value changes, failed_config_hash and restart_retry_config_hash are
+	// cleared.
 	SetDesiredConfig(ctx context.Context, ids []domain.AgentID, hash domain.Hash) error
 	// SetDesiredConfigIfUnset sets desired_config_hash only where it IS NULL
 	// (bootstrap of new agents). Returns the ids that were changed.
@@ -267,9 +268,35 @@ type AgentStore interface {
 	// fleet changed) and returns the number of changed rows. The OpAMP layer
 	// needs no push: the target version is not part of the desired state.
 	SetFleetTargetVersion(ctx context.Context, fleet, version string) (int64, error)
+	// SetRestartReport stores a remote config status FAILED whose message is the
+	// report of a supervisor restart during an apply (the caller matches the
+	// text), and decides on the stored row, in one transaction, whether the
+	// hash gets its one retry. st.LastHash is the hash of the report.
+	//
+	//   - RestartReportRepeat: the stored status, hash and message equal the
+	//     report. Nothing is written.
+	//   - RestartReportGranted: the status is written, and the stored desired
+	//     hash equals st.LastHash, is not marked failed, and
+	//     restart_retry_config_hash differed from it: the column is set to the
+	//     hash in the same write.
+	//   - RestartReportExhausted: as granted, but the column equalled the hash
+	//     already: the status is written and failed_config_hash is set to the
+	//     hash (the second failure).
+	//   - RestartReportStored: only the status is written, as
+	//     SetRemoteConfigState does (the hash is not the desired one, or is
+	//     marked failed already).
+	//
+	// The result carries the stored desired, failed and retry hashes after the
+	// call, whatever the outcome, so that a caller with an older cache learns
+	// them. A write of the retry column or of failed_config_hash changes what a
+	// replica offers: the caller publishes AgentDesiredChanged for it, as for
+	// SetFailedConfig. A missing agent is ErrNotFound.
+	SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (RestartReportResult, error)
 	// SetFailedConfig records that the agent reported FAILED for hash.
 	SetFailedConfig(ctx context.Context, id domain.AgentID, hash domain.Hash) error
-	// ClearFailedConfig clears failed_config_hash (operator "resync").
+	// ClearFailedConfig clears failed_config_hash and restart_retry_config_hash
+	// (operator "resync" and "retry failed"): an explicit retry starts with a
+	// fresh budget for the one retry after a supervisor restart.
 	ClearFailedConfig(ctx context.Context, id domain.AgentID) error
 
 	AppendEvents(ctx context.Context, events []domain.AgentEvent) error
@@ -277,6 +304,26 @@ type AgentStore interface {
 	ListEvents(ctx context.Context, id domain.AgentID, limit int, beforeID int64) ([]domain.AgentEvent, error)
 	DeleteEventsBefore(ctx context.Context, before time.Time) (int64, error)
 }
+
+// RestartReportResult is the result of AgentStore.SetRestartReport: the outcome
+// and the assignment hashes as stored after the call.
+type RestartReportResult struct {
+	Outcome RestartReportOutcome
+	Desired domain.Hash
+	Failed  domain.Hash
+	Retry   domain.Hash
+}
+
+// RestartReportOutcome is the outcome of AgentStore.SetRestartReport.
+type RestartReportOutcome string
+
+// The outcomes of AgentStore.SetRestartReport.
+const (
+	RestartReportRepeat    RestartReportOutcome = "repeat"
+	RestartReportGranted   RestartReportOutcome = "granted"
+	RestartReportExhausted RestartReportOutcome = "exhausted"
+	RestartReportStored    RestartReportOutcome = "stored"
+)
 
 // -------------------------------------------------------------- Configs ----
 

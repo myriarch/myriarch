@@ -112,7 +112,13 @@ type Behavior struct {
 	// ValidateConfig models supervisor validate_config: true: an invalid config
 	// is reported FAILED and the old config simply keeps running, there is no
 	// APPLIED report for the previous hash afterwards.
-	ValidateConfig         bool     `yaml:"validateConfig"`
+	ValidateConfig bool `yaml:"validateConfig"`
+	// FailApplyOnRestart models supervisor 0.166.0 and newer: after a restart
+	// during an apply, the stored APPLYING is reported as FAILED with the hash
+	// that was being applied and the upstream message (docs/design/upstream-notes.md,
+	// "Restart while a remote config is applying"). Off: the new process reports
+	// the config it runs, as older supervisors do.
+	FailApplyOnRestart     bool     `yaml:"failApplyOnRestart"`
 	UpdaterInstallDuration DurRange `yaml:"updaterInstallDuration"`
 	UpdateFailureRate      float64  `yaml:"updateFailureRate"`
 	// VersionAfterUpdate: "offered" (default) or "unchanged".

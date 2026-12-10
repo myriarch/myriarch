@@ -73,6 +73,7 @@ the simulation, for example:
 | `configFailureRate`, `unhealthyAfterApplyRate`, `updateFailureRate`, `offlineChurnRate` | Probabilities between 0 and 1. |
 | `failConfigsContaining` | A configuration that contains this text always fails (`simulate-config-failure` in the shipped profiles). |
 | `validateConfig` | Like `validate_config` of the supervisor: an invalid configuration is reported `FAILED` and the old one keeps running. |
+| `failApplyOnRestart` | Like a supervisor of 0.166.0 or newer: a restart during an apply reports the interrupted apply as `FAILED` with its hash and the message "Remote configuration application was interrupted by a Supervisor restart". Off by default. |
 | `reconnectOnUpgrade` | A version change drops the connection and reconnects, as when the supervisor is restarted. |
 | `versionAfterUpdate` | `offered` (default) or `unchanged`. |
 

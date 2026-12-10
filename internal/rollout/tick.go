@@ -959,8 +959,14 @@ func (rc *runCtx) evalConfig(i int, t *domain.RolloutTarget, ag *domain.Agent) b
 			return true // claimed but never pushed (crash/leader change): push again
 		}
 		reported := ag.RemoteConfig.LastHash.String() == toRef
+		// A FAILED that the server granted its one retry (the supervisor restarted
+		// while it applied the configuration, docs/design/opamp-server.md,
+		// "Supervisor restart during an apply") is not a failure yet: the marker
+		// equals the hash and the failed marker does not. Any later FAILED for the
+		// hash sets the failed marker, and a repeat of the report writes nothing.
+		retrying := ag.Assignment.RestartRetryConfigHash.String() == toRef && ag.Assignment.FailedConfigHash.String() != toRef
 		failedByAgent := ag.Assignment.FailedConfigHash.String() == toRef ||
-			(reported && ag.RemoteConfig.Status == domain.RemoteConfigFailed && fresh(ag.RemoteConfig.UpdatedAt, t.StartedAt))
+			(reported && !retrying && ag.RemoteConfig.Status == domain.RemoteConfigFailed && fresh(ag.RemoteConfig.UpdatedAt, t.StartedAt))
 		switch {
 		case failedByAgent:
 			msg := "agent rejected the configuration"

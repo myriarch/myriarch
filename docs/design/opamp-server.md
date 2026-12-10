@@ -198,7 +198,8 @@ The store interfaces define the semantics; the PostgreSQL implementation follows
     ends with the ID so pagination is stable.
   - Facets are disjunctive: the count of one facet ignores the filter on its own dimension. Facets exist for status,
     health, kind, version, fleet (empty means unassigned), OS, site type, country and config sync state, sorted by count.
-  - `last_seen` is written in batches. Setting the desired config clears the failed marker when the hash changes. A
+  - `last_seen` is written in batches. Setting the desired config clears the failed marker and the
+    [restart retry marker](#supervisor-restart-during-an-apply) when the hash changes. A
     conditional variant sets the desired config only if none is set (bootstrap).
 - GitOps state. Applying a snapshot is one transaction: upsert every object as JSON (including its source), delete the
   ones that disappeared, detect changes by content hash, record the sync, and return the changed object keys
@@ -348,8 +349,9 @@ For each agent message, in this order:
 8. Health is stored recursively with times; an event is written when healthiness flips.
 9. The effective configuration is stored by hash when it changed and is within the size limit (1 MiB default); an empty
    content type means YAML.
-10. A remote config status is stored. `FAILED` for the desired hash marks that hash as failed. Events `config_applied`
-    and `config_failed`. A report of `APPLYING` also feeds the rule for a
+10. A remote config status is stored. `FAILED` for the desired hash marks that hash as failed, with one exception: the
+    report of a [supervisor restart during an apply](#supervisor-restart-during-an-apply) gets one retry first. Events
+    `config_applied` and `config_failed`. A report of `APPLYING` also feeds the rule for a
     [stale `APPLYING`](#stale-applying-after-a-reconnect).
 11. Available components are stored by hash. If only the hash arrives and the set is unknown, the server asks for the
     components. When the set of a collector changed, the assignment runs again, because the rendering validates against it.
@@ -476,13 +478,62 @@ only a pooled HTTP session reads the agent, once, when an offer is due.
   again: the repeated offer makes it report `APPLIED` before the collector has proven healthy, and with
   `automatic_config_rollback` it records the configuration as the last working one.
 
+### Supervisor restart during an apply
+
+A supervisor of 0.166.0 or newer that restarts while it applies a remote configuration (a reboot of the host, or the
+restart of a version update) reports the stored apply as `FAILED`, with the original hash and the message "Remote
+configuration application was interrupted by a Supervisor restart"
+([upstream notes](upstream-notes.md#restart-while-a-remote-config-is-applying)). The host is healthy and the configuration
+was never judged, but the base rule would mark the hash failed for good, and the target of a configuration rollout would
+fail until an operator retries it. The server therefore offers the hash once more, once per agent and hash.
+
+- **The match.** A report is a *restart report* when its status is `FAILED`, its hash is set and its message contains
+  `interrupted by a Supervisor restart`. The match is a substring of an upstream text. If upstream changes the message,
+  only the retry is lost and the base rule applies again.
+- **The budget is stored with the agent**, in the column `restart_retry_config_hash` (the hash for which the retry has been
+  used), next to the failed marker. It is not kept per connection: the restarted supervisor always reports on a new
+  connection, so a budget per connection would be renewed by every restart. It is cleared when the desired hash changes (a
+  new hash gets a new budget) and by *Retry failed* and *Resync*, so that an explicit retry starts with a fresh budget. It is
+  not part of the API. A grant and the second failure publish `AgentDesiredChanged` for the agent, so that the pooled HTTP
+  sessions of the other replicas re-read the row on their next poll; the delay of the bus is a short window in which such a
+  session still holds the older state.
+- **The first restart report** for the desired hash, when the hash is not marked failed, is *granted*: the status is stored
+  and the budget is set to the hash, in one write. The failed marker is not set. The reply to the same message offers the
+  hash again (the reconcile step offers a hash that is not marked failed and that the agent reports with the status
+  `FAILED`). The agent event `config_failed` is written once, with `details.restartRetry` `true`, and its message says that
+  the configuration is offered once more.
+- **A repeat is never a failure.** The same report (same status, hash and message as the stored one) arrives at least twice:
+  in the first message of the new connection and in the reply to the request for the full state, and again after every later
+  reconnect. A repeat writes nothing, changes no marker and writes no event.
+- **The second failure.** A restart report that differs from the stored status (typically after `APPLYING` for the hash,
+  which the supervisor reports after the offer) while the budget equals the hash marks the hash failed, as the base rule does.
+  *Retry failed* or *Resync* recovers it.
+- **Every other `FAILED`** keeps the base rule. Another message for the desired hash marks it failed at once; the server logs
+  that at debug level with the agent ID and the hash, never with the message text. A `FAILED` for a hash that is not the
+  desired one is only stored, and a restart report for a hash that is marked failed already only updates the status.
+- **The decision is made on the stored row, not on the cache**, in one transaction (`SELECT ... FOR UPDATE`, then
+  `UPDATE`). The polls of one agent over HTTP are spread over the replicas, and the cache of a pooled session can be older
+  than a status that another replica stored; a cached decision could take the repeat on one replica for a new status and
+  count it as the second failure, or take the real second report for a repeat. The store method returns the stored desired, failed and budget hashes with one of four outcomes, and the session cache takes the hashes over for every outcome:
+  *repeat* (nothing is written), *granted*, *exhausted* (the status is written and the failed marker is set) or *stored*
+  (only the status is written, as for any other status; for example when the desired hash changed in between). The status
+  and the budget are written together, so the rollout engine never sees the granted `FAILED` without its marker. A reconnect,
+  a new pooled session or another replica does not renew the budget.
+- **The rollout engine** does not fail a configuration target on a `FAILED` for its hash while the budget equals the hash and
+  the failed marker does not. The target waits for `APPLIED` (then `verifying`), for the failed marker (then it fails with the
+  usual message) or for the `applyTimeout` of its policy. Any later `FAILED` for the hash sets the failed marker.
+- **A rolling update** from v0.4.x: a replica of the previous version marks the hash failed at the first restart report, and
+  it neither reads nor writes the column. While the leader that runs the rollout engine is still a replica of the previous
+  version, the target fails at the first restart report, even when a replica of this version granted the retry. A replica of this version then sees a hash that is marked failed, and the base rule
+  applies: *Retry failed* recovers it.
+
 ### Push path
 
 A subscription on desired-state, command and assignment events reloads each affected local WebSocket agent, reconciles,
 and sends a non-empty reply. The library's send call ignores its context and a write deadline on the socket is reset
 by the WebSocket library, so each send runs in a goroutine and a connection that does not accept the data within
 `sendTimeout` (10 seconds) is closed. At most one push is in flight per connection. HTTP agents receive changes with
-their next poll response. A resync command clears the failed marker and requests the full state.
+their next poll response. A resync command clears the failed marker (and the restart retry marker) and requests the full state.
 
 ### Connection end, leader jobs and shutdown
 
@@ -525,8 +576,8 @@ their next poll response. A resync command clears the failed marker and requests
 - Agent list: `outdated=true` compares with the newest stable release of the distribution (unknown release: none are
   outdated), repeated `attr=k=v` parameters follow the OR-within-key rule, and a summary carries site attributes,
   config sync state and whether an updater is linked.
-- Restart requires the capability and an online agent, else 412. Resync clears the failed marker first, also for offline
-  agents. Delete works only for offline agents. All three are audited.
+- Restart requires the capability and an online agent, else 412. Resync clears the failed marker and the restart retry marker first, also
+  for offline agents. Delete works only for offline agents. All three are audited.
 - Rollout targets list: without `sort` (or with `sort=wave`) targets are ordered by wave, hostname and agent ID, stable
   while statuses change. `sort=activity` orders by status: in_progress and verifying, waiting_window, failed and
   rolled_back, pending, succeeded, skipped, cancelled; ties by wave, hostname, agent ID. Rows can move between pages while
@@ -761,7 +812,8 @@ A target is one agent in a rollout. Statuses: `pending`, `waiting_window`, `in_p
   `policy.healthWait` of the rollout (`GET /rollouts/{id}`), and the web UI shows the remaining time that way, for a
   target and for the latest end among the targets of a wave, with the name, `healthWait`, path and commit of the policy
   snapshot as the source.
-- Failure: `FAILED` for the target configuration hash, `INSTALL_FAILED` of the updater for the offered version (only
+- Failure: `FAILED` for the target configuration hash (the first report of a
+  [supervisor restart during an apply](#supervisor-restart-during-an-apply) is not a failure), `INSTALL_FAILED` of the updater for the offered version (only
   reports after the start of the current attempt count), unhealthy during the wait, offline during the wait,
   `applyTimeout` exceeded, or an executor error.
 - Offline targets wait; after `offlineGracePeriod` from the start of the wave they are `skipped`. Targets outside their

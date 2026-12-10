@@ -249,6 +249,7 @@ func cloneAgent(a domain.Agent) domain.Agent {
 	c.Assignment.AssignedConfigHash = append(domain.Hash(nil), a.Assignment.AssignedConfigHash...)
 	c.Assignment.DesiredConfigHash = append(domain.Hash(nil), a.Assignment.DesiredConfigHash...)
 	c.Assignment.FailedConfigHash = append(domain.Hash(nil), a.Assignment.FailedConfigHash...)
+	c.Assignment.RestartRetryConfigHash = append(domain.Hash(nil), a.Assignment.RestartRetryConfigHash...)
 	c.RemoteConfig.LastHash = append(domain.Hash(nil), a.RemoteConfig.LastHash...)
 	if a.Health != nil {
 		h := *a.Health
@@ -505,6 +506,7 @@ func (a *agentStore) SetDesiredConfig(ctx context.Context, ids []domain.AgentID,
 		}
 		if !ag.Assignment.DesiredConfigHash.Equal(hash) {
 			ag.Assignment.FailedConfigHash = nil
+			ag.Assignment.RestartRetryConfigHash = nil
 		}
 		ag.Assignment.DesiredConfigHash = append(domain.Hash(nil), hash...)
 		ag.UpdatedAt = a.s.now()
@@ -542,8 +544,47 @@ func (a *agentStore) ClearFailedConfig(ctx context.Context, id domain.AgentID) e
 	defer a.s.mu.Unlock()
 	if ag, ok := a.s.agents[id]; ok {
 		ag.Assignment.FailedConfigHash = nil
+		ag.Assignment.RestartRetryConfigHash = nil
 	}
 	return nil
+}
+
+// SetRestartReport follows the rules of the postgres store under the lock.
+func (a *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportResult, error) {
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	ag, ok := a.s.agents[id]
+	if !ok {
+		return store.RestartReportResult{}, domain.ErrNotFound
+	}
+	cur := ag.RemoteConfig
+	as := &ag.Assignment
+	result := func(out store.RestartReportOutcome) store.RestartReportResult {
+		return store.RestartReportResult{Outcome: out,
+			Desired: append(domain.Hash(nil), as.DesiredConfigHash...), Failed: append(domain.Hash(nil), as.FailedConfigHash...),
+			Retry: append(domain.Hash(nil), as.RestartRetryConfigHash...)}
+	}
+	if cur.Status == st.Status && cur.LastHash.Equal(st.LastHash) && cur.ErrorMessage == st.ErrorMessage {
+		return result(store.RestartReportRepeat), nil
+	}
+	out := store.RestartReportStored
+	if !st.LastHash.IsZero() && as.DesiredConfigHash.Equal(st.LastHash) && !as.FailedConfigHash.Equal(st.LastHash) {
+		if as.RestartRetryConfigHash.Equal(st.LastHash) {
+			out = store.RestartReportExhausted
+			as.FailedConfigHash = append(domain.Hash(nil), st.LastHash...)
+		} else {
+			out = store.RestartReportGranted
+			as.RestartRetryConfigHash = append(domain.Hash(nil), st.LastHash...)
+		}
+	}
+	ag.RemoteConfig = st
+	ag.RemoteConfig.LastHash = append(domain.Hash(nil), st.LastHash...)
+	if ag.RemoteConfig.UpdatedAt == nil {
+		now := a.s.now()
+		ag.RemoteConfig.UpdatedAt = &now
+	}
+	ag.UpdatedAt = a.s.now()
+	return result(out), nil
 }
 
 func (a *agentStore) AppendEvents(ctx context.Context, events []domain.AgentEvent) error {

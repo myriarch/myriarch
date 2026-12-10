@@ -4,7 +4,9 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"sort"
@@ -34,7 +36,7 @@ SELECT a.id, a.kind, a.service_name, a.service_version, a.hostname, a.os_type, a
   a.healthy, a.health_status, a.health_last_error, a.health_start_time, a.component_health, a.health_updated_at,
   a.remote_config_status, a.remote_config_hash, a.remote_config_error, a.remote_config_updated_at,
   a.effective_config_hash, a.effective_config_updated_at, a.available_components_hash, a.package_statuses,
-  a.fleet_name, a.assigned_config_hash, a.desired_config_hash, a.failed_config_hash,
+  a.fleet_name, a.assigned_config_hash, a.desired_config_hash, a.failed_config_hash, a.restart_retry_config_hash,
   a.target_version, a.assignment_error, a.assigned_at,
   a.enrollment_token_id, a.first_seen_at, a.updated_at,
   COALESCE(a.linked_agent_id, ul.id) AS link_id,
@@ -85,6 +87,7 @@ func scanAgent(r rowScanner) (*domain.Agent, error) {
 		pkgStatuses                 []byte
 		fleet                       *string
 		assigned, desired, failed   []byte
+		restartRetry                []byte
 		targetVersion, assignErr    string
 		assignedAt                  *time.Time
 		enrollID                    *uuid.UUID
@@ -99,7 +102,7 @@ func scanAgent(r rowScanner) (*domain.Agent, error) {
 		&healthy, &healthStatus, &healthErr, &healthStart, &compHealth, &healthUpdated,
 		&rcStatus, &rcHash, &rcErr, &rcUpdated,
 		&effHash, &effUpdated, &compsHash, &pkgStatuses,
-		&fleet, &assigned, &desired, &failed,
+		&fleet, &assigned, &desired, &failed, &restartRetry,
 		&targetVersion, &assignErr, &assignedAt,
 		&enrollID, &a.FirstSeenAt, &a.UpdatedAt,
 		&linkID, &linkOnline, &linkAmbiguous, &certSubject)
@@ -161,7 +164,8 @@ func scanAgent(r rowScanner) (*domain.Agent, error) {
 
 	a.Assignment = domain.AgentAssignment{
 		AssignedConfigHash: domain.Hash(assigned), DesiredConfigHash: domain.Hash(desired), FailedConfigHash: domain.Hash(failed),
-		TargetVersion: targetVersion, Error: assignErr, AssignedAt: utcPtr(assignedAt),
+		RestartRetryConfigHash: domain.Hash(restartRetry),
+		TargetVersion:          targetVersion, Error: assignErr, AssignedAt: utcPtr(assignedAt),
 	}
 	if fleet != nil {
 		a.Assignment.FleetName = *fleet
@@ -962,6 +966,7 @@ func (s *agentStore) SetDesiredConfig(ctx context.Context, ids []domain.AgentID,
 	}
 	_, err := s.db.q.Exec(ctx, `UPDATE agents SET
     failed_config_hash = CASE WHEN desired_config_hash IS DISTINCT FROM $2 THEN NULL ELSE failed_config_hash END,
+    restart_retry_config_hash = CASE WHEN desired_config_hash IS DISTINCT FROM $2 THEN NULL ELSE restart_retry_config_hash END,
     desired_config_hash = $2, updated_at = now()
 WHERE id = ANY($1)`, ids, hashArg(hash))
 	return dbErr("agents.setDesiredConfig", err)
@@ -981,6 +986,64 @@ WHERE id = ANY($1) AND desired_config_hash IS NULL RETURNING id`, ids, hashArg(h
 	return out, dbErr("agents.setDesiredConfigIfUnset", err)
 }
 
+// SetRestartReport implements store.AgentStore.
+func (s *agentStore) SetRestartReport(ctx context.Context, id domain.AgentID, st domain.RemoteConfigState) (store.RestartReportResult, error) {
+	status := string(st.Status)
+	if status == "" {
+		status = string(domain.RemoteConfigUnset)
+	}
+	msg := cleanText(st.ErrorMessage)
+	hash := []byte(st.LastHash)
+	var res store.RestartReportResult
+	err := s.db.withTx(ctx, func(q querier) error {
+		var curStatus, curErr string
+		var curHash, desired, failed, retry []byte
+		err := q.QueryRow(ctx, `SELECT remote_config_status, remote_config_hash, remote_config_error,
+    desired_config_hash, failed_config_hash, restart_retry_config_hash FROM agents WHERE id = $1 FOR UPDATE`, id).
+			Scan(&curStatus, &curHash, &curErr, &desired, &failed, &retry)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("agents.setRestartReport: %w", domain.ErrNotFound)
+		}
+		if err != nil {
+			return dbErr("agents.setRestartReport", err)
+		}
+		if curStatus == status && bytes.Equal(curHash, hash) && curErr == msg {
+			res = store.RestartReportResult{Outcome: store.RestartReportRepeat, Desired: desired, Failed: failed, Retry: retry}
+			return nil
+		}
+		out := store.RestartReportStored
+		var setRetry, setFailed bool
+		if len(hash) > 0 && bytes.Equal(desired, hash) && !bytes.Equal(failed, hash) {
+			if bytes.Equal(retry, hash) {
+				out, setFailed = store.RestartReportExhausted, true
+			} else {
+				out, setRetry = store.RestartReportGranted, true
+			}
+		}
+		_, err = q.Exec(ctx, `UPDATE agents SET remote_config_status = $2, remote_config_hash = $3, remote_config_error = $4,
+    remote_config_updated_at = COALESCE($5, now()),
+    restart_retry_config_hash = CASE WHEN $6 THEN $3 ELSE restart_retry_config_hash END,
+    failed_config_hash = CASE WHEN $7 THEN $3 ELSE failed_config_hash END,
+    updated_at = now() WHERE id = $1`,
+			id, status, hash, msg, timePtrArg(st.UpdatedAt), setRetry, setFailed)
+		if err != nil {
+			return dbErr("agents.setRestartReport", err)
+		}
+		if setRetry {
+			retry = hash
+		}
+		if setFailed {
+			failed = hash
+		}
+		res = store.RestartReportResult{Outcome: out, Desired: desired, Failed: failed, Retry: retry}
+		return nil
+	})
+	if err != nil {
+		return store.RestartReportResult{}, err
+	}
+	return res, nil
+}
+
 // SetFailedConfig implements store.AgentStore.
 func (s *agentStore) SetFailedConfig(ctx context.Context, id domain.AgentID, hash domain.Hash) error {
 	tag, err := s.db.q.Exec(ctx, `UPDATE agents SET failed_config_hash = $2, updated_at = now() WHERE id = $1`, id, hashArg(hash))
@@ -992,7 +1055,7 @@ func (s *agentStore) SetFailedConfig(ctx context.Context, id domain.AgentID, has
 
 // ClearFailedConfig implements store.AgentStore.
 func (s *agentStore) ClearFailedConfig(ctx context.Context, id domain.AgentID) error {
-	tag, err := s.db.q.Exec(ctx, `UPDATE agents SET failed_config_hash = NULL, updated_at = now() WHERE id = $1`, id)
+	tag, err := s.db.q.Exec(ctx, `UPDATE agents SET failed_config_hash = NULL, restart_retry_config_hash = NULL, updated_at = now() WHERE id = $1`, id)
 	if err != nil {
 		return dbErr("agents.clearFailedConfig", err)
 	}

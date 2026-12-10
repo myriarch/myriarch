@@ -189,15 +189,21 @@ type RemoteConfigState struct {
 //     OpAMP layer MUST NOT re-offer this hash automatically (prevents
 //     apply/rollback loops with supervisor automatic_config_rollback). Cleared
 //     when DesiredConfigHash changes or by a "resync" action.
+//   - RestartRetryConfigHash: the desired hash for which the one retry after a
+//     supervisor restart during an apply was used (docs/design/opamp-server.md,
+//     "Supervisor restart during an apply"). Cleared when DesiredConfigHash
+//     changes, like FailedConfigHash, and by "resync" and "retry failed". Never
+//     shown in the API.
 //   - TargetVersion: collector version the fleet wants (from GitOps).
 type AgentAssignment struct {
-	FleetName          string     `json:"fleetName,omitempty"`
-	AssignedConfigHash Hash       `json:"assignedConfigHash,omitempty"`
-	DesiredConfigHash  Hash       `json:"desiredConfigHash,omitempty"`
-	FailedConfigHash   Hash       `json:"failedConfigHash,omitempty"`
-	TargetVersion      string     `json:"targetVersion,omitempty"`
-	Error              string     `json:"error,omitempty"`
-	AssignedAt         *time.Time `json:"assignedAt,omitempty"`
+	FleetName              string     `json:"fleetName,omitempty"`
+	AssignedConfigHash     Hash       `json:"assignedConfigHash,omitempty"`
+	DesiredConfigHash      Hash       `json:"desiredConfigHash,omitempty"`
+	FailedConfigHash       Hash       `json:"failedConfigHash,omitempty"`
+	RestartRetryConfigHash Hash       `json:"-"`
+	TargetVersion          string     `json:"targetVersion,omitempty"`
+	Error                  string     `json:"error,omitempty"`
+	AssignedAt             *time.Time `json:"assignedAt,omitempty"`
 }
 
 // UpdaterLink links a collector agent and its myriarch-updater agent.
