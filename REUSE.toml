@@ -41,6 +41,7 @@ path = [
   "ci/license-allowlist.txt",
   "ci/license-overrides.txt",
   "ci/vulncheck-allowlist.txt",
+  "ci/workflow-caches.txt",
   "ci/workflow-permissions.txt",
   "ci/workflow-secrets.txt",
   "ci/tests/testdata/workflows/**",

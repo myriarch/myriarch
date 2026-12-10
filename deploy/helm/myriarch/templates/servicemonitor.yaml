@@ -16,8 +16,15 @@ spec:
   selector:
     matchLabels:
       {{- include "myriarch.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: metrics
   endpoints:
     - port: metrics
       path: /metrics
       interval: {{ .Values.serviceMonitor.interval }}
+      # The series keep job="<fullname>", the label that the PrometheusRule and the dashboards select by; without this the job
+      # would be the name of the metrics Service (<fullname>-metrics).
+      relabelings:
+        - action: replace
+          targetLabel: job
+          replacement: {{ include "myriarch.fullname" . | quote }}
 {{- end }}

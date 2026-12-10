@@ -1202,8 +1202,23 @@
           "$ref": "#/$defs/port"
         },
         "metricsPort": {
-          "description": "Port of the metrics endpoint.",
+          "description": "Port of the metrics endpoint, served by the ClusterIP Service <fullname>-metrics.",
           "$ref": "#/$defs/port"
+        },
+        "allowExternalType": {
+          "description": "Confirm a Service of the type LoadBalancer or NodePort, which publishes port 8080 outside the cluster. Rendering fails without it for these types.",
+          "type": "boolean"
+        },
+        "loadBalancerSourceRanges": {
+          "description": "Source ranges (CIDRs) that may reach a Service of the type LoadBalancer. Rendered for that type only.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cidr"
+          }
+        },
+        "externalTrafficPolicy": {
+          "description": "Traffic policy of a Service of the type LoadBalancer or NodePort. Unset keeps the default of the cluster.",
+          "enum": ["Cluster", "Local"]
         },
         "annotations": {
           "description": "Annotations of the Service.",
@@ -1218,6 +1233,10 @@
       "properties": {
         "enabled": {
           "description": "Render the NetworkPolicy.",
+          "type": "boolean"
+        },
+        "allowTrustedProxiesWithoutPolicy": {
+          "description": "Only with enabled false: confirm that a policy outside this chart limits the sources of port 8080 while config.server.trustedProxies or config.opamp.clientCertHeader is set. Rendering fails without it.",
           "type": "boolean"
         },
         "ingress": {

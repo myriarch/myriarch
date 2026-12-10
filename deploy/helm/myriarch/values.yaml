@@ -383,11 +383,18 @@ openshift:
 
 # --- Network -------------------------------------------------------------------------------
 service:
-  # Service type.
+  # Service type. LoadBalancer and NodePort publish port 8080 outside the cluster and need allowExternalType (rendering fails
+  # otherwise). The metrics are on the ClusterIP Service <fullname>-metrics while config.server.metricsListenAddr keeps its own port (the default :9090).
   type: ClusterIP
+  # Confirm a Service of the type LoadBalancer or NodePort. Limit the sources of a LoadBalancer with loadBalancerSourceRanges; for NodePort use the firewall of the nodes and the policy of the cluster.
+  allowExternalType: false
+  # Source ranges (CIDRs) that may reach a Service of the type LoadBalancer; rendered for that type only. Example: [203.0.113.0/24]
+  loadBalancerSourceRanges: []
+  # Cluster or Local, for the types LoadBalancer and NodePort (Local keeps the address of the client; unset = the default of the cluster).
+  # externalTrafficPolicy: Local
   # Port of the HTTP service (UI, REST, OpAMP).
   port: 8080
-  # Port of the metrics endpoint.
+  # Port of the metrics endpoint, served by the ClusterIP Service <fullname>-metrics.
   metricsPort: 9090
   # Annotations of the Service.
   annotations: {}
@@ -398,6 +405,9 @@ service:
 # A CNI with NetworkPolicy support is a prerequisite (otherwise the policy has no effect).
 networkPolicy:
   enabled: true
+  # Only for enabled=false: confirms that a policy outside this chart limits the sources of port 8080 while
+  # config.server.trustedProxies or config.opamp.clientCertHeader is set (rendering fails otherwise).
+  allowTrustedProxiesWithoutPolicy: false
   ingress:
     # Sources for port 8080 (UI/REST/OpAMP) in NetworkPolicy "from" format, for example the namespace of the ingress
     # controller or Gateway, and collector gateways in the cluster that talk to myriarchd directly. MANDATORY (rendering
@@ -617,7 +627,7 @@ serviceMonitor:
 
 # Prometheus Operator PrometheusRule with the alerts of the server (no leader, more than one leader, replicas not ready, metrics not
 # reachable, dropped and rejected OpAMP connections, failing GitOps sync, release tracker, rollouts, notifications and housekeeping).
-# The rules select the metrics by job (the name of the Service, which the ServiceMonitor of this chart gives to the series) and by the
+# The rules select the metrics by job (the full name of the chart, which the ServiceMonitor of this chart sets on the series) and by the
 # namespace of the release, and the replica alert compares with replicaCount and needs kube-state-metrics. A cluster that applies
 # rules with kubectl renders them with helm template --set prometheusRule.enabled=true --show-only templates/prometheusrule.yaml (docs/operations/monitoring.md).
 # The cluster needs the CRD monitoring.coreos.com before this is enabled, otherwise helm install fails. There is no dashboard.

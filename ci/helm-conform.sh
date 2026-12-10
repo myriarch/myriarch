@@ -441,6 +441,46 @@ else
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------
+# the metrics Service, the ServiceMonitor and the external Service type: the metrics are on a ClusterIP Service of their own, the
+# ServiceMonitor selects only that Service, and the series keep the job label that the PrometheusRule selects by
+# ---------------------------------------------------------------------------------------------------------------------
+if run_case metrics-service --set serviceMonitor.enabled=true --set prometheusRule.enabled=true \
+    --set service.type=LoadBalancer --set service.allowExternalType=true --set service.externalTrafficPolicy=Local \
+    --set-json 'service.loadBalancerSourceRanges=["203.0.113.0/24"]'; then
+  c=metrics-service
+  # the Services of one release are cut out by name first (see "one")
+  main() { yq 'select(.kind == "Service" and .metadata.name == "myriarch")' "${out}/${c}.yaml" | yq "$1"; }
+  met() { yq 'select(.kind == "Service" and .metadata.name == "myriarch-metrics")' "${out}/${c}.yaml" | yq "$1"; }
+  sm() { one "${c}" ServiceMonitor "$1"; }
+  expect "${c}" "the main Service: type, ports, source ranges and traffic policy" "LoadBalancer http 203.0.113.0/24 Local" \
+    "$(main ".spec.type") $(main "[.spec.ports[].name] | join(\",\")") $(main ".spec.loadBalancerSourceRanges[0]") $(main ".spec.externalTrafficPolicy")"
+  expect "${c}" "the metrics Service: ClusterIP with the port metrics only, no traffic policy" "ClusterIP metrics 9090 null" \
+    "$(met ".spec.type") $(met "[.spec.ports[].name] | join(\",\")") $(met ".spec.ports[0].port") $(met ".spec.externalTrafficPolicy")"
+  # the ServiceMonitor selects the metrics Service and not the main Service: every selector label is a label of the first and one of
+  # them is missing from the second
+  sel="$(sm ".spec.selector.matchLabels | to_entries | map(.key + \"=\" + .value) | sort | join(\",\")")"
+  mlabels="$(met ".metadata.labels | to_entries | map(.key + \"=\" + .value) | sort | join(\",\")")"
+  mainlabels="$(main ".metadata.labels | to_entries | map(.key + \"=\" + .value) | sort | join(\",\")")"
+  covers() { # <selector> <labels>: every entry of the selector is among the labels
+    local e
+    for e in ${1//,/ }; do case ",$2," in *",${e},"*) ;; *) return 1 ;; esac; done
+  }
+  if covers "${sel}" "${mlabels}"; then :; else fail_case "${c}" "the ServiceMonitor selector (${sel}) does not match the metrics Service"; fi
+  if covers "${sel}" "${mainlabels}"; then fail_case "${c}" "the ServiceMonitor selector (${sel}) also matches the main Service"; fi
+  # the job label of the series is the full name of the chart, which the PrometheusRule selects by
+  expect "${c}" "the ServiceMonitor sets job to the full name of the chart" "job replace myriarch" \
+    "$(sm ".spec.endpoints[0].relabelings[0].targetLabel") $(sm ".spec.endpoints[0].relabelings[0].action") $(sm ".spec.endpoints[0].relabelings[0].replacement")"
+  expect "${c}" "the PrometheusRule selects by that job" "true" \
+    "$(one ${c} PrometheusRule '[.spec.groups[].rules[].expr | select(test("job=\"myriarch\""))] | length > 0')"
+  expect "${c}" "the endpoint scrapes the port of the metrics Service" "metrics" "$(sm ".spec.endpoints[0].port")"
+fi
+# the trusted proxies with an equivalent policy outside the chart: no NetworkPolicy, and the same rendering as with it otherwise
+if run_case trusted-proxies-external-policy --set networkPolicy.enabled=false --set networkPolicy.allowTrustedProxiesWithoutPolicy=true \
+    --set-json 'config.server.trustedProxies=["10.0.0.0/8"]'; then
+  expect trusted-proxies-external-policy "no NetworkPolicy" "" "$(q trusted-proxies-external-policy 'select(.kind == "NetworkPolicy") | .kind')"
+fi
+
+# ---------------------------------------------------------------------------------------------------------------------
 # profiles
 # ---------------------------------------------------------------------------------------------------------------------
 check_openshift_profile() { # case

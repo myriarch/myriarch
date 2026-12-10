@@ -370,7 +370,7 @@ policy_tree() { # <name> <old> <new>: copy of .github and the lists, one replace
   local t="${W}/pol-$1"
   rm -rf "${t}"; mkdir -p "${t}/ci"
   cp -R "${ROOT}/.github" "${t}/.github"
-  cp "${CI_DIR}/workflow-permissions.txt" "${CI_DIR}/workflow-secrets.txt" "${t}/ci/"
+  cp "${CI_DIR}/workflow-permissions.txt" "${CI_DIR}/workflow-secrets.txt" "${CI_DIR}/workflow-caches.txt" "${t}/ci/"
   [ -z "${2:-}" ] || python3 -I - "${t}/.github/workflows/artifacthub.yml" "$2" "$3" <<'PY'
 import sys
 p, old, new = sys.argv[1:4]

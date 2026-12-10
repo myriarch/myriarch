@@ -103,7 +103,19 @@ Rules
       read the same for this check and for a YAML parser: a file that is not UTF-8 is a finding, and so is a file with
       U+0085, U+2028 or U+2029 (line breaks for a parser, zizmor's reader of zizmor.yml included, but not for this check,
       which splits at LF and CR), a control character other than TAB, LF and CR, DEL, a C1 control character or a byte order
-      mark. The rules R1 to R14 read lines, so every one of them depends on this.
+      mark. The rules R1 to R15 read lines, so every one of them depends on this.
+
+  R15 Cache writes only in listed jobs, on main. A step writes a cache when it uses actions/cache or actions/cache/save, or
+      actions/setup-go without `cache: false`, or actions/setup-node without `package-manager-cache: false` or with a
+      `cache:` input other than `false` (actions/cache/restore only reads and is allowed everywhere). A job (of a
+      workflow) or a local action with such a step is allowed when both hold: (1) ci/workflow-caches.txt lists
+      "<workflow file> <job>", or for a local action "actions/<directory>/action.yml steps"; (2) every such step has an
+      `if:` that limits it to runs on main: `github.ref == 'refs/heads/main'` alone or as one operand of `&&` (no `||`, no
+      parentheses). A listed workflow must also run on a trigger on which main can run: a workflow that has only
+      `pull_request` triggers never writes a cache. The jobs that call a local action are not writers themselves: the
+      entry of the action covers it. release.yml is left to R13, which allows no cache there. A stale line (no such
+      workflow, action or job, or a job without a cache write), a malformed line and a duplicate line fail too. The rule reads
+      the workflow with the reader of R12 and R13.
 
 --remote (needs network, for updating pins): `git ls-remote` for every pinned action and a comparison of the SHA with
 the tag that the comment names.
@@ -151,6 +163,10 @@ ALLOW_WORKFLOW = re.compile(r"^[A-Za-z0-9._-]+\.ya?ml$", re.I)
 WORKFLOW_FILE = re.compile(r"\.ya?ml$", re.I)  # a file below .github/workflows that GitHub runs as a workflow
 ACTION_FILE = re.compile(r"^action\.ya?ml$", re.I)  # the metadata file of a local action
 ALLOW_JOB = re.compile(r"^[A-Za-z0-9_-]+$")
+ALLOW_CACHE_FILE = re.compile(r"^(?:[A-Za-z0-9._-]+\.ya?ml|actions/[A-Za-z0-9._-]+/action\.ya?ml)$", re.I)  # R15: a workflow file or a local action
+CACHE_ACTION_STEPS = "steps"  # R15: the job column of the entry of a local action
+MAIN_GUARD = re.compile(r"""^github\.ref\s*==\s*(?:'refs/heads/main'|"refs/heads/main")$""")
+PUSH_TRIGGERS = ("push", "schedule", "workflow_dispatch", "workflow_call", "repository_dispatch", "release")  # R15: triggers of a run on main
 ALLOW_SECRET = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 ZIZMOR_AUDIT = re.compile(r"^[a-z][a-z0-9-]*$")
 # an entry of `ignore:` in zizmor.yml: zizmor compares it with the base name of the file, so a directory never matches
@@ -974,6 +990,10 @@ class Checker:
         self.secrets_file = os.path.join(self.root, "ci", "workflow-secrets.txt")
         self.secret_entries = self.read_secret_allowlist()  # (workflow file, job, NAME) -> line in ci/workflow-secrets.txt
         self.secret_uses = set()  # (workflow file, job, NAME) of every `KEY: ${{ secrets.NAME }}` in an env: of a job or a step
+        self.cache_file = os.path.join(self.root, "ci", "workflow-caches.txt")
+        self.cache_entries = self.read_cache_allowlist()  # (workflow file or action file, job) -> line in ci/workflow-caches.txt
+        self.cache_writers = set()  # (workflow file or action file, job) of every job with a step that writes a cache
+        self.cache_files = {}  # the workflow and action files that R15 has read -> their job ids ("steps" for a local action)
         self.job_ids = {}  # workflow file -> ids of its jobs
         self.unreadable = set()  # workflow files that are not UTF-8: the other rules cannot read them (R14 reports the file)
 
@@ -1018,6 +1038,28 @@ class Checker:
                     entries[tuple(parts)] = no
         return entries
 
+    def read_cache_allowlist(self):
+        """ci/workflow-caches.txt (R15): "<workflow file> <job>" per line ("actions/<directory>/action.yml steps" for a local
+        action), '#' starts a comment. A malformed or a duplicate line is a finding of its own."""
+        entries = {}
+        p = self.cache_file
+        if not os.path.isfile(p):
+            return entries
+        with open(p, encoding="utf-8") as f:
+            for no, raw in enumerate(f, 1):
+                s = raw.split("#", 1)[0].strip()
+                if not s:
+                    continue
+                parts = s.split()
+                line = " ".join(parts)
+                if len(parts) != 2 or not (ALLOW_CACHE_FILE.match(parts[0]) and ALLOW_JOB.match(parts[1])):
+                    self.add(p, no, "R15", "malformed line '%s' in ci/workflow-caches.txt (expected '<workflow file> <job>')" % line)
+                elif tuple(parts) in entries:
+                    self.add(p, no, "R15", "'%s' is listed again in ci/workflow-caches.txt (first on line %d)" % (line, entries[tuple(parts)]))
+                else:
+                    entries[tuple(parts)] = no
+        return entries
+
     def read_lines(self, path):
         """The lines of a file that zizmor reads as well (a workflow, a local action, zizmor.yml, the Dependabot configuration),
         or None for a file that is not UTF-8. LF, CR and CRLF end a line. A character with which a YAML parser reads the file
@@ -1056,6 +1098,7 @@ class Checker:
         self.rule_run_injection(path, lines)
         self.rule_toolchains(path, lines)
         self.rule_secrets(path, lines, is_workflow)
+        self.rule_caches(path, lines, is_workflow)
         if is_workflow:
             self.rule_schedule_conditions(path, lines)
             self.rule_permissions(path, lines)
@@ -1460,6 +1503,98 @@ class Checker:
             else:
                 continue
             self.add(self.secrets_file, no, "R10", msg)
+
+    # ---- R15: cache writes ------------------------------------------------------------------------------------
+    @staticmethod
+    def cache_write(step):
+        """Why the step writes a cache (a short text), or None. actions/cache/restore only reads."""
+        uses = as_text(step.get("uses"))
+        if uses is None:
+            return None
+        name = uses.split("@", 1)[0]
+        options = as_map(step.get("with")) or {}
+        if name in ("actions/cache", "actions/cache/save"):
+            return name
+        if name == "actions/setup-go" and as_text(options.get("cache")) != "false":
+            return "actions/setup-go caches by default (set 'cache: false')"
+        if name == "actions/setup-node":
+            if as_text(options.get("package-manager-cache")) != "false":
+                return "actions/setup-node caches by default (set 'package-manager-cache: false')"
+            if "cache" in options and as_text(options["cache"]) != "false":
+                return "actions/setup-node with a 'cache:' input"
+        return None
+
+    @staticmethod
+    def main_only(step):
+        """True when the `if:` of the step limits it to runs on main: github.ref == 'refs/heads/main', alone or as an operand of &&."""
+        text = as_text(step.get("if"))
+        if text is None:
+            return False
+        text = text.strip()
+        if text.startswith("${{") and text.endswith("}}"):
+            text = text[3:-2].strip()
+        if "||" in text or "(" in text or ")" in text:
+            return False
+        return any(MAIN_GUARD.match(part.strip()) for part in text.split("&&"))
+
+    def rule_caches(self, path, lines, is_workflow):
+        base = os.path.basename(path)
+        if is_workflow and base.lower() in ("release.yml", "release.yaml"):
+            return  # R13: no cache at all
+        if is_workflow:
+            key = base
+        else:
+            key = os.path.relpath(path, os.path.join(self.root, ".github")).replace(os.sep, "/")
+        self.cache_files[key] = set(self.jobs(lines)) if is_workflow else {CACHE_ACTION_STEPS}
+        if not any(re.search(r"uses:\s*actions/(cache|setup-go|setup-node)", row) for row in lines):
+            return  # no step that could write a cache: nothing to read
+        top = self.read_tree(path, lines, "R15")
+        if top is None:
+            return
+        if is_workflow:
+            jobs = self.job_list(path, "R15", top)
+            bodies = {job: as_map(node) for job, node in jobs.items()}
+            self.cache_files[key] = set(bodies)
+            on_node = top.get("on")
+            triggers = set(on_node.v) if on_node is not None and isinstance(on_node.v, dict) else (
+                set(n.v for n in on_node.v if isinstance(n.v, str)) if on_node is not None and isinstance(on_node.v, list) else (
+                    {on_node.v} if on_node is not None and isinstance(on_node.v, str) else set()))
+        else:
+            runs = as_map(top.get("runs")) or {}
+            bodies = {CACHE_ACTION_STEPS: runs}
+            self.cache_files[key] = {CACHE_ACTION_STEPS}
+            triggers = None
+        for job, body in bodies.items():
+            writes = [(step, why) for step in self.step_list(path, "R15", job, body) for why in [self.cache_write(step)] if why]
+            if not writes:
+                continue
+            self.cache_writers.add((key, job))
+            listed = (key, job) in self.cache_entries
+            what = "job %s" % job if is_workflow else "the local action"
+            for step, why in writes:
+                line = (step.get("uses") or Node("", 1)).line
+                if not listed:
+                    self.add(path, line, "R15", "%s writes a cache (%s) but ci/workflow-caches.txt does not list '%s %s'" % (what, why, key, job))
+                elif not self.main_only(step):
+                    self.add(path, line, "R15", "%s: a step that writes a cache (%s) needs the condition `if: github.ref == 'refs/heads/main'`, so that no pull request writes it" % (what, why))
+            if listed and triggers and not (triggers & set(PUSH_TRIGGERS)):
+                self.add(path, (writes[0][0].get("uses") or Node("", 1)).line, "R15",
+                         "job %s writes a cache, but the workflow runs on pull_request only: a run on main never happens" % job)
+
+    def rule_cache_entries(self):
+        """Stale entries of ci/workflow-caches.txt: the file, the job or the cache write is gone."""
+        for (key, job), no in sorted(self.cache_entries.items(), key=lambda item: item[1]):
+            if key in self.unreadable:
+                continue
+            if key not in self.cache_files:
+                msg = "stale entry: %s does not exist" % key
+            elif job not in self.cache_files[key]:
+                msg = "stale entry: %s has no job %s" % (key, job)
+            elif (key, job) not in self.cache_writers:
+                msg = "stale entry: %s %s has no step that writes a cache" % (key, job)
+            else:
+                continue
+            self.add(self.cache_file, no, "R15", msg)
 
     def rule_schedule_conditions(self, path, lines):
         text = "\n".join(lines)
@@ -1893,6 +2028,7 @@ def main(argv):
     if os.path.isfile(ci):
         c.rule_parity(ci)
     c.rule_secret_entries()
+    c.rule_cache_entries()
     c.rule_zizmor_config()
     for name in ("dependabot.yml", "dependabot.yaml"):
         dep = os.path.join(root, ".github", name)

@@ -1,0 +1,4 @@
+ci/workflow-caches.txt:5: R15: stale entry: build.yml lint has no step that writes a cache
+ci/workflow-caches.txt:6: R15: stale entry: build.yml has no job gone
+ci/workflow-caches.txt:7: R15: stale entry: gone.yml does not exist
+ci/workflow-caches.txt:8: R15: stale entry: actions/setup/action.yml does not exist

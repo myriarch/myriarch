@@ -1,0 +1,34 @@
+# Jobs and local actions that may write a cache; the workflow policy check (ci/check-workflows.py, rule R15) allows nothing else.
+#
+# The entries that a run on main writes are restored by every branch and pull request. The workflows therefore write caches only on
+# main, which runs reviewed code: every other run restores the entries of main with actions/cache/restore, which is allowed everywhere,
+# and saves nothing. A pull request that wrote caches would also evict the entries of main. A step writes a cache when it uses
+# actions/cache or actions/cache/save, or actions/setup-go without `cache: false`, or actions/setup-node without
+# `package-manager-cache: false` (or with a `cache:` input). A job that has such a step is allowed when both hold:
+#
+#   1. This file lists the job, one line in the form
+#
+#        <workflow file> <job id>
+#
+#      for example `ci.yml go-test-native` (the file name as it is below .github/workflows).
+#   2. Every step of the job that writes a cache has `if: github.ref == 'refs/heads/main'`, alone or as one operand of `&&`
+#      (no `||` and no parentheses), and the workflow has a trigger on which a run on main can happen (not pull_request alone).
+#
+# A local action is covered by one line of its own, `actions/<directory>/action.yml steps`, and its cache steps must have the
+# same `if:`. The jobs that call the action are not listed: they write a cache only through it, and only on main. The release
+# workflow is not listed and writes no cache at all (rule R13).
+#
+# Each line needs a review of the job: which cache it writes, which key and path (a restore on a pull request must not
+# get a poisoned entry: the key never comes from the content of a pull request alone), and that no step of the job that runs
+# for a pull request has a way to write one. A line whose workflow file, job or cache write does not exist (any more) fails the
+# check, and so do a malformed and a duplicate line.
+
+# The caches of the Go modules, the build and the tools, written by the jobs that fill them on main
+ci.yml go-test-native
+ci.yml db-matrix
+e2e.yml smoke
+host-e2e.yml linux
+host-e2e.yml windows
+
+# The setup action of every job: the Go caches, the tools and the pnpm store, on main only
+actions/setup/action.yml steps

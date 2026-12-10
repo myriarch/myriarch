@@ -1,0 +1,95 @@
+# Copyright The Myriarch Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Production profile of the server chart, and the values of the guide "Install with Helm" (docs/operations/install-helm.md):
+# two replicas with a PodDisruptionBudget, a NetworkPolicy that admits the Gateway namespace only, trusted proxies, a Gateway
+# API HTTPRoute, GitOps over HTTPS with a token and a webhook secret, a bootstrap admin with a password hash that stays valid,
+# and one declared enrollment token. The chart renders it in CI (ci/helm-conform.sh, case production), and the chart
+# installation test on kind (ci/kind-chart-test.sh) installs it with the overlay hack/kind/values/production-ci.yaml.
+#
+#   helm upgrade --install myriarch ./deploy/helm/myriarch -n myriarch \
+#     -f deploy/helm/myriarch/examples/production.yaml
+#
+# Every host name and address is a documentation placeholder (example.com, RFC 5737). Replace them. Two Secrets hold the
+# secrets; they never belong into this file:
+#   myriarch-secrets          keys database-dsn, git-token and gitops-webhook-secret (the *File fields below point to the
+#                             files of the mounted Secret, /etc/myriarchd/secrets/<key>)
+#   myriarch-bootstrap-admin  key password-hash: the bcrypt hash of the password of the bootstrap admin, made with
+#                             `printf '%s' "$PASSWORD" | myriarchd auth hash-password`
+
+# At least two replicas; the PodDisruptionBudget keeps one of them during a node drain.
+replicaCount: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+config:
+  server:
+    # Exactly the host name of the HTTPRoute below. Agents outside the cluster connect to wss://fleet.example.com/v1/opamp.
+    publicUrl: https://fleet.example.com
+    # REPLACE: the addresses myriarchd sees the connections from, that is the pods of the Gateway data plane (not the
+    # address of the load balancer). X-Forwarded-For and X-Forwarded-Proto are honored only from there.
+    trustedProxies:
+      - 192.0.2.0/24
+  gitops:
+    enabled: true
+    repoUrl: https://git.example.com/fleet/fleet-config.git
+    # Directory of the repository that holds the objects: config for a repository made from the template.
+    path: config
+    auth:
+      # Key git-token of the Secret myriarch-secrets: an access token with read access to the repository.
+      tokenFile: /etc/myriarchd/secrets/git-token
+    # Key gitops-webhook-secret of the Secret myriarch-secrets: the secret of the push webhook of the Git server
+    # (docs/operations/install-helm.md, section "Push webhook").
+    webhookSecretFile: /etc/myriarchd/secrets/gitops-webhook-secret
+  # A Git server at a private address is refused unless its range is allowed here, for example:
+  # outbound:
+  #   allowedCidrs: [198.51.100.0/24]
+  #
+  # Single sign-on: the bootstrap admin below then stays only as a break-glass account (keepWithOidc), and every sign-in
+  # is audited. For the fields see docs/operations/authentication.md; the client secret is the key oidc-client-secret of
+  # the Secret myriarch-secrets.
+  # auth:
+  #   oidc:
+  #     enabled: true
+  #     issuerUrl: https://idp.example.com
+  #     clientId: myriarch
+  #     roleMapping: ...
+
+# Lasting administrator access: a password whose bcrypt hash is the key password-hash of the Secret myriarch-bootstrap-admin.
+# The generated one-time token is switched off (tokenKey: "").
+bootstrapAdmin:
+  enabled: true
+  username: admin
+  existingSecret: myriarch-bootstrap-admin
+  tokenKey: ""
+  passwordHashKey: password-hash
+  # With OIDC: keepWithOidc: true keeps this account as a break-glass login.
+
+httpRoute:
+  enabled: true
+  # The chart creates only the HTTPRoute; the Gateway exists already.
+  parentRefs:
+    - name: gateway
+      namespace: gateway-system
+  hostnames:
+    - fleet.example.com
+  # Confirms that the Gateway listener terminates TLS. The chart cannot check it.
+  tlsTerminatedAtGateway: true
+
+networkPolicy:
+  ingress:
+    # Port 8080 is reachable from the namespace of the Gateway pods only. allowSameNamespace must be false while
+    # trustedProxies is set: otherwise any pod of the namespace could forge the forwarded headers.
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: gateway-system
+    allowSameNamespace: false
+
+# A token that collectors present when they connect. The chart generates the Secret myriarch-enrollment-linux-hosts with
+# a random token; its labels are copied to every agent that registers with it.
+enrollmentTokens:
+  - name: linux-hosts
+    labels:
+      environment: production

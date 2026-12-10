@@ -72,6 +72,7 @@ in the audit log count the proxy for everybody.
 Check: `myriarchd config validate --config myriarchd.yaml` has no warning about empty `server.trustedProxies`.
 Compose: not needed, because `myriarchd` serves TLS itself with no proxy in front; the warning about an empty `server.trustedProxies`
 is expected there. Helm: yes, the chart requires it while an ingress or route is enabled; set the addresses of your Gateway.
+Helm, from v0.5.0: with the NetworkPolicy off, trusted proxies fail the render unless `networkPolicy.allowTrustedProxiesWithoutPolicy` confirms an equivalent policy.
 
 ### 8. Allow only the outbound destinations that you need
 
