@@ -169,15 +169,15 @@ failure after the stop is rolled back.
    download.
 2. Download into the spool directory (`downloads/` below the state directory). Size is limited (default 1 GiB), the
    server has `update.downloadHeaderTimeout` (default 60 seconds) to answer, a stalled read fails after the idle timeout
-   (default 60 seconds), and there is no overall timeout because archives are large. Before the body arrives, the updater
+   (default 60 seconds; the idle timeout also bounds the wait for the answer, so both must be raised to wait longer), and there is no overall timeout because archives are large. Before the body arrives, the updater
    retries a GET that failed for a transient reason: a refused or reset connection, a timeout (also the header timeout), a
    DNS error that is a timeout or temporary, and the answers 429, 502, 503 and 504. It never retries other answers
    (for example 400, 401, 403, 404 or 500), certificate errors, a refused redirect or a cancelled context. At most six
    attempts are made, and no new attempt starts later than six minutes after the first. The wait after the n-th attempt
    is 10 seconds doubled n-1 times, at most 120 seconds, with a jitter of up to 20 percent downwards (10, 20, 40, 80 and
    120 seconds); a `Retry-After` header (seconds or an HTTP date, at most 120 seconds) replaces it, and a value that cannot
-   be read is ignored. An outage that ends within about three and a half minutes, and a cold server replica that holds a
-   download and then answers 503 with `Retry-After`, do not fail the update. After the budget the package status
+   be read is ignored. An outage that ends within about three and a half minutes, and a cold server replica whose fetch ends within about
+   five minutes and that holds a download and then answers 503 with `Retry-After`, do not fail the update. After the budget the package status
    `INSTALL_FAILED` names the cause and the number of attempts, for example
    `download failed after 6 attempts in 4m30s: last answer 503 Service Unavailable`; the rollout engine fails the target
    as for any other `INSTALL_FAILED`, and *Retry failed* starts again. The retries end well within the default

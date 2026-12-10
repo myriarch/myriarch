@@ -119,13 +119,6 @@ func TestCancelledContextIsNotACutBody(t *testing.T) {
 	assert.Zero(t, f.Backoff)
 }
 
-func TestErrorBeforeTheBodyRecordsNothing(t *testing.T) {
-	pe := newProviderEnv(t, 10*time.Minute)
-	_, ok := pe.p.st.failure(sha([]byte("x")))
-	assert.False(t, ok)
-	assert.NoError(t, pe.p.downloadGuard(sha([]byte("x"))))
-}
-
 func TestFailureRecordFromOlderUpdaterReadsAsBefore(t *testing.T) {
 	dir := t.TempDir()
 	raw := `{"packages":{},"failures":{"` + strings.Repeat("ab", 32) + `":{"version":"0.163.0","error":"boom","at":"2026-12-01T12:00:00Z"}}}`

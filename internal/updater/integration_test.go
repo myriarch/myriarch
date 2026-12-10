@@ -6,6 +6,7 @@ package updater
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -574,6 +575,35 @@ func TestUpdaterRetriesA503BeforeTheBody(t *testing.T) {
 	h.srv.waitStatus("", protobufs.PackageStatusEnum_PackageStatusEnum_Installed)
 	assert.Equal(t, "0.163.0", h.active())
 	assert.EqualValues(t, 3, h.art.hits.Load(), "two refused attempts and the download")
+}
+
+// An answer other than 200 before the body (here 404, which is not retried) fails the package but leaves no failure record: the next
+// offer of the same content reaches the artifact server again instead of being refused by the retry brake.
+func TestUpdaterErrorBeforeTheBodyRecordsNoFailure(t *testing.T) {
+	h := newHarness(t)
+	archive := collectorArchive(t, "0.163.0")
+	url := h.art.add("0.163.0", archive)
+	h.art.mu.Lock()
+	delete(h.art.files, "/api/v1/artifacts/0.163.0/content/otelcol-contrib_0.163.0_linux_amd64.tar.gz")
+	h.art.mu.Unlock()
+	h.start()
+	h.srv.waitConnected()
+
+	offer := h.art.offer(url, "v0.163.0", archive)
+	h.srv.offerPackages(map[string]*protobufs.PackageAvailable{"": offer}, sha([]byte("1")))
+	st := h.srv.waitStatus("", protobufs.PackageStatusEnum_PackageStatusEnum_InstallFailed)
+	assert.Contains(t, st.ErrorMessage, "404")
+	assert.Equal(t, "0.162.0", h.active())
+	raw, err := os.ReadFile(filepath.Join(h.cfg.StateDir, "packages.json"))
+	if err == nil {
+		assert.NotContains(t, string(raw), hex.EncodeToString(sha(archive)), "no failure record for the content hash")
+	}
+	hits := h.art.hits.Load()
+
+	h.srv.offerPackages(map[string]*protobufs.PackageAvailable{"": offer}, sha([]byte("2")))
+	h.srv.eventually(func() bool { return h.art.hits.Load() > hits }, "the re-offer reaches the artifact server again")
+	st = h.srv.waitStatus("", protobufs.PackageStatusEnum_PackageStatusEnum_InstallFailed)
+	assert.NotContains(t, st.ErrorMessage, "not retrying for another")
 }
 
 func TestUpdaterCutBodyIsRefusedWithinTheMinute(t *testing.T) {

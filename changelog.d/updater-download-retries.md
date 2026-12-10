@@ -2,7 +2,7 @@
 
 ### Added
 
-- `myriarch-updater` has the setting `update.downloadHeaderTimeout` (default 60 seconds): how long a download waits for the answer of the server ([updater protocol](docs/design/updater-protocol.md#host-side-install-behaviour)).
+- `myriarch-updater` has the setting `update.downloadHeaderTimeout` (default 60 seconds): how long a download waits for the answer of the server, bounded by `update.downloadIdleTimeout` too ([updater protocol](docs/design/updater-protocol.md#host-side-install-behaviour)).
 
 ### Fixed
 
