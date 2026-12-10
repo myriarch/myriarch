@@ -386,7 +386,13 @@ func TestHTTPTransportWorksAndNeverGoesOfflineOnClose(t *testing.T) {
 // ---------------------------------------------------------- slow clients ---
 
 func TestSlowAgentIsDisconnectedAfterSendTimeout(t *testing.T) {
-	r := newRig(t, rigOpts{cfg: func(c *config.OpAMPConfig) { c.SendTimeout = 500 * time.Millisecond; c.MaxMessageSize = 64 << 20 }})
+	// The idle read deadline (twice OfflineAfter) must lie beyond the test's window: it must not take the silent agent
+	// offline while its pushes still fit into the socket buffers; only the send timeout may (the rig runs no offline sweep).
+	r := newRig(t, rigOpts{cfg: func(c *config.OpAMPConfig) {
+		c.SendTimeout = 500 * time.Millisecond
+		c.MaxMessageSize = 64 << 20
+		c.OfflineAfter = 30 * time.Second
+	}})
 	id := newAgentID()
 	a := r.connect("", id, capsCollector)
 	a.send(firstMessage(id, descOpts{host: "slow", version: "0.162.0"}))
