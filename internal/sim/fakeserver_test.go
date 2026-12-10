@@ -235,6 +235,14 @@ func (f *fakeMyriarchd) with(id uuid.UUID, fn func(a *fakeAgent)) {
 	}
 }
 
+// holdsConnection reports whether the server has received a message from the
+// agent and holds its connection.
+func (f *fakeMyriarchd) holdsConnection(id uuid.UUID) bool {
+	ok := false
+	f.with(id, func(a *fakeAgent) { ok = a.conn != nil })
+	return ok
+}
+
 // pushConfig sets the desired config for all collectors and pushes it to the
 // connected ones.
 func (f *fakeMyriarchd) pushConfig(body string, hash []byte) {

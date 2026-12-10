@@ -71,6 +71,7 @@ type runningSim struct {
 	*Simulator
 	cancel context.CancelFunc
 	done   chan struct{}
+	f      *fakeMyriarchd
 }
 
 func startSim(t testing.TB, f *fakeMyriarchd, agents int, p *Profile, mutate func(*Options)) *runningSim {
@@ -85,7 +86,7 @@ func startSim(t testing.TB, f *fakeMyriarchd, agents int, p *Profile, mutate fun
 	s, err := New(opts)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &runningSim{Simulator: s, cancel: cancel, done: make(chan struct{})}
+	r := &runningSim{Simulator: s, cancel: cancel, done: make(chan struct{}), f: f}
 	go func() { defer close(r.done); _ = s.Run(ctx) }()
 	t.Cleanup(r.stop)
 	return r
@@ -103,7 +104,19 @@ func waitAllConnected(t testing.TB, r *runningSim, d time.Duration) {
 	t.Helper()
 	eventually(t, d, func() bool {
 		st := r.Stats()
-		return st.ConnectedCollectors == st.Collectors && st.ConnectedUpdaters == st.Updaters
+		if st.ConnectedCollectors != st.Collectors || st.ConnectedUpdaters != st.Updaters {
+			return false
+		}
+		// opamp-go calls OnConnect before it sends the first message, and the fake
+		// server knows an agent only from that message. Wait until the server holds
+		// a connection for every agent, or a test that acts on the server at once
+		// finds an unknown agent.
+		for _, c := range r.Collectors() {
+			if !r.f.holdsConnection(c.uid) || (c.updater != nil && !r.f.holdsConnection(c.updater.uid)) {
+				return false
+			}
+		}
+		return true
 	}, "all agents connect: %+v", r.Stats())
 }
 
