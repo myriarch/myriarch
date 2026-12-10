@@ -447,8 +447,14 @@ func TestEvictLeavesTheInstallerBundlesAlone(t *testing.T) {
 func TestStartPrefetchAndDelete(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
+	// Files are content addressed: both downloads would rename onto one path, and
+	// on Windows the second rename can fail while the first is still open
+	// (rename_test.go covers downloads of the same content). Every archive
+	// needs its own content.
+	windowsArchive := fakeArchive(200)
+	windowsArchive[0] = 1
 	f.up.release("0.162.0", "linux", "amd64", fakeArchive(200), []byte("b"))
-	f.up.release("0.162.0", "windows", "amd64", fakeArchive(200), []byte("b"))
+	f.up.release("0.162.0", "windows", "amd64", windowsArchive, []byte("b"))
 
 	list, err := f.cache.StartPrefetch(ctx, "otelcol-contrib", "0.162.0", []string{"linux/amd64", "windows/amd64"})
 	require.NoError(t, err)
@@ -457,10 +463,15 @@ func TestStartPrefetchAndDelete(t *testing.T) {
 		assert.Contains(t, []domain.ArtifactStatus{domain.ArtifactDownloading, domain.ArtifactReady}, a.Status)
 		assert.NotEqual(t, uuid.Nil, a.ID)
 	}
-	require.Eventually(t, func() bool {
-		l, _, _ := f.st.Artifacts().List(ctx, store.ArtifactFilter{Status: []domain.ArtifactStatus{domain.ArtifactReady}})
-		return len(l) == 2
-	}, 5*time.Second, 10*time.Millisecond)
+	wctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	require.NoError(t, f.cache.WaitPrepared(wctx))
+	all, _, err := f.st.Artifacts().List(ctx, store.ArtifactFilter{})
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	for _, a := range all {
+		require.Equal(t, domain.ArtifactReady, a.Status, "%s/%s: %s", a.OS, a.Arch, a.Error)
+	}
 
 	// ready artifacts are returned as they are
 	again, err := f.cache.StartPrefetch(ctx, "otelcol-contrib", "0.162.0", []string{"linux/amd64"})
