@@ -131,6 +131,22 @@ func (fakeAuth) Authenticate(r *http.Request) (*authz.Principal, error) {
 }
 func (fakeAuth) CheckCSRF(*http.Request, *authz.Principal) error { return nil }
 
+// subscribedBus reports when the hub has subscribed. The memory bus delivers an
+// event only to the subscriptions that exist at that moment, and Hub.Run
+// subscribes in its own goroutine, so a test that publishes right after the
+// harness starts could lose every event.
+type subscribedBus struct {
+	eventbus.Bus
+	once       sync.Once
+	subscribed chan struct{}
+}
+
+func (b *subscribedBus) Subscribe(types ...eventbus.Type) (<-chan eventbus.Event, func()) {
+	ch, cancel := b.Bus.Subscribe(types...)
+	b.once.Do(func() { close(b.subscribed) })
+	return ch, cancel
+}
+
 type harness struct {
 	t      *testing.T
 	hub    *live.Hub
@@ -147,7 +163,8 @@ func newHarness(t *testing.T) *harness {
 	live.CoalesceInterval, live.StatsInterval, live.PingInterval = 100*time.Millisecond, 400*time.Millisecond, 300*time.Millisecond
 	t.Cleanup(func() { live.CoalesceInterval, live.StatsInterval, live.PingInterval = oldC, oldS, oldP })
 
-	h := &harness{t: t, bus: eventbus.NewMemory("r1", 0), agents: &fakeAgents{missing: map[domain.AgentID]bool{}}}
+	bus := &subscribedBus{Bus: eventbus.NewMemory("r1", 0), subscribed: make(chan struct{})}
+	h := &harness{t: t, bus: bus, agents: &fakeAgents{missing: map[domain.AgentID]bool{}}}
 	h.hub = live.New(h.bus, fakeStore{agents: h.agents}, quiet)
 	hs, err := httpserver.New(config.ServerConfig{ListenAddr: ":0"}, httpserver.Deps{Auth: fakeAuth{}, Modules: []api.Module{h.hub.Module()}, Logger: quiet})
 	if err != nil {
@@ -164,6 +181,11 @@ func newHarness(t *testing.T) *harness {
 		h.srv.Close()
 		_ = h.bus.Close()
 	})
+	select {
+	case <-bus.subscribed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the hub did not subscribe to the event bus")
+	}
 	return h
 }
 
@@ -430,10 +452,12 @@ func TestResyncOnBusReconnectAndLoadFailure(t *testing.T) {
 	h := newHarness(t)
 	s := h.connect("viewer")
 	s.next(time.Second)
-	h.publish(eventbus.AgentStateChanged, eventbus.AgentStateChangedPayload{AgentID: newID()})
+	// The load must fail before the event is published: the hub flushes every
+	// CoalesceInterval, and a flush between the two steps would load the agent.
 	h.agents.mu.Lock()
 	h.agents.fail = true
 	h.agents.mu.Unlock()
+	h.publish(eventbus.AgentStateChanged, eventbus.AgentStateChangedPayload{AgentID: newID()})
 	if _, ok := s.nextOf(dto.LiveResync, 3*time.Second); !ok {
 		t.Fatal("clients must be told to resync when the data cannot be loaded")
 	}
